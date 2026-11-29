@@ -4,14 +4,37 @@ import rl "vendor:raylib"
 
 SCREEN_WIDTH     :: 1100
 SCREEN_HEIGHT    :: 640
-HUD_BAND_HEIGHT :: 160
+HUD_BAND_HEIGHT :: 96
 WINDOW_WIDTH     :: SCREEN_WIDTH
-WINDOW_HEIGHT    :: SCREEN_HEIGHT + HUD_BAND_HEIGHT
+// Room geometry begins around y=80. Reuse that margin for the header.
+WORLD_OFFSET_Y   :: HUD_BAND_HEIGHT - 80
+WINDOW_HEIGHT    :: SCREEN_HEIGHT + WORLD_OFFSET_Y
+
+presentation_rect :: proc() -> rl.Rectangle {
+    w := f32(rl.GetScreenWidth())
+    h := f32(rl.GetScreenHeight())
+    scale := min(w / WINDOW_WIDTH, h / WINDOW_HEIGHT)
+    return { (w-WINDOW_WIDTH*scale)/2, (h-WINDOW_HEIGHT*scale)/2, WINDOW_WIDTH*scale, WINDOW_HEIGHT*scale }
+}
 
 main :: proc() {
+    rl.SetConfigFlags({.WINDOW_RESIZABLE})
     rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Signal Runner: Blackout")
     defer rl.CloseWindow()
 
+    monitor := rl.GetCurrentMonitor()
+    fit := min(f32(1), f32(rl.GetMonitorWidth(monitor)-48)/WINDOW_WIDTH,
+               f32(rl.GetMonitorHeight(monitor)-110)/WINDOW_HEIGHT)
+    if fit > 0 && fit < 1 {
+        w, h := i32(WINDOW_WIDTH*fit), i32(WINDOW_HEIGHT*fit)
+        rl.SetWindowSize(w, h)
+        origin := rl.GetMonitorPosition(monitor)
+        rl.SetWindowPosition(i32(origin.x)+(rl.GetMonitorWidth(monitor)-w)/2,
+                             i32(origin.y)+(rl.GetMonitorHeight(monitor)-h)/2)
+    }
+    frame := rl.LoadRenderTexture(WINDOW_WIDTH, WINDOW_HEIGHT)
+    defer rl.UnloadRenderTexture(frame)
+    rl.SetTextureFilter(frame.texture, .BILINEAR)
     rl.InitAudioDevice()
     defer rl.CloseAudioDevice()
 
@@ -38,8 +61,12 @@ main :: proc() {
         update_game(&game, dt)
 
         // Pass 2: render the resulting state.
-        rl.BeginDrawing()
+        rl.BeginTextureMode(frame)
         render_game(&game)
+        rl.EndTextureMode()
+        rl.BeginDrawing()
+        rl.ClearBackground(rl.BLACK)
+        rl.DrawTexturePro(frame.texture, {0,0,WINDOW_WIDTH,-WINDOW_HEIGHT}, presentation_rect(), {0,0}, 0, rl.WHITE)
         rl.EndDrawing()
     }
 }

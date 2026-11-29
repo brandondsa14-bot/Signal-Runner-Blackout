@@ -26,6 +26,8 @@ Run from the project root so `assets/` and `data/` resolve correctly.
 
 ## Controls
 
+The game fits the display at startup and supports resizing during play. Press **F6** (or **Fn + F6** on a Mac using media keys) to show or hide the CP5 balance panel. F5 reloads tuning and F9 writes the telemetry snapshot.
+
 ### Normal gameplay
 
 - `WASD` / Arrow Keys — move; officer faces the movement direction.

@@ -108,17 +108,17 @@
     },
     {
       "kind": "ARCHIVE_RECORDS",
-      "x": 520,
-      "y": 352,
-      "w": 70,
-      "h": 45
+      "x": 481,
+      "y": 372,
+      "w": 55,
+      "h": 32
     },
     {
       "kind": "ARCHIVE_HIDDEN_CLUE",
-      "x": 885,
-      "y": 120,
+      "x": 906,
+      "y": 182,
       "w": 52,
-      "h": 32
+      "h": 16
     },
     {
       "kind": "OPTIONAL_NOTE",
@@ -159,16 +159,16 @@
     },
     {
       "kind": "INSPECTABLE_PROP",
-      "x": 190,
-      "y": 175,
-      "w": 80,
-      "h": 190,
+      "x": 182,
+      "y": 185,
+      "w": 50,
+      "h": 26,
       "prop": "ARCHIVE_BOOKSHELF"
     },
     {
       "kind": "INSPECTABLE_PROP",
-      "x": 525,
-      "y": 360,
+      "x": 590,
+      "y": 370,
       "w": 52,
       "h": 30,
       "prop": "ARCHIVE_TYPEWRITER"

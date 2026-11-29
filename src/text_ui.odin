@@ -79,8 +79,10 @@ draw_text_wrapped :: proc(
 // still uses the original 1100x640 coordinate system, so convert screen-space
 // mouse coordinates back into gameplay/UI coordinates before hit-testing.
 playing_mouse_position :: proc() -> rl.Vector2 {
-    mouse := rl.GetMousePosition()
-    mouse[1] -= f32(HUD_BAND_HEIGHT)
+    view := presentation_rect()
+    if view.width <= 0 { return {-10000, -10000} }
+    mouse := (rl.GetMousePosition() - rl.Vector2{view.x, view.y}) / (view.width / WINDOW_WIDTH)
+    mouse[1] -= f32(WORLD_OFFSET_Y)
     if mouse[1] < 0 {
         mouse[0] = -10000
         mouse[1] = -10000

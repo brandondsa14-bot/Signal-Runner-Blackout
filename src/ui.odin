@@ -19,58 +19,6 @@ room_name :: proc(room: Room_ID) -> cstring {
     return "UNKNOWN"
 }
 
-room_objective :: proc(game: ^Game) -> cstring {
-    switch game.room {
-    case .ENTRANCE:
-        if !game.has_cemetery_key { return "Access the visitor terminal." }
-        if !game.hidden_stair_found { return "Investigate the far-right gravestone." }
-        return "Descend the hidden staircase."
-    case .RECEPTION:
-        if !game.reception_power {
-            if !game.has_spare_fuse { return "Search Reception and inspect the floor near the power panel for a 20A fuse." }
-            return "Select the 20A fuse at the power panel."
-        }
-        if !game.security_door_unlocked { return "Use the employee badge on the Security Control door." }
-        return "Security Control is accessible. Continue the investigation."
-    case .SECURITY:
-        if !game.security_unlocked { return contextual_next_step(game) }
-        return "Security keycard acquired. Archive and lab are accessible."
-    case .ARCHIVE:
-        if !game.archive_records { return "Recover the missing-person intake records." }
-        if !game.archive_code_known { return "Scan the suspicious east archive shelf." }
-        return "Code 7-3-1 recovered. Investigate the laboratory."
-    case .LABORATORY:
-        if !game.lab_audio_log { return "Listen to the damaged resonance recording." }
-        if !game.lab_alignment_solved { return "Calibrate receivers A, B and C." }
-        return "Laboratory power aligned. Detention access can be attempted."
-    case .DETENTION:
-        if !game.detention_locks_bypassed { return "Bypass the electronic cell locks with the scanner." }
-        if !game.has_cell_key { return "Find the physical cell key." }
-        if !game.has_personal_effects { return "Inspect the belongings recovered from Cell 04." }
-        return "Maintenance badge recovered. Reach the maintenance tunnels."
-    case .MAINTENANCE:
-        if !game.has_screwdriver { return "Find a tool to open Relay Panel 3." }
-        if !game.maintenance_panel_open { return "Open Relay Panel 3." }
-        if !game.maintenance_online { return "Use RED frequency to align Relay 3." }
-        return "All three facility transmitters are online. Waste Processing is an optional lead."
-    case .PROCESSING:
-        if !game.processing_bridge_extended { return "Restore the service bridge using the scanner console." }
-        if !game.processing_evidence { return "Recover the sealed Relay 3 incident report across the bridge." }
-        return "Optional evidence secured. Return to Maintenance."
-    case .CONTAINMENT:
-        if !game.containment_solved { return "Calibrate the three containment nodes while staying alive." }
-        if !game.has_experiment_log { return "Recover the C-17 experiment log." }
-        return "The final investigation room is unlocked."
-    case .FINAL_AREA:
-        if !has_required_final_evidence(game) { return "You are missing critical evidence." }
-        if !game.final_decrypted { return "Use BLUE frequency to decrypt the evidence mirror." }
-        return "Upload the evidence to Marshall PD."
-    case .STORAGE:
-        return "Optional: search the decommissioned personal-effects storage."
-    }
-    return "Investigate."
-}
-
 render_title :: proc(game: ^Game) {
     rl.ClearBackground(rl.BLACK)
     rl.DrawText("SIGNAL RUNNER", 330, 170, 54, rl.RAYWHITE)
@@ -199,7 +147,6 @@ render_jumpscare :: proc(game: ^Game) {
 render_playing :: proc(game: ^Game) {
     // Screen clearing and the external HUD band are handled by render_game().
     draw_room_background(game)
-    draw_atmosphere(game)
     draw_level_entities(game)
 
     if game.debug_collision {
@@ -210,12 +157,17 @@ render_playing :: proc(game: ^Game) {
         draw_clay_stalker(game)
     }
 
+    draw_atmosphere(game)
+
     if game.scanner_pulse_timer > 0 && game.player_index >= 0 {
         p := game.entities[game.player_index].position
         color := scanner_color(game.scanner_mode)
         rl.DrawCircleLines(i32(p[0] + 16), i32(p[1] + 20), game.tuning.scanner_range, color)
     }
 
+}
+
+draw_playing_interface :: proc(game: ^Game) {
     draw_interaction_prompt(game)
     draw_hud(game)
     draw_hint_notification(game)
@@ -240,8 +192,8 @@ render_playing :: proc(game: ^Game) {
     }
 
     if game.enemy.active && game.enemy.state == .CHASE && !game.inventory_open && !game.objectives_open && !game.search_open && !game.item_use_open && !game.hint_solution_open {
-        rl.DrawRectangleLinesEx(rl.Rectangle{x=4, y=4, width=1092, height=632}, 4, rl.Color{150, 0, 0, 170})
-        rl.DrawText("RUN", 520, 60, 26, rl.RED)
+        rl.DrawRectangleLinesEx(rl.Rectangle{x=4, y=81, width=1092, height=555}, 4, rl.Color{150, 0, 0, 170})
+        rl.DrawText("RUN", 520, 92, 26, rl.RED)
     }
 }
 
@@ -280,30 +232,13 @@ scanner_color :: proc(mode: Scanner_Mode) -> rl.Color {
 }
 
 draw_hud :: proc(game: ^Game) {
-    // Thin persistent case-status bars. Larger investigation UI sits over the world.
-    rl.DrawRectangle(0, 0, 1100, 80, rl.Color{0, 0, 0, 225})
-    rl.DrawRectangle(0, 560, 1100, 80, rl.Color{0, 0, 0, 220})
-    rl.DrawText(room_name(game.room), 18, 13, 17, rl.RAYWHITE)
-    rl.DrawText("MARSHALL PD / CASE 04-17", 18, 40, 12, rl.Color{125, 112, 92, 255})
-
-    draw_lives(game)
-    draw_ai_state(game)
-    draw_equipped_item_hud(game)
-    draw_balance_status(game)
-
-    // Signal/frequency controls are rendered in the external top HUD so they
-    // remain visible even when the bottom edge of the game window is crowded.
-    if game.room == .ENTRANCE {
-        rl.DrawText("E INTERACT  |  I INVESTIGATION LOG  |  TAB INVENTORY", 18, 610, 12, rl.LIGHTGRAY)
-    } else {
-        rl.DrawText("E INTERACT | F PULSE | I LOG | TAB INVENTORY | H HELP | K HINTS | V FX", 18, 610, 12, rl.LIGHTGRAY)
-    }
-
-    if game.player_hidden {
-        rl.DrawText("HIDDEN", 930, 586, 15, rl.SKYBLUE)
+    rl.DrawText("WASD / ARROWS  MOVE     E  INTERACT     I  CASE LOG     TAB  ITEMS     K  HINTS     H  HELP     V  FX", 22, 615, 12, rl.LIGHTGRAY)
+    if game.player_hidden { rl.DrawText("HIDDEN", 930, 615, 14, rl.SKYBLUE) }
+    if game.show_balance {
+        draw_balance_status(game)
+        draw_ai_state(game)
     }
 }
-
 
 draw_balance_status :: proc(game: ^Game) {
     // Compact CP5 demo status in the top status bar. It exposes loaded external
@@ -311,12 +246,12 @@ draw_balance_status :: proc(game: ^Game) {
     profile := tuning_profile_name(game.tuning.profile_id)
     stage := balance_stage_name(balance_stage_for_room(game.room))
 
-    rl.DrawRectangle(300, 8, 278, 52, rl.Color{8, 8, 9, 220})
-    rl.DrawRectangleLines(300, 8, 278, 52, rl.Color{72, 67, 57, 255})
-    rl.DrawText("CP5 BALANCE", 312, 16, 10, rl.GOLD)
-    rl.DrawText(profile, 402, 16, 10, rl.RAYWHITE)
-    rl.DrawText(stage, 462, 16, 10, rl.LIGHTGRAY)
-    rl.DrawText("F5 RELOAD  |  F9 CSV", 312, 39, 9, rl.DARKGRAY)
+    rl.DrawRectangle(300, 88, 278, 52, rl.Color{8, 8, 9, 220})
+    rl.DrawRectangleLines(300, 88, 278, 52, rl.Color{72, 67, 57, 255})
+    rl.DrawText("CP5 BALANCE", 312, 96, 10, rl.GOLD)
+    rl.DrawText(profile, 402, 96, 10, rl.RAYWHITE)
+    rl.DrawText(stage, 462, 96, 10, rl.LIGHTGRAY)
+    rl.DrawText("F5 RELOAD  |  F9 CSV", 312, 119, 9, rl.DARKGRAY)
 }
 
 draw_lives :: proc(game: ^Game) {
@@ -334,16 +269,16 @@ draw_lives :: proc(game: ^Game) {
 
 draw_ai_state :: proc(game: ^Game) {
     if !room_allows_monster(game.room) { return }
-    rl.DrawText("STALKER", 965, 12, 12, rl.DARKGRAY)
+    rl.DrawText("STALKER", 965, 92, 12, rl.DARKGRAY)
     switch game.enemy.state {
-    case .DORMANT:    rl.DrawText("DORMANT", 958, 31, 12, rl.GRAY)
-    case .PATROL:      rl.DrawText("PATROL", 968, 31, 12, rl.GOLD)
-    case .SUSPICIOUS:  rl.DrawText("SUSPICIOUS", 940, 31, 12, rl.ORANGE)
-    case .INVESTIGATE: rl.DrawText("INVESTIGATE", 936, 31, 12, rl.GOLD)
-    case .ALERT:       rl.DrawText("ALERT", 973, 31, 12, rl.ORANGE)
-    case .CHASE:      rl.DrawText("CHASE", 973, 31, 12, rl.RED)
-    case .SEARCH:     rl.DrawText("SEARCH", 966, 31, 12, rl.ORANGE)
-    case .DISENGAGE:  rl.DrawText("LEAVING", 957, 31, 12, rl.GRAY)
+    case .DORMANT:    rl.DrawText("DORMANT", 958, 111, 12, rl.GRAY)
+    case .PATROL:      rl.DrawText("PATROL", 968, 111, 12, rl.GOLD)
+    case .SUSPICIOUS:  rl.DrawText("SUSPICIOUS", 940, 111, 12, rl.ORANGE)
+    case .INVESTIGATE: rl.DrawText("INVESTIGATE", 936, 111, 12, rl.GOLD)
+    case .ALERT:       rl.DrawText("ALERT", 973, 111, 12, rl.ORANGE)
+    case .CHASE:      rl.DrawText("CHASE", 973, 111, 12, rl.RED)
+    case .SEARCH:     rl.DrawText("SEARCH", 966, 111, 12, rl.ORANGE)
+    case .DISENGAGE:  rl.DrawText("LEAVING", 957, 111, 12, rl.GRAY)
     }
 }
 
@@ -387,11 +322,21 @@ draw_scanner_box :: proc(x, y: i32, text: cstring, mode: Scanner_Mode, selected:
     rl.DrawText(text, x + 6, y + 5, 11, color)
 }
 
-draw_prompt_with_cycle :: proc(game: ^Game, text: cstring) {
-    draw_prompt(text)
-    if game.interaction_candidate_count > 1 {
-        rl.DrawText("Q  CYCLE NEARBY TARGET", 625, 526, 9, rl.Color{150, 134, 103, 255})
+draw_target_brackets :: proc(entity: ^Entity, ink: rl.Color) {
+    r := entity_rect(entity)
+    for side: i32 = 0; side < 2; side += 1 {
+        for end: i32 = 0; end < 2; end += 1 {
+            x := i32(r.x) - 3 + side*(i32(r.width)+6)
+            y := i32(r.y) - 3 + end*(i32(r.height)+6)
+            rl.DrawLine(x, y, x+(1-2*side)*8, y, ink)
+            rl.DrawLine(x, y, x, y+(1-2*end)*8, ink)
+        }
     }
+}
+
+draw_prompt_with_cycle :: proc(game: ^Game, text: cstring) {
+    draw_target_brackets(&game.entities[game.interaction_target_index], rl.GOLD)
+    draw_prompt(text, game.interaction_candidate_count > 1)
 }
 
 find_nearest_scanner_prompt_target :: proc(game: ^Game) -> int {
@@ -424,6 +369,14 @@ draw_interaction_prompt :: proc(game: ^Game) {
     if game.player_index < 0 || game.inventory_open || game.objectives_open || game.search_open || game.item_use_open || game.hint_solution_open { return }
 
     index := game.interaction_target_index
+    // A nearby document may own E while a different object still responds to F.
+    if index >= 0 && game.room == .ARCHIVE && !game.archive_code_known {
+        scan := find_nearest_scanner_prompt_target(game)
+        if scan >= 0 {
+            draw_target_brackets(&game.entities[scan], rl.SKYBLUE)
+            rl.DrawText("F  SCAN SHELF COATING", 830, 633, 10, rl.SKYBLUE)
+        }
+    }
     if index >= 0 && index < game.entity_count {
         entity := &game.entities[index]
         if entity.active && near_entity(game, entity) {
@@ -435,9 +388,15 @@ draw_interaction_prompt :: proc(game: ^Game) {
                 if game.hidden_stair_found { draw_prompt_with_cycle(game, "E  DESCEND HIDDEN STAIRWAY") } else { draw_prompt_with_cycle(game, "E  INSPECT GRAVESTONE") }
                 return
             case .DOOR_TRIGGER:
-                if entity_requires_item_selection(game, entity) { draw_prompt_with_cycle(game, "E  EXAMINE LOCK / SELECT ITEM") }
-                else if can_enter_room(game, entity.target_room) { draw_prompt_with_cycle(game, "E  OPEN / PASS THROUGH") }
-                else { draw_prompt_with_cycle(game, "E  INSPECT LOCKED ACCESS") }
+                action: cstring = "LOCKED"
+                if can_enter_room(game, entity.target_room) { action = "ENTER" }
+                else if entity_requires_item_selection(game, entity) { action = "EXAMINE LOCK" }
+                if entity.target_room == .DETENTION && !can_enter_room(game, .DETENTION) {
+                    if !game.security_keycard { action = "NEEDS SECURITY KEYCARD" }
+                    else if !game.archive_code_known { action = "NEEDS ARCHIVE CODE" }
+                    else { action = "ALIGN LAB RECEIVERS" }
+                }
+                draw_prompt_with_cycle(game, rl.TextFormat("E  %s  /  %s", action, room_name(entity.target_room)))
                 return
             case .FUSE_ITEM:
                 if !game.reception_fuse_collected { draw_prompt_with_cycle(game, "E  TAKE 20A CERAMIC FUSE"); return }
@@ -447,8 +406,13 @@ draw_interaction_prompt :: proc(game: ^Game) {
             case .SECURITY_CLUE: draw_prompt_with_cycle(game, "E  READ SECURITY NOTE"); return
             case .SECURITY_CONSOLE: draw_prompt_with_cycle(game, "E  INPUT CURRENT FREQUENCY"); return
             case .ARCHIVE_RECORDS: draw_prompt_with_cycle(game, "E  INSPECT INTAKE RECORDS"); return
-            case .LAB_AUDIO_LOG: draw_prompt_with_cycle(game, "E  PLAY DAMAGED RECORDING"); return
-            case .LAB_RECEIVER_A, .LAB_RECEIVER_B, .LAB_RECEIVER_C: draw_prompt_with_cycle(game, "E  CALIBRATE WITH CURRENT FREQUENCY"); return
+            case .LAB_AUDIO_LOG: draw_prompt_with_cycle(game, "E  PLAY RECORDING"); return
+            case .LAB_RECEIVER_A, .LAB_RECEIVER_B, .LAB_RECEIVER_C:
+                letter: cstring = "A"
+                if entity.kind == .LAB_RECEIVER_B { letter = "B" }
+                if entity.kind == .LAB_RECEIVER_C { letter = "C" }
+                draw_prompt_with_cycle(game, rl.TextFormat("E  TUNE RECEIVER %s  /  %s", letter, scanner_mode_label(game.scanner_mode)))
+                return
             case .CELL_KEY_ITEM: draw_prompt_with_cycle(game, "E  INSPECT CELL KEY"); return
             case .MISSING_EFFECTS: draw_prompt_with_cycle(game, "E  INSPECT CELL 04 BELONGINGS"); return
             case .SCREWDRIVER_ITEM:
@@ -466,7 +430,7 @@ draw_interaction_prompt :: proc(game: ^Game) {
                 return
             case .OPTIONAL_NOTE: draw_prompt_with_cycle(game, "E  READ DOCUMENT"); return
             case .OPTIONAL_PHOTO: draw_prompt_with_cycle(game, "E  INSPECT PHOTOGRAPH"); return
-            case .SEARCHABLE_CONTAINER: draw_prompt_with_cycle(game, "E  SEARCH CONTAINER"); return
+            case .SEARCHABLE_CONTAINER: draw_prompt_with_cycle(game, rl.TextFormat("E  SEARCH %s", container_name(entity.container_id))); return
             case .INSPECTABLE_PROP: draw_prompt_with_cycle(game, prop_prompt(entity.prop_id)); return
             case .HIDE_SPOT:
                 if game.player_hidden { draw_prompt_with_cycle(game, "E  LEAVE HIDING PLACE") } else { draw_prompt_with_cycle(game, "E  HIDE") }
@@ -480,6 +444,7 @@ draw_interaction_prompt :: proc(game: ^Game) {
     scan_index := find_nearest_scanner_prompt_target(game)
     if scan_index >= 0 {
         entity := &game.entities[scan_index]
+        draw_target_brackets(entity, rl.SKYBLUE)
         #partial switch entity.kind {
         case .ARCHIVE_HIDDEN_CLUE: draw_prompt("F  SCAN SUSPICIOUS COATING")
         case .DETENTION_CONSOLE:   draw_prompt("F  SCAN CELL-LOCK BUS")
@@ -490,108 +455,69 @@ draw_interaction_prompt :: proc(game: ^Game) {
     }
 }
 
-draw_prompt :: proc(text: cstring) {
-    rl.DrawRectangle(275, 515, 550, 36, rl.Color{0, 0, 0, 225})
-    rl.DrawRectangleLines(275, 515, 550, 36, rl.GRAY)
-    rl.DrawText(text, 310, 526, 15, rl.RAYWHITE)
+draw_prompt :: proc(text: cstring, cycle := false) {
+    rl.DrawRectangle(160, 568, 780, 41, rl.Color{16, 20, 22, 250})
+    rl.DrawRectangle(160, 568, 3, 41, rl.GOLD)
+    width: i32 = 748
+    if cycle {
+        width -= 142
+        rl.DrawText("Q  NEXT TARGET", 805, 582, 12, rl.BEIGE)
+    }
+    draw_text_wrapped(text, 177, 580, width, 14, 15, rl.RAYWHITE, 2)
 }
 
 draw_external_hud :: proc(game: ^Game) {
-    // Dedicated non-playfield HUD. The gameplay viewport begins at
-    // HUD_BAND_HEIGHT, so these panels can never cover the player or clues.
-    rl.DrawRectangle(0, 0, WINDOW_WIDTH, HUD_BAND_HEIGHT, rl.Color{7, 8, 9, 255})
-    rl.DrawLine(0, HUD_BAND_HEIGHT - 1, WINDOW_WIDTH, HUD_BAND_HEIGHT - 1, rl.Color{72, 61, 47, 255})
-    draw_current_objective_panel(game)
-    draw_minimap(game)
-    draw_external_signal_controls(game)
-}
-
-draw_external_signal_controls :: proc(game: ^Game) {
-    x: i32 = 668
-    rl.DrawText("SIGNAL CONTROL", x, 18, 10, rl.Color{151, 126, 82, 255})
-
+    rl.DrawRectangle(0, 0, WINDOW_WIDTH, HUD_BAND_HEIGHT, rl.Color{19, 23, 25, 255})
+    rl.DrawRectangle(0, 93, WINDOW_WIDTH, 3, rl.Color{129, 104, 63, 255})
+    rl.DrawText(room_name(game.room), 16, 8, 17, rl.BEIGE)
+    id, found := current_objective(game)
+    if found { draw_text_wrapped(objective_title(id), 16, 32, 440, 14, 16, rl.WHITE, 1) }
+    draw_text_wrapped(contextual_next_step(game), 16, 55, 440, 12, 15, rl.LIGHTGRAY, 2)
     if game.room == .ENTRANCE {
-        border := rl.DARKGRAY
-        if game.red_signal_on { border = rl.RED }
-        rl.DrawRectangleLines(x, 40, 132, 23, border)
-        rl.DrawText("1 RED SIGNAL", x + 8, 46, 10, rl.RED)
-        if game.red_signal_on {
-            rl.DrawText("ACTIVE", x, 72, 9, rl.Color{190, 75, 79, 255})
-        } else {
-            rl.DrawText("OFF", x, 72, 9, rl.Color{105, 83, 79, 255})
-        }
-        if game.hints_enabled {
-            rl.DrawText("K HINTS ON", x, 96, 9, rl.Color{111, 124, 103, 255})
-        } else {
-            rl.DrawText("K HINTS OFF", x, 96, 9, rl.Color{105, 83, 79, 255})
-        }
-        rl.DrawText("I LOG  TAB ITEMS", x, 118, 9, rl.Color{104, 99, 89, 255})
-        return
-    }
-
-    draw_compact_scanner_box(x,      40, "1 R", .RED,    game.scanner_mode == .RED)
-    draw_compact_scanner_box(x + 47, 40, "2 B", .BLUE,   game.scanner_mode == .BLUE)
-    draw_compact_scanner_box(x + 94, 40, "3 Y", .YELLOW, game.scanner_mode == .YELLOW)
-    rl.DrawText("F PULSE", x, 70, 9, rl.Color{126, 145, 151, 255})
-
-    if game.room == .SECURITY {
-        rl.DrawText("SEQ", x, 92, 9, rl.GRAY)
-        for i := 0; i < 4; i += 1 {
-            color := rl.DARKGRAY
-            if i < game.security_sequence_step { color = rl.GREEN }
-            rl.DrawCircle(x + i32(34 + i*18), 96, 5, color)
-        }
+        status: cstring = "1   RED SIGNAL  /  OFF"
+        if game.red_signal_on { status = "1   RED SIGNAL  /  ON" }
+        rl.DrawText(status, 472, 15, 13, rl.BEIGE)
     } else {
-        signals := 0
-        if game.security_unlocked { signals += 1 }
-        if game.lab_alignment_solved { signals += 1 }
-        if game.maintenance_online { signals += 1 }
-        rl.DrawText("LINKS", x, 92, 9, rl.GRAY)
-        for i := 0; i < 3; i += 1 {
-            color := rl.DARKGRAY
-            if i < signals { color = rl.SKYBLUE }
-            rl.DrawRectangle(x + i32(42 + i*19), 90, 13, 11, color)
+        draw_compact_scanner_box(472, 8, "1 R", .RED, game.scanner_mode == .RED)
+        draw_compact_scanner_box(519, 8, "2 B", .BLUE, game.scanner_mode == .BLUE)
+        draw_compact_scanner_box(566, 8, "3 Y", .YELLOW, game.scanner_mode == .YELLOW)
+        rl.DrawText("F   PULSE", 472, 39, 11, rl.SKYBLUE)
+        if game.room == .SECURITY {
+            rl.DrawText("SEQUENCE", 472, 63, 10, rl.LIGHTGRAY)
+            for i in 0..<4 {
+                c := rl.DARKGRAY
+                if i < game.security_sequence_step { c = rl.GREEN }
+                rl.DrawCircle(i32(550+i*13), 68, 4, c)
+            }
+        } else {
+            rl.DrawText("FACILITY LINKS", 472, 63, 10, rl.LIGHTGRAY)
+            links := [3]bool{game.security_unlocked, game.lab_alignment_solved, game.maintenance_online}
+            for online, i in links {
+                c := rl.DARKGRAY
+                if online { c = rl.SKYBLUE }
+                rl.DrawRectangle(i32(568+i*12), 64, 8, 7, c)
+            }
         }
     }
-
-    if game.hints_enabled {
-        rl.DrawText("K HINTS ON", x, 118, 9, rl.Color{111, 124, 103, 255})
-    } else {
-        rl.DrawText("K HINTS OFF", x, 118, 9, rl.Color{105, 83, 79, 255})
+    rl.DrawText("LIVES", 632, 12, 11, rl.LIGHTGRAY)
+    for i in 0..<3 {
+        c := rl.DARKGRAY
+        if i < game.lives { c = rl.RED }
+        rl.DrawCircle(i32(684+15*i), 18, 5, c)
     }
-    if hint_help_available(game) {
-        rl.DrawText("H READY", x + 76, 118, 9, rl.GOLD)
-    }
+    draw_equipped_item_hud(game)
+    hint: cstring = "HINTS OFF"
+    if game.hints_enabled { hint = "HINTS ON" }
+    if hint_help_available(game) { hint = "H  HELP READY" }
+    rl.DrawText(hint, 755, 12, 10, rl.BEIGE)
+    draw_minimap(game)
 }
 
 draw_compact_scanner_box :: proc(x, y: i32, text: cstring, mode: Scanner_Mode, selected: bool) {
-    color := scanner_color(mode)
-    border := rl.DARKGRAY
-    if selected { border = color }
-    rl.DrawRectangleLines(x, y, 42, 22, border)
-    rl.DrawText(text, x + 7, y + 6, 9, color)
-}
-
-draw_current_objective_panel :: proc(game: ^Game) {
-    id, found := current_objective(game)
-    x: i32 = 14
-    y: i32 = 10
-    w: i32 = 640
-    h: i32 = 138
-
-    rl.DrawRectangle(x, y, w, h, rl.Color{13, 12, 11, 245})
-    rl.DrawRectangleLines(x, y, w, h, rl.Color{82, 70, 53, 255})
-    rl.DrawRectangleLines(x + 3, y + 3, w - 6, h - 6, rl.Color{40, 36, 31, 255})
-    rl.DrawText("CURRENT OBJECTIVE", x + 14, y + 10, 12, rl.Color{164, 136, 83, 255})
-
-    if found {
-        draw_text_wrapped(objective_title(id), x + 14, y + 31, w - 28, 16, 18, rl.RAYWHITE, 2)
-        rl.DrawText("NEXT STEP", x + 14, y + 70, 9, rl.Color{137, 110, 68, 255})
-        draw_text_wrapped(contextual_next_step(game), x + 14, y + 86, w - 28, 10, 14, rl.Color{176, 171, 157, 255}, 3)
-    } else {
-        rl.DrawText("Investigation complete.", x + 14, y + 43, 16, rl.Color{145, 170, 145, 255})
-        rl.DrawText("Review the case log or proceed to the final report.", x + 14, y + 72, 10, rl.Color{132, 128, 118, 255})
-    }
+    c := rl.GRAY
+    if selected { c = scanner_color(mode) }
+    rl.DrawRectangleLines(x, y, 42, 22, c)
+    rl.DrawText(text, x+7, y+5, 12, c)
 }
 
 minimap_structure_color :: proc(kind: Entity_Kind) -> rl.Color {
@@ -617,24 +543,13 @@ minimap_draws_structure :: proc(kind: Entity_Kind) -> bool {
 }
 
 draw_minimap :: proc(game: ^Game) {
-    panel_x: i32 = 820
-    panel_y: i32 = 10
-    panel_w: i32 = 266
-    panel_h: i32 = 138
-
-    rl.DrawRectangle(panel_x, panel_y, panel_w, panel_h, rl.Color{9, 10, 10, 245})
-    rl.DrawRectangleLines(panel_x, panel_y, panel_w, panel_h, rl.Color{80, 72, 59, 255})
-    rl.DrawRectangleLines(panel_x + 3, panel_y + 3, panel_w - 6, panel_h - 6, rl.Color{38, 35, 31, 255})
-    rl.DrawText("FACILITY MAP", panel_x + 10, panel_y + 8, 11, rl.Color{155, 132, 88, 255})
-
-    map_x: i32 = panel_x + 10
-    map_y: i32 = panel_y + 27
-    map_w: i32 = panel_w - 20
-    map_h: i32 = 76
-    rl.DrawRectangle(map_x, map_y, map_w, map_h, rl.Color{18, 19, 18, 245})
-
-    scale_x := f32(map_w) / f32(SCREEN_WIDTH)
-    scale_y := f32(map_h) / f32(SCREEN_HEIGHT)
+    panel_x: i32 = 854
+    rl.DrawText("ROOM MAP", panel_x, 9, 11, rl.BEIGE)
+    scale_x := f32(80)/SCREEN_HEIGHT
+    scale_y := scale_x
+    map_x := panel_x + 75
+    map_y: i32 = 5
+    rl.DrawRectangle(map_x, map_y, i32(SCREEN_WIDTH*scale_x), 80, rl.Color{12,16,18,255})
 
     for i := 0; i < game.entity_count; i += 1 {
         entity := &game.entities[i]
@@ -657,21 +572,11 @@ draw_minimap :: proc(game: ^Game) {
         rl.DrawCircleLines(px, py, 4, rl.Color{95, 130, 125, 255})
     }
 
-    // Exploration pips reveal visited rooms without exposing the monster.
-    for i := 0; i < ROOM_COUNT; i += 1 {
-        pip_x := panel_x + 12 + i32(i*17)
-        pip_y := panel_y + 112
-        color := rl.Color{35, 34, 31, 255}
-        if game.explored_rooms[i] { color = rl.Color{98, 87, 65, 255} }
-        if i == int(game.room) { color = rl.Color{180, 145, 75, 255} }
-        rl.DrawRectangle(pip_x, pip_y, 10, 6, color)
-    }
-
-    explored := explored_room_count(game)
-    if explored >= ROOM_COUNT {
-        rl.DrawText("AREA MAPPED", panel_x + 172, panel_y + 126, 8, rl.Color{125, 145, 125, 255})
-    } else {
-        rl.DrawText("EXPLORE", panel_x + 205, panel_y + 126, 8, rl.Color{92, 88, 78, 255})
+    for i in 0..<ROOM_COUNT {
+        c := rl.DARKGRAY
+        if game.explored_rooms[i] { c = rl.BEIGE }
+        if int(game.room) == i { c = rl.GOLD }
+        rl.DrawRectangle(panel_x+i32(i%6)*10, 42+i32(i/6)*10, 7, 5, c)
     }
 }
 

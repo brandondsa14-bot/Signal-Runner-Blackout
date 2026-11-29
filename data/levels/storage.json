@@ -97,8 +97,8 @@
     },
     {
       "kind": "OPTIONAL_NOTE",
-      "x": 700,
-      "y": 370,
+      "x": 751,
+      "y": 383,
       "w": 34,
       "h": 24
     },
@@ -121,8 +121,8 @@
     },
     {
       "kind": "INSPECTABLE_PROP",
-      "x": 700,
-      "y": 365,
+      "x": 522,
+      "y": 408,
       "w": 48,
       "h": 30,
       "prop": "STORAGE_CLIPBOARD"

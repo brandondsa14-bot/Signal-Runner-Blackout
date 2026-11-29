@@ -209,6 +209,9 @@ draw_environment_prop :: proc(game: ^Game, entity: ^Entity) {
     switch entity.prop_id {
     case .RECEPTION_PHONE:
         rl.DrawRectangle(x, y + 8, w, h - 8, rl.Color{42, 42, 40, 255}); rl.DrawRectangle(x + 5, y, w - 10, 8, rl.DARKGRAY)
+        for i: i32 = 0; i < 6; i += 1 {
+            rl.DrawRectangle(x+12+(i%3)*5, y+11+(i/3)*4, 3, 2, rl.LIGHTGRAY)
+        }
     case .RECEPTION_REGISTER, .STORAGE_CLIPBOARD:
         rl.DrawRectangle(x, y, w, h, rl.Color{142, 126, 91, 255}); rl.DrawLine(x + 4, y + 7, x + w - 4, y + 7, rl.DARKGRAY)
     case .RECEPTION_BROCHURES:
@@ -221,7 +224,10 @@ draw_environment_prop :: proc(game: ^Game, entity: ^Entity) {
     case .SECURITY_BINDER:
         rl.DrawRectangle(x, y, w, h, rl.Color{68, 78, 72, 255}); rl.DrawRectangleLines(x, y, w, h, rl.GRAY)
     case .ARCHIVE_BOOKSHELF:
-        draw_shelf(x, y, w, h, true)
+        for i: i32 = 0; i < 5; i += 1 {
+            rl.DrawRectangle(x+i*10,y,8,h,rl.Color{73,94,88,255})
+            rl.DrawRectangle(x+i*10+2,y+4,4,7,rl.BEIGE)
+        }
     case .ARCHIVE_TYPEWRITER:
         rl.DrawRectangle(x, y + 8, w, h - 8, rl.Color{48, 48, 47, 255}); rl.DrawRectangle(x + 6, y, w - 12, 12, rl.LIGHTGRAY)
     case .LAB_EXAM_TABLE, .CONTAINMENT_GURNEY:

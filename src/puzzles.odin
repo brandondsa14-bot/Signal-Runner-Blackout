@@ -64,8 +64,10 @@ entity_accepts_e_interaction :: proc(game: ^Game, entity: ^Entity) -> bool {
     case .PROCESSING_EVIDENCE:
         return true
     case .OPTIONAL_PHOTO:
-        return true
-    case .TERMINAL, .CEMETERY_DOOR, .GRAVE_CLUE, .DOOR_TRIGGER,
+        return !game.optional_photo
+    case .CEMETERY_DOOR:
+        return !game.cemetery_door_open
+    case .TERMINAL, .GRAVE_CLUE, .DOOR_TRIGGER,
          .POWER_PANEL, .SECURITY_CLUE, .SECURITY_CONSOLE,
          .LAB_RECEIVER_A, .LAB_RECEIVER_B, .LAB_RECEIVER_C,
          .MAINT_PANEL, .NOISE_PIPE, .PROCESSING_CONSOLE,

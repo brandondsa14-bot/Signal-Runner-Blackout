@@ -104,6 +104,7 @@ Game :: struct {
     interaction_candidate_count: int,
     interaction_cycle: int,
     debug_collision: bool,
+    show_balance: bool,
     reception_power_transition: f32,
     reception_power_flicker:    f32,
 
@@ -674,6 +675,7 @@ update_playing :: proc(game: ^Game, dt: f32) {
 
     // CP5 live tuning demonstration: edit/copy data/tuning_active.json and press
     // F5. No recompilation is required.
+    if rl.IsKeyPressed(.F6) { game.show_balance = !game.show_balance }
     if rl.IsKeyPressed(.F5) {
         old_profile := game.tuning.profile_id
         game.tuning = load_tuning("data/tuning_active.json")
@@ -783,19 +785,20 @@ render_game :: proc(game: ^Game) {
     case .TITLE:      render_title(game)
     case .STORY:      render_story(game)
     case .PLAYING:
-        // The persistent objective/map HUD lives in a dedicated band above the
-        // original 1100x640 gameplay coordinate space. Keeping the world
-        // coordinates unchanged preserves every level, collision and AI path.
+        // The header reuses the empty strip above the authored room bounds.
         rl.ClearBackground(rl.Color{7, 8, 9, 255})
-        draw_external_hud(game)
         camera := rl.Camera2D{
-            offset = rl.Vector2{0, f32(HUD_BAND_HEIGHT)},
+            offset = rl.Vector2{0, WORLD_OFFSET_Y},
             target = rl.Vector2{0, 0},
             rotation = 0,
             zoom = 1,
         }
         rl.BeginMode2D(camera)
         render_playing(game)
+        rl.EndMode2D()
+        draw_external_hud(game)
+        rl.BeginMode2D(camera)
+        draw_playing_interface(game)
         rl.EndMode2D()
     case .JUMPSCARE:  render_jumpscare(game)
     case .GAME_OVER:  render_game_over(game)

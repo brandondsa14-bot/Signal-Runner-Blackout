@@ -72,11 +72,8 @@ draw_item_icon :: proc(item: Item_ID, x, y, size: i32, selected: bool) {
 draw_equipped_item_hud :: proc(game: ^Game) {
     if game.equipped_item == .NONE || !inventory_has(game, game.equipped_item) { return }
     def := item_def(game.equipped_item)
-    x: i32 = 720
-    y: i32 = 15
-    draw_item_icon(game.equipped_item, x, y, 42, true)
-    rl.DrawText("SELECTED", x - 4, y + 47, 9, rl.Color{122, 109, 87, 255})
-    rl.DrawText(def.name, x - 120, y + 28, 10, rl.Color{190, 181, 159, 255})
+    draw_item_icon(game.equipped_item, 632, 39, 32, true)
+    draw_text_wrapped(def.name, 673, 42, 167, 12, 15, rl.BEIGE, 2)
 }
 
 draw_inventory_overlay :: proc(game: ^Game) {

@@ -235,9 +235,7 @@ draw_entrance_background :: proc(game: ^Game) {
 
     if game.red_signal_on {
         rl.DrawRectangle(70, 110, 650, 438, rl.Color{100, 0, 15, 45})
-        rl.DrawText("RED SIGNAL ACTIVE", 815, 25, 20, rl.RED)
-    } else {
-        rl.DrawText("RED SIGNAL OFF", 835, 25, 20, rl.GRAY)
+
     }
 }
 
@@ -254,6 +252,7 @@ draw_grave :: proc(x, y: i32, clue: bool) {
     if clue { color = rl.Color{91, 95, 100, 255} }
     rl.DrawRectangle(x, y + 10, 38, 36, color)
     rl.DrawCircle(x + 19, y + 10, 19, color)
+    if clue { rl.DrawRectangle(x+6,y+33,26,5,rl.BEIGE) }
     rl.DrawRectangle(x + 17, y + 14, 4, 20, rl.DARKGRAY)
     rl.DrawRectangle(x + 11, y + 21, 16, 4, rl.DARKGRAY)
 }
@@ -261,7 +260,10 @@ draw_grave :: proc(x, y: i32, clue: bool) {
 draw_cemetery :: proc(game: ^Game) {
     rl.DrawLine(735, 140, 1040, 140, rl.DARKGRAY)
     for x: i32 = 745; x < 1040; x += 36 { rl.DrawLine(x, 120, x, 158, rl.GRAY) }
-    draw_grave(770, 205, false); draw_grave(875, 185, false); draw_grave(965, 235, true)
+    for i: i32 = 0; i < 12; i += 1 {
+        rl.DrawEllipse(730+i*21, 390-i*10+(i%2)*3, 14, 5, rl.Color{66,67,51,200})
+    }
+    draw_grave(770, 205, false); draw_grave(875, 185, false); if !game.hidden_stair_found { draw_grave(960, 235, true) }
     draw_grave(810, 365, false); draw_grave(930, 395, false)
 
     rl.DrawRectangle(995, 320, 12, 95, rl.DARKBROWN)
@@ -269,24 +271,23 @@ draw_cemetery :: proc(game: ^Game) {
     rl.DrawLine(1002, 350, 1030, 315, rl.DARKBROWN)
     rl.DrawLine(1000, 370, 972, 350, rl.DARKBROWN)
 
-    rl.DrawCircle(820, 290, 8, rl.BEIGE)
-    rl.DrawLine(828, 296, 860, 312, rl.BEIGE)
-    rl.DrawLine(842, 304, 832, 325, rl.BEIGE)
-    rl.DrawLine(842, 304, 855, 326, rl.BEIGE)
-    rl.DrawLine(857, 311, 872, 301, rl.BEIGE)
-    rl.DrawLine(857, 311, 873, 322, rl.BEIGE)
+    rl.DrawCircle(820, 290, 7, rl.DARKGRAY)
+    rl.DrawLine(828, 296, 860, 312, rl.DARKGRAY)
+    rl.DrawLine(842, 304, 832, 325, rl.DARKGRAY)
+    rl.DrawLine(842, 304, 855, 326, rl.DARKGRAY)
+    rl.DrawLine(857, 311, 872, 301, rl.DARKGRAY)
+    rl.DrawLine(857, 311, 873, 322, rl.DARKGRAY)
 
     if game.hidden_stair_found {
-        rl.DrawRectangle(954, 280, 64, 64, rl.Color{12, 12, 14, 255})
-        for y: i32 = 287; y < 338; y += 9 { rl.DrawLine(960, y, 1012, y, rl.GRAY) }
-        rl.DrawText("STAIRS", 961, 348, 12, rl.LIGHTGRAY)
+        rl.DrawRectangle(960, 235, 38, 46, rl.Color{12,15,17,255})
+        for y: i32 = 242; y < 277; y += 7 { rl.DrawLine(963, y, 994, y, rl.GRAY) }
     }
 }
 
 // ---------- Redesigned facility rooms ----------
 
 draw_reception :: proc(game: ^Game) {
-    draw_tile_floor(50, 85, 1000, 480, rl.Color{47, 51, 52, 255})
+    draw_tile_floor(50, 85, 1000, 480, rl.Color{59, 65, 66, 255})
     draw_wall_shell()
     rl.DrawText("SUBLEVEL R-1 / RECEPTION", 72, 120, 18, rl.Color{158, 166, 158, 255})
     rl.DrawRectangle(330, 245, 430, 82, rl.Color{64, 52, 45, 255})
@@ -317,7 +318,7 @@ draw_reception :: proc(game: ^Game) {
 
     if !game.reception_power {
         // Readable blackout state: emergency fixtures and a heavy world-only darkness overlay.
-        rl.DrawRectangle(50, 85, 1000, 480, rl.Color{0, 0, 0, 125})
+        rl.DrawRectangle(50, 85, 1000, 480, rl.Color{0, 0, 0, 64})
         rl.DrawCircle(135, 155, 28, rl.Color{110, 24, 20, 42})
         rl.DrawCircle(955, 155, 28, rl.Color{110, 24, 20, 42})
         rl.DrawRectangle(118, 136, 34, 5, rl.Color{130, 35, 30, 130})
@@ -330,7 +331,7 @@ draw_reception :: proc(game: ^Game) {
             rl.DrawRectangle(50, 85, 1000, 480, rl.Color{0, 0, 0, darkness})
         }
         flicker_phase := i32(game.world_time * 18.0) % 5
-        if game.reception_power_flicker > 0 && (flicker_phase == 0 || flicker_phase == 3) {
+        if !game.reduced_fx && game.reception_power_flicker > 0 && (flicker_phase == 0 || flicker_phase == 3) {
             rl.DrawRectangle(50, 85, 1000, 480, rl.Color{0, 0, 0, 75})
         }
         rl.DrawRectangle(88, 134, 115, 7, rl.Color{190, 205, 169, 225})
@@ -404,18 +405,18 @@ draw_archive :: proc(game: ^Game) {
     draw_shelf(180, 155, 115, 250, true); draw_shelf(340, 155, 115, 250, true)
     draw_shelf(690, 155, 115, 250, true); draw_shelf(850, 155, 115, 250, true)
     rl.DrawRectangle(475, 340, 175, 75, rl.Color{83, 57, 38, 255})
-    rl.DrawText("INTAKE INDEX", 500, 365, 14, rl.LIGHTGRAY)
+    rl.DrawText("INTAKE INDEX", 480, 344, 10, rl.LIGHTGRAY)
     draw_cabinet(970, 410, 48, 115, rl.Color{61, 61, 63, 255})
     rl.DrawText("MISSING PERSONS", 478, 445, 15, rl.Color{150, 119, 87, 255})
-    draw_paper_stack(510, 350)
-    draw_paper_stack(585, 350)
+    draw_paper_stack(540, 352)
+    
     rl.DrawRectangle(88, 420, 90, 72, rl.Color{89, 71, 47, 255})
     rl.DrawRectangleLines(88, 420, 90, 72, rl.Color{47, 38, 29, 255})
     rl.DrawText("1978-86", 105, 447, 11, rl.BEIGE)
     rl.DrawRectangle(820, 430, 75, 48, rl.Color{72, 55, 38, 255})
     rl.DrawText("SEALED", 834, 447, 10, rl.Color{137, 89, 75, 255})
-    draw_archive_box(100, 305, "BOX 31")
-    draw_archive_box(158, 315, "BOX 32")
+    draw_archive_box(105, 210, "BOX 31")
+    draw_archive_box(110, 250, "BOX 32")
     draw_archive_box(900, 305, "R-17")
     draw_chair(585, 442, rl.Color{72, 58, 43, 255})
     rl.DrawLine(315, 165, 315, 395, rl.Color{126, 112, 87, 190})
@@ -425,7 +426,8 @@ draw_archive :: proc(game: ^Game) {
     if game.archive_code_known {
         rl.DrawText("SCANNER TRACE: 7 - 3 - 1", 760, 128, 15, rl.SKYBLUE)
     } else {
-        rl.DrawText("...faint coating on east shelf...", 745, 128, 13, rl.DARKGRAY)
+        rl.DrawLine(908, 187, 954, 184, rl.Color{133,122,94,255})
+        rl.DrawLine(919, 191, 948, 189, rl.Color{107,99,82,255})
     }
 }
 
@@ -457,6 +459,8 @@ draw_laboratory :: proc(game: ^Game) {
     rl.DrawText("BIOHAZARD", 635, 437, 10, rl.Color{117, 40, 37, 255})
     draw_floor_scuffs(520, 500)
 
+    receivers := int(game.lab_receiver_a)+int(game.lab_receiver_b)+int(game.lab_receiver_c)
+    rl.DrawText(rl.TextFormat("RECEIVERS  %d / 3", receivers), 490, 232, 13, rl.DARKGRAY)
     rl.DrawText("A", 318, 148, 18, rl.DARKGRAY); rl.DrawText("B", 543, 148, 18, rl.DARKGRAY); rl.DrawText("C", 768, 148, 18, rl.DARKGRAY)
     draw_receiver_status(300, 165, game.lab_receiver_a, .BLUE)
     draw_receiver_status(525, 165, game.lab_receiver_b, .RED)
@@ -475,6 +479,10 @@ draw_receiver_status :: proc(x, y: i32, solved: bool, mode: Scanner_Mode) {
     rl.DrawCircle(x + 27, y + 27, 24, rl.Color{35, 38, 40, 255})
     rl.DrawCircleLines(x + 27, y + 27, 22, color)
     rl.DrawCircle(x + 27, y + 27, 5, color)
+    if solved {
+        rl.DrawLine(x+19,y+27,x+25,y+33,rl.WHITE)
+        rl.DrawLine(x+25,y+33,x+36,y+20,rl.WHITE)
+    }
 }
 
 draw_detention :: proc(game: ^Game) {
@@ -694,6 +702,11 @@ draw_storage :: proc(game: ^Game) {
     draw_shelf(150, 150, 170, 120, false); draw_shelf(150, 330, 170, 120, false)
     draw_shelf(410, 150, 170, 120, false); draw_shelf(410, 330, 170, 120, false)
     rl.DrawRectangle(675, 160, 150, 95, rl.Color{78, 64, 48, 255})
+    for i: i32 = 0; i < 3; i += 1 {
+        bx := 424+i*47
+        rl.DrawRectangle(bx, 195, 38, 25, rl.Color{109,100,78,255})
+        rl.DrawRectangle(bx+5,200,12,5,rl.BEIGE)
+    }
     rl.DrawText("PERSONAL EFFECTS", 675, 270, 13, rl.GRAY)
     for yy: i32 = 330; yy <= 430; yy += 50 {
         rl.DrawRectangle(700, yy, 115, 38, rl.Color{78, 66, 50, 255})
@@ -719,6 +732,15 @@ draw_door_trigger :: proc(game: ^Game, entity: ^Entity) {
     if !unlocked { trim = rl.Color{125, 45, 48, 255} }
     rl.DrawRectangleRec(rect, color)
     rl.DrawRectangleLinesEx(rect, 2, trim)
+    if game.room == .RECEPTION {
+        label := room_name(entity.target_room)
+        width := rl.MeasureText(label, 12)+12
+        x := clamp(i32(rect.x+rect.width/2)-width/2, 80, 1020-width)
+        y := i32(rect.y+rect.height/2)-7
+        if entity.target_room == .ARCHIVE { y = i32(rect.y+rect.height)-14 }
+        rl.DrawRectangle(x,y,width,16,rl.Color{24,30,32,255})
+        rl.DrawText(label,x+6,y+2,12,rl.BEIGE)
+    }
     if entity.size[0] > entity.size[1] {
         rl.DrawCircle(i32(entity.position[0] + entity.size[0] - 16), i32(entity.position[1] + entity.size[1]/2), 3, trim)
     } else {
@@ -770,7 +792,17 @@ draw_searchable_container :: proc(entity: ^Entity) {
     if entity.container_id == .RECEPTION_SUPPLY || entity.container_id == .MAINTENANCE_LOCKER {
         color = rl.Color{58, 66, 65, 255}
     }
+    if entity.container_id == .RECEPTION_DESK {
+        rl.DrawRectangle(x, y, w, h, rl.Color{88,67,48,255})
+        rl.DrawRectangleLines(x+3,y+3,w-6,h-6,rl.BROWN)
+        rl.DrawRectangle(x+w/2-11,y+h/2,22,4,rl.BEIGE)
+        return
+    }
     draw_cabinet(x, y, w, h, color)
+    if entity.container_id == .STORAGE_PERSONAL_LOCKER {
+        rl.DrawLine(x+w/2,y+3,x+w/2,y+h-3,rl.DARKGRAY)
+        rl.DrawRectangle(x+w/2+5,y+h/2-8,3,15,rl.BEIGE)
+    }
     rl.DrawRectangleLines(x + 4, y + h/2, w - 8, 1, rl.Color{30, 29, 27, 180})
     rl.DrawCircle(x + w - 11, y + h/2 - 6, 2, rl.Color{164, 139, 88, 255})
 }
@@ -798,9 +830,21 @@ draw_level_entities :: proc(game: ^Game) {
                 rl.DrawRectangleLinesEx(entity_rect(entity), 2, rl.RED)
             }
         case .CEMETERY_DOOR:
-            if !game.cemetery_door_open {
-                rl.DrawRectangleRec(entity_rect(entity), rl.Color{72, 58, 45, 255})
-                rl.DrawRectangleLinesEx(entity_rect(entity), 2, rl.BROWN)
+            r := entity_rect(entity)
+            x, y, h := i32(r.x), i32(r.y), i32(r.height)
+            posts := [2]i32{y, y+h-8}
+            for post in posts {
+                rl.DrawRectangle(x-4, post, 36, 8, rl.GRAY)
+            }
+            if game.cemetery_door_open {
+                rl.DrawRectangle(x, y+8, 68, 5, rl.BROWN)
+            } else {
+                for bar := y+10; bar < y+h-8; bar += 12 {
+                    rl.DrawRectangle(x+4, bar, 20, 4, rl.BROWN)
+                }
+                rl.DrawRectangle(x+6, y+8, 4, h-16, rl.GRAY)
+                rl.DrawRectangle(x+20, y+8, 3, h-16, rl.GRAY)
+                rl.DrawRectangle(x, y+h/2, 14, 7, rl.GOLD)
             }
         case .GRAVE_CLUE:
             // Already rendered in cemetery art.
@@ -811,7 +855,13 @@ draw_level_entities :: proc(game: ^Game) {
         case .INSPECTABLE_PROP:
             draw_environment_prop(game, entity)
         case .FUSE_ITEM:
-            if !game.reception_fuse_collected { draw_simple_item(entity, rl.Color{160, 125, 52, 255}, "FUSE") }
+            if !game.reception_fuse_collected {
+                x, y := i32(entity.position.x), i32(entity.position.y)
+                rl.DrawRectangle(x, y+4, 28, 10, rl.BEIGE)
+                rl.DrawRectangle(x, y+2, 5, 14, rl.GRAY)
+                rl.DrawRectangle(x+23, y+2, 5, 14, rl.GRAY)
+                rl.DrawRectangle(x+12, y+4, 3, 10, rl.BROWN)
+            }
         case .POWER_PANEL:
             if game.reception_power {
                 draw_simple_item(entity, rl.Color{52, 92, 67, 255}, "POWER ON")
@@ -829,11 +879,17 @@ draw_level_entities :: proc(game: ^Game) {
         case .LASER_BARRIER:
             draw_laser_barrier(entity, game.security_unlocked, game.security_laser_shutdown)
         case .ARCHIVE_RECORDS:
-            if !game.archive_records { draw_simple_item(entity, rl.Color{145, 116, 72, 255}, "FILES") }
+            draw_simple_item(entity, rl.Color{145, 116, 72, 255}, "FILES")
+            if game.archive_records { rl.DrawLine(i32(entity.position.x)+5,i32(entity.position.y)+7,i32(entity.position.x)+26,i32(entity.position.y)+7,rl.BEIGE) }
         case .ARCHIVE_HIDDEN_CLUE:
-            if game.archive_code_known { draw_simple_item(entity, rl.SKYBLUE, "TRACE") }
+            if game.archive_code_known { rl.DrawText("7-3-1", i32(entity.position.x), i32(entity.position.y), 13, rl.SKYBLUE) }
         case .LAB_AUDIO_LOG:
-            draw_simple_item(entity, rl.Color{60, 70, 76, 255}, "AUDIO")
+            x,y := i32(entity.position.x),i32(entity.position.y)
+            rl.DrawRectangleRec(entity_rect(entity),rl.Color{52,63,66,255})
+            rl.DrawRectangle(x+4,y+4,26,11,rl.BEIGE)
+            rl.DrawCircle(x+11,y+9,3,rl.DARKGRAY)
+            rl.DrawCircle(x+23,y+9,3,rl.DARKGRAY)
+            rl.DrawText("PLAY",x+4,y+18,10,rl.WHITE)
         case .LAB_RECEIVER_A, .LAB_RECEIVER_B, .LAB_RECEIVER_C:
             // Receiver art is room-specific.
         case .DETENTION_CONSOLE:
@@ -863,7 +919,13 @@ draw_level_entities :: proc(game: ^Game) {
         case .OPTIONAL_NOTE:
             draw_simple_item(entity, rl.Color{165, 154, 118, 255}, "NOTE")
         case .OPTIONAL_PHOTO:
-            if !game.optional_photo { draw_simple_item(entity, rl.Color{120, 112, 100, 255}, "PHOTO") }
+            if !game.optional_photo {
+                x,y := i32(entity.position.x),i32(entity.position.y)
+                rl.DrawRectangle(x,y,44,30,rl.RAYWHITE)
+                rl.DrawRectangle(x+3,y+3,38,22,rl.Color{104,105,94,255})
+                rl.DrawCircle(x+21,y+11,5,rl.DARKGRAY)
+                rl.DrawEllipse(x+21,y+21,9,4,rl.DARKGRAY)
+            }
         case .LIBRARY_TRIGGER, .SIDE_ROOM_TRIGGER, .DUNGEON_DOOR, .RETURN_TRIGGER,
              .LIBRARY_KEY_ITEM, .STAFF_LOCKER, .WARDEN_DESK, .ENDING_EXIT:
             // Legacy checkpoint entities are retained for compatibility but are not used by the redesigned facility.
@@ -981,29 +1043,19 @@ draw_atmosphere :: proc(game: ^Game) {
         return
     }
 
-    // Limited visibility: darken the edges while leaving a readable area around the officer.
-    if game.player_index >= 0 {
-        p := game.entities[game.player_index].position
-        px := i32(p[0]); py := i32(p[1])
-        radius: i32 = 185
-        if game.room == .RECEPTION && !game.reception_power { radius = 145 }
-        if game.room == .RECEPTION && game.reception_power { radius = 245 }
-        left_w := px - radius
-        if left_w < 0 { left_w = 0 }
-        right_x := px + radius
-        if right_x < SCREEN_WIDTH {
-            rl.DrawRectangle(right_x, 80, SCREEN_WIDTH - right_x, 480, rl.Color{0, 0, 0, 90})
+    tint := rl.Color{9, 17, 24, 38}
+    if game.room == .RECEPTION && !game.reception_power { tint.a = 84 }
+    rl.DrawRectangle(50, 85, 1000, 480, tint)
+    if game.room == .LABORATORY || game.room == .ARCHIVE || game.room == .RECEPTION {
+        light := rl.Color{241, 215, 161, 26}
+        if game.room == .LABORATORY { light = rl.Color{199, 228, 227, 30} }
+        if game.room == .RECEPTION && !game.reception_power { light = rl.Color{205, 82, 51, 31} }
+        fixtures := [2]i32{135, 955}
+        for x in fixtures {
+            for ring: i32 = 7; ring > 0; ring -= 1 {
+                rl.DrawCircle(x, 140, f32(ring*7), rl.Color{light.r,light.g,light.b,light.a/7})
+            }
+            rl.DrawRectangle(x-14,136,28,3,rl.Color{light.r,light.g,light.b,153})
         }
-        if left_w > 0 { rl.DrawRectangle(0, 80, left_w, 480, rl.Color{0, 0, 0, 90}) }
-        top_h := py - radius - 80
-        if top_h > 0 { rl.DrawRectangle(left_w, 80, radius*2, top_h, rl.Color{0, 0, 0, 75}) }
-        bottom_y := py + radius
-        if bottom_y < 560 { rl.DrawRectangle(left_w, bottom_y, radius*2, 560 - bottom_y, rl.Color{0, 0, 0, 75}) }
-    }
-
-    // Damaged lighting flicker in the most unstable areas; no rapid full-screen flashing.
-    phase := i32(game.world_time * 7.0) % 19
-    if (game.room == .LABORATORY || game.room == .DETENTION || game.room == .CONTAINMENT) && phase == 0 {
-        rl.DrawRectangle(50, 85, 1000, 480, rl.Color{0, 0, 0, 45})
     }
 }

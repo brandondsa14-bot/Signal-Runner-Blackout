@@ -51,6 +51,8 @@ hint_progress_token :: proc(game: ^Game, ctx: Hint_Context) -> int {
     case .ENTRANCE:
         token := 0
         if game.has_cemetery_key { token += 10 }
+        if game.cemetery_door_open { token += 2 }
+        token += game.grave_dialogue_step
         if game.hidden_stair_found { token += 20 }
         return token
     case .RECEPTION:
@@ -176,15 +178,31 @@ update_hint_system :: proc(game: ^Game, dt: f32) {
 contextual_next_step :: proc(game: ^Game) -> cstring {
     switch game.room {
     case .ENTRANCE:
-        if !game.has_cemetery_key { return "Use E at the visitor terminal near the gate." }
-        if !game.hidden_stair_found { return "Inspect the far-right gravestone with E." }
-        return "Return to the opened grave and descend underground."
+        if !game.has_cemetery_key { return "Use E at the visitor terminal to collect the cemetery key." }
+        if !game.cemetery_door_open {
+            if game.player_index >= 0 && game.entities[game.player_index].position[0] < 384 && !game.red_signal_on {
+                return "Press 1 to open the red barrier. Cross to the gate on the right."
+            }
+            return "Use E at the brass latch to open the cemetery gate."
+        }
+        if game.hidden_stair_found { return "Use E on the exposed steps to descend." }
+        if game.grave_dialogue_step > 0 { return "Keep examining the marked grave with E." }
+        return "Follow the worn path and inspect the marked grave with E."
     case .RECEPTION:
-        if !game.has_spare_fuse { return "Search Reception, then inspect the floor near the power panel for the fuse." }
-        if !game.reception_power { return "Press E at the power panel and choose the 20A fuse." }
-        if !inventory_has(game, .EMPLOYEE_BADGE) { return "Search the Reception desk for a staff badge." }
-        if !game.security_door_unlocked { return "Use the employee badge on the Security Control door." }
-        return "Enter Security Control and inspect the frequency system."
+        if !game.reception_power {
+            if !game.has_spare_fuse { return "Look for the ceramic fuse on the floor beside the southeast power panel." }
+            return "Use E on the power panel and select the 20A fuse."
+        }
+        if game.security_unlocked {
+            if !game.archive_door_unlocked && !inventory_has(game, .ARCHIVE_KEY) {
+                return "Search the reception desk drawer for the brass Archive key."
+            }
+            if !game.archive_code_known || !game.archive_records { return "Visit the Records Archive through the east door." }
+            return "Return north to Security for the laboratory passage."
+        }
+        if game.security_door_unlocked { return "Enter Security Control through the north door." }
+        if !inventory_has(game, .EMPLOYEE_BADGE) { return "Power restored. Search the reception desk drawer for a staff badge." }
+        return "Use the employee badge at the north Security door."
     case .SECURITY:
         if game.security_unlocked { return "The east laser grid is down. Follow the open route toward the laboratory." }
         if !game.security_instructions_read { return "Search the Security Officer desk drawer for the router operating instructions." }
@@ -195,11 +213,13 @@ contextual_next_step :: proc(game: ^Game) -> cstring {
     case .ARCHIVE:
         if !game.archive_records { return "Recover the missing-person intake records from the archive index." }
         if !game.archive_code_known { return "Use the scanner on the suspicious coating along the east shelving." }
-        return "The erased code is recorded. Continue to the Medical Laboratory."
+        if game.maintenance_badge && !game.maintenance_online { return "Use the south door to Maintenance with your department badge." }
+        return "Code recorded. Return west to Reception, then head north through Security to the lab."
     case .LABORATORY:
         if !game.lab_audio_log { return "Play the damaged recording before calibrating the receivers." }
-        if !game.lab_alignment_solved { return "Match each receiver to the frequency order described in the recording." }
-        return "Laboratory alignment is complete. Attempt Detention Block D access."
+        if !game.lab_alignment_solved { return "Match each receiver to its frequency from the recording. Use E to tune." }
+        if !game.archive_code_known { return "Receivers aligned. Detention needs the code from the east Archive shelf." }
+        return "Receivers aligned. Use the south door to Detention Block D."
     case .DETENTION:
         if !game.detention_locks_bypassed { return "Inspect the cell-lock bus and use the required scanner carrier." }
         if !game.has_cell_key { return "Search the opened detention area for the physical Cell 04 key." }
@@ -254,10 +274,7 @@ hint_line_1 :: proc(game: ^Game, ctx: Hint_Context, stage: int) -> cstring {
         if stage == 2 { return "Match the scanner colours to the Shift Note's order." }
         return "Select with 1/2/3, then press E at the router for each signal."
     case .RECEPTION:
-        if !game.has_spare_fuse { return "The power panel needs a fuse. Check the floor near the electrical equipment." }
-        if !game.reception_power { return "I already have the replacement fuse. I should try it on the power panel." }
-        if !inventory_has(game, .EMPLOYEE_BADGE) { return "The Reception desk may contain staff access credentials." }
-        return "That employee badge should work on the Security Control reader."
+        return contextual_next_step(game)
     case .ARCHIVE:
         if !game.archive_records { return "The intake index should identify who was brought into the facility." }
         return "The east shelving has an unusual coating. The scanner may reveal what was erased."
@@ -287,8 +304,7 @@ hint_line_1 :: proc(game: ^Game, ctx: Hint_Context, stage: int) -> cstring {
         if !game.final_decrypted { return "The mirror uses the same scanner logic seen elsewhere in the facility." }
         return "The evidence is decrypted. I only need to transmit it."
     case .ENTRANCE:
-        if !game.has_cemetery_key { return "The visitor terminal should tell me how to get through the cemetery gate." }
-        return "The far-right gravestone is the one that looked disturbed."
+        return contextual_next_step(game)
     case .STORAGE:
         return "This room is optional. Anything useful here is evidence, not required progression."
     case .NONE, .COUNT:
