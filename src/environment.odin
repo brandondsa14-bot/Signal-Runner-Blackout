@@ -206,6 +206,20 @@ handle_environment_prop :: proc(game: ^Game, id: Prop_ID, position: rl.Vector2) 
 // with data-driven hotspots and add room identity without external asset/licence risk.
 draw_environment_prop :: proc(game: ^Game, entity: ^Entity) {
     x := i32(entity.position[0]); y := i32(entity.position[1]); w := i32(entity.size[0]); h := i32(entity.size[1])
+    if game.resources.architecture.id!=0 {
+        #partial switch entity.prop_id {
+        case .ARCHIVE_BOOKSHELF,.LAB_EXAM_TABLE:
+            // These fixtures already occupy their authored bounds in the room plate.
+            return
+        case .CONTAINMENT_GLASS:
+            rl.DrawLine(x+6,y+h-11,x+25,y+10,rl.Color{146,174,167,138})
+            rl.DrawLine(x+16,y+h-11,x+29,y+17,rl.Color{146,174,167,95})
+            return
+        case .PROCESSING_TANK:
+            world_tag(x+7,y+h-18,"WASTE / 02",SLATE)
+            return
+        }
+    }
     switch entity.prop_id {
     case .RECEPTION_PHONE:
         rl.DrawRectangle(x, y + 8, w, h - 8, rl.Color{42, 42, 40, 255}); rl.DrawRectangle(x + 5, y, w - 10, 8, rl.DARKGRAY)

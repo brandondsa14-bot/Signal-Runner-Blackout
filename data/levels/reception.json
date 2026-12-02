@@ -158,7 +158,7 @@
     },
     {
       "kind": "MONSTER_ENTRY",
-      "x": 985,
+      "x": 960,
       "y": 300,
       "w": 1,
       "h": 1
@@ -204,6 +204,13 @@
       "w": 48,
       "h": 34,
       "prop": "RECEPTION_BROCHURES"
+    },
+    {
+      "kind": "SCANNER_BENCH",
+      "x": 115,
+      "y": 245,
+      "w": 88,
+      "h": 42
     }
   ]
 }

@@ -289,6 +289,7 @@ draw_cemetery :: proc(game: ^Game) {
 draw_reception :: proc(game: ^Game) {
     draw_tile_floor(50, 85, 1000, 480, rl.Color{59, 65, 66, 255})
     draw_wall_shell()
+    draw_room_materials(game)
     rl.DrawText("SUBLEVEL R-1 / RECEPTION", 72, 120, 18, rl.Color{158, 166, 158, 255})
     rl.DrawRectangle(330, 245, 430, 82, rl.Color{64, 52, 45, 255})
     rl.DrawRectangle(345, 257, 400, 13, rl.Color{100, 80, 61, 255})
@@ -343,6 +344,7 @@ draw_reception :: proc(game: ^Game) {
 draw_security :: proc(game: ^Game) {
     draw_concrete_floor(50, 85, 1000, 480, rl.Color{38, 43, 46, 255})
     draw_wall_shell()
+    draw_room_materials(game)
     rl.DrawText("SECURITY CONTROL / CAMERA NETWORK", 72, 120, 17, rl.LIGHTGRAY)
 
     for x: i32 = 150; x <= 780; x += 270 {
@@ -401,6 +403,7 @@ draw_security :: proc(game: ^Game) {
 draw_archive :: proc(game: ^Game) {
     draw_wood_floor(50, 85, 1000, 480)
     draw_wall_shell()
+    draw_room_materials(game)
     rl.DrawText("RECORDS ARCHIVE / PERSONNEL & INTAKE", 72, 120, 17, rl.BEIGE)
     draw_shelf(180, 155, 115, 250, true); draw_shelf(340, 155, 115, 250, true)
     draw_shelf(690, 155, 115, 250, true); draw_shelf(850, 155, 115, 250, true)
@@ -434,6 +437,7 @@ draw_archive :: proc(game: ^Game) {
 draw_laboratory :: proc(game: ^Game) {
     draw_tile_floor(50, 85, 1000, 480, rl.Color{183, 186, 180, 255})
     draw_wall_shell()
+    draw_room_materials(game)
     rl.DrawText("MEDICAL LAB / RESONANCE TESTING", 72, 120, 17, rl.Color{55, 63, 64, 255})
 
     for x: i32 = 180; x <= 730; x += 275 {
@@ -488,6 +492,7 @@ draw_receiver_status :: proc(x, y: i32, solved: bool, mode: Scanner_Mode) {
 draw_detention :: proc(game: ^Game) {
     draw_concrete_floor(50, 85, 1000, 480, rl.Color{43, 43, 42, 255})
     draw_wall_shell()
+    draw_room_materials(game)
     rl.DrawText("DETENTION BLOCK D / INTERROGATION", 72, 120, 17, rl.LIGHTGRAY)
 
     draw_cell_block(145, 145, "01", "L. PARK")
@@ -533,6 +538,7 @@ draw_cell_block :: proc(x, y: i32, number, name: cstring) {
 draw_maintenance :: proc(game: ^Game) {
     draw_concrete_floor(50, 85, 1000, 480, rl.Color{45, 47, 44, 255})
     draw_wall_shell()
+    draw_room_materials(game)
     rl.DrawText("MAINTENANCE / POWER DISTRIBUTION", 72, 120, 17, rl.Color{178, 166, 115, 255})
     draw_pipe_bundle(100, 145, 850)
     draw_pipe_bundle(110, 515, 800)
@@ -565,6 +571,7 @@ draw_maintenance :: proc(game: ^Game) {
 draw_processing :: proc(game: ^Game) {
     draw_concrete_floor(50, 85, 1000, 480, rl.Color{37, 43, 38, 255})
     draw_wall_shell()
+    draw_room_materials(game)
     rl.DrawText("HAZARDOUS WASTE PROCESSING / SERVICE ACCESS", 72, 120, 16, rl.Color{155, 171, 92, 255})
 
     // Conductive runoff basins divide the chamber. The scanner-operated service
@@ -618,6 +625,7 @@ draw_processing :: proc(game: ^Game) {
 draw_containment :: proc(game: ^Game) {
     draw_concrete_floor(50, 85, 1000, 480, rl.Color{31, 33, 34, 255})
     draw_wall_shell()
+    draw_room_materials(game)
     rl.DrawText("CONTAINMENT WING C / AUTHORIZED STAFF ONLY", 72, 120, 16, rl.RED)
 
     // Reinforced central chamber.
@@ -665,6 +673,7 @@ draw_containment_node :: proc(x, y: i32, solved: bool, mode: Scanner_Mode, label
 draw_final_area :: proc(game: ^Game) {
     draw_tile_floor(50, 85, 1000, 480, rl.Color{35, 39, 42, 255})
     draw_wall_shell()
+    draw_room_materials(game)
     rl.DrawText("FINAL INVESTIGATION / EVIDENCE MIRROR", 72, 120, 17, rl.SKYBLUE)
     // Physical case board ties the digital upload back to the detective fantasy.
     rl.DrawRectangle(350, 145, 400, 95, rl.Color{76, 64, 49, 255})
@@ -698,6 +707,7 @@ draw_final_area :: proc(game: ^Game) {
 draw_storage :: proc(game: ^Game) {
     draw_concrete_floor(50, 85, 1000, 480, rl.Color{57, 55, 49, 255})
     draw_wall_shell()
+    draw_room_materials(game)
     rl.DrawText("SUPPLY STORAGE / DECOMMISSIONED", 72, 120, 17, rl.BEIGE)
     draw_shelf(150, 150, 170, 120, false); draw_shelf(150, 330, 170, 120, false)
     draw_shelf(410, 150, 170, 120, false); draw_shelf(410, 330, 170, 120, false)
@@ -725,6 +735,7 @@ draw_storage :: proc(game: ^Game) {
 // ---------- Data-driven entities ----------
 
 draw_door_trigger :: proc(game: ^Game, entity: ^Entity) {
+    if game.resources.architecture.id!=0 {architectural_door(game,entity);return}
     rect := entity_rect(entity)
     unlocked := can_enter_room(game, entity.target_room)
     color := rl.Color{38, 38, 42, 255}
@@ -772,10 +783,47 @@ draw_laser_barrier :: proc(entity: ^Entity, disabled: bool, shutdown_timer: f32)
 }
 
 draw_simple_item :: proc(entity: ^Entity, color: rl.Color, label: cstring) {
-    x := i32(entity.position[0]); y := i32(entity.position[1])
-    rl.DrawRectangle(x, y, i32(entity.size[0]), i32(entity.size[1]), color)
-    rl.DrawRectangleLines(x, y, i32(entity.size[0]), i32(entity.size[1]), rl.LIGHTGRAY)
-    rl.DrawText(label, x - 3, y - 16, 11, rl.LIGHTGRAY)
+    x, y := i32(entity.position.x), i32(entity.position.y)
+    w, h := i32(entity.size.x), i32(entity.size.y)
+    cx, cy := x+w/2, y+h/2
+    edge := rl.Color{48,50,45,255}
+    brass := rl.Color{213,177,103,255}
+    #partial switch entity.kind {
+    case .SCREWDRIVER_ITEM:
+        rl.DrawLineEx({f32(cx-14),f32(cy+8)},{f32(cx+14),f32(cy-6)},4,edge)
+        rl.DrawLineEx({f32(cx-13),f32(cy+6)},{f32(cx+13),f32(cy-8)},3,PAPER)
+        rl.DrawLineEx({f32(cx-13),f32(cy+6)},{f32(cx-1),f32(cy)},8,brass)
+        rl.DrawRectangle(cx-9,cy,3,6,edge)
+    case .CELL_KEY_ITEM:
+        rl.DrawRectangle(cx-6,cy,20,3,edge)
+        rl.DrawRing({f32(cx-8),f32(cy)},4,7,0,360,16,brass)
+        rl.DrawRectangle(cx-3,cy-2,17,3,brass)
+        rl.DrawRectangle(cx+8,cy,3,5,brass)
+        rl.DrawRectangle(cx+13,cy,2,3,brass)
+    case .MISSING_EFFECTS:
+        rl.DrawRectangle(x+4,y+h-6,w-6,5,edge)
+        rl.DrawRectangle(x+5,y+8,w-10,h-13,{102,81,60,255})
+        rl.DrawRectangleLines(x+5,y+8,w-10,h-13,edge)
+        rl.DrawRectangleLines(cx-7,y+2,14,9,brass)
+        rl.DrawRectangle(x+8,y+15,w-16,2,brass)
+        rl.DrawRectangle(cx+5,cy,7,9,PAPER)
+    case .OPTIONAL_NOTE,.ARCHIVE_RECORDS,.PROCESSING_EVIDENCE,.EXPERIMENT_LOG:
+        pw,ph:=min(w-4,i32(40)),min(h-4,i32(26))
+        px,py:=cx-pw/2,cy-ph/2
+        rl.DrawRectangle(px+2,py+3,pw,ph,edge)
+        if entity.kind!=.OPTIONAL_NOTE {
+            rl.DrawRectangle(px-4,py+1,pw+7,ph+2,color)
+            rl.DrawRectangle(px-3,py-3,13,6,color)
+        }
+        rl.DrawRectangle(px,py,pw,ph,{201,193,158,255})
+        rl.DrawRectangle(px+4,py+4,pw-13,2,{105,108,94,255})
+        rl.DrawRectangle(px+4,py+9,pw-18,2,{126,125,105,255})
+        rl.DrawRectangle(px+pw-8,py+ph-6,5,3,{148,86,67,255})
+    case:
+        rl.DrawRectangle(x,y,w,h,color)
+        rl.DrawRectangleLines(x,y,w,h,rl.LIGHTGRAY)
+        rl.DrawText(label,x-3,y-16,11,rl.LIGHTGRAY)
+    }
 }
 
 draw_hide_spot :: proc(entity: ^Entity) {
@@ -814,7 +862,9 @@ draw_level_entities :: proc(game: ^Game) {
 
         switch entity.kind {
         case .PLAYER:
-            if !game.player_hidden { draw_player_texture(game, entity.position) }
+            // Characters draw after furniture.
+        case .SCANNER_BENCH:draw_carrier_bench(game,entity)
+        case .PERSON_SITE:draw_person_site(game,entity)
         case .WALL:
             // Boundary art is drawn by the room; keep only a subtle collision seam.
             rl.DrawRectangleLinesEx(entity_rect(entity), 1, rl.Color{80, 82, 84, 45})
@@ -849,9 +899,14 @@ draw_level_entities :: proc(game: ^Game) {
         case .GRAVE_CLUE:
             // Already rendered in cemetery art.
         case .HIDE_SPOT:
-            draw_hide_spot(entity)
+            if game.resources.architecture.id==0 {draw_hide_spot(entity)}
+            else {world_tag(i32(entity.position.x)+5,i32(entity.position.y+entity.size.y)-18,"HIDE",SLATE)}
         case .SEARCHABLE_CONTAINER:
-            draw_searchable_container(entity)
+            if game.resources.architecture.id==0 {draw_searchable_container(entity)}
+            else {
+                x,y:=i32(entity.position.x+entity.size.x)-14,i32(entity.position.y+entity.size.y)-8
+                rl.DrawRectangle(x,y,9,3,AMBER)
+            }
         case .INSPECTABLE_PROP:
             draw_environment_prop(game, entity)
         case .FUSE_ITEM:
@@ -863,6 +918,10 @@ draw_level_entities :: proc(game: ^Game) {
                 rl.DrawRectangle(x+12, y+4, 3, 10, rl.BROWN)
             }
         case .POWER_PANEL:
+            if game.resources.architecture.id!=0 {
+                c:=NOTE_LIGHT[.RED];if game.reception_power {c=MINT}
+                rl.DrawRectangle(i32(entity.position.x)+46,i32(entity.position.y)+8,7,4,c)
+            } else {
             if game.reception_power {
                 draw_simple_item(entity, rl.Color{52, 92, 67, 255}, "POWER ON")
                 x := i32(entity.position[0]); y := i32(entity.position[1])
@@ -871,6 +930,7 @@ draw_level_entities :: proc(game: ^Game) {
                 draw_simple_item(entity, rl.Color{55, 68, 66, 255}, "POWER")
                 x := i32(entity.position[0]); y := i32(entity.position[1])
                 rl.DrawCircle(x + i32(entity.size[0]) - 10, y + 10, 4, rl.RED)
+            }
             }
         case .SECURITY_CONSOLE:
             // Main console drawn in room art.
@@ -936,6 +996,16 @@ draw_level_entities :: proc(game: ^Game) {
 // ---------- Player / monster ----------
 
 draw_player_texture :: proc(game: ^Game, position: rl.Vector2) {
+    if game.resources.officer_walk.id != 0 {
+        frame:=0
+        if game.player_moving {frame=int(game.player_walk_phase)%4}
+        row:=int(game.player_facing)
+        rl.DrawEllipse(i32(position.x+16),i32(position.y+38),12,4,{10,19,23,136})
+        rl.DrawTexturePro(game.resources.officer_walk,{f32(frame*32),f32(row*46),32,46},
+                          {position.x-1,position.y-5,34,46},{},0,rl.WHITE)
+        if game.respawn_protection>0 {rl.DrawCircleLines(i32(position.x)+16,i32(position.y)+20,25,rl.SKYBLUE)}
+        return
+    }
     source := rl.Rectangle{x=0, y=0, width=32, height=40}
     if game.player_facing == .LEFT {
         source.width = -32
@@ -982,47 +1052,20 @@ draw_player_texture :: proc(game: ^Game, position: rl.Vector2) {
     }
 }
 
-draw_clay_stalker :: proc(game: ^Game) {
-    x := i32(game.enemy.position[0]); y := i32(game.enemy.position[1])
-    body := rl.Color{153, 143, 132, 255}; head := rl.Color{183, 171, 157, 255}
-    if game.enemy.state == .CHASE || game.enemy.state == .ALERT {
-        body = rl.Color{178, 141, 134, 255}; head = rl.Color{206, 169, 157, 255}
-    } else if game.enemy.state == .SUSPICIOUS || game.enemy.state == .INVESTIGATE {
-        body = rl.Color{163, 151, 128, 255}; head = rl.Color{193, 181, 151, 255}
-    }
 
-    rl.DrawEllipse(x + 21, y + 52, 23, 8, rl.Color{0, 0, 0, 130})
-    rl.DrawEllipse(x + 21, y + 35, 18, 24, body)
-    rl.DrawCircle(x + 21, y + 15, 21, head)
-    rl.DrawCircle(x + 10, y + 11, 6, rl.Color{18, 16, 18, 255})
-    rl.DrawCircle(x + 30, y + 9, 9, rl.Color{10, 9, 10, 255})
-    rl.DrawCircle(x + 31, y + 9, 2, rl.RED)
-    rl.DrawLine(x + 9, y + 29, x + 33, y + 31, rl.Color{67, 38, 38, 255})
-    rl.DrawLine(x + 12, y + 33, x + 29, y + 39, rl.Color{67, 38, 38, 255})
-    rl.DrawLine(x + 4, y + 4, x + 12, y + 9, rl.DARKGRAY)
-    rl.DrawLine(x + 12, y + 9, x + 7, y + 17, rl.DARKGRAY)
-    rl.DrawLine(x + 36, y + 17, x + 29, y + 23, rl.DARKGRAY)
-    rl.DrawLine(x + 5, y + 29, x - 13, y + 51, body)
-    rl.DrawLine(x + 37, y + 29, x + 55, y + 56, body)
-    rl.DrawCircle(x - 14, y + 52, 5, body); rl.DrawCircle(x + 56, y + 57, 5, body)
-
-    if game.enemy.state == .SUSPICIOUS {
-        rl.DrawText("?", x + 13, y - 28, 27, rl.GOLD)
-    }
-    if game.enemy.state == .INVESTIGATE {
-        rl.DrawCircleLines(x + 21, y + 24, 29, rl.Color{190, 151, 65, 150})
-    }
-    if game.enemy.state == .ALERT {
-        rl.DrawText("!", x + 13, y - 28, 31, rl.RED)
-    }
-    if game.enemy.state == .CHASE {
-        rl.DrawCircleLines(x + 21, y + 24, 32, rl.Color{170, 0, 0, 150})
-    }
-}
-
-// ---------- Room dispatcher / atmosphere ----------
 
 draw_room_background :: proc(game: ^Game) {
+    if game.resources.architecture.id != 0 {
+        if game.room==.RECEPTION && !game.reception_power {room_plate(game,ROOM_COUNT)}
+        else {
+            room_plate(game,int(game.room))
+            if game.room==.RECEPTION && game.reception_power_transition<1 {
+                room_plate(game,ROOM_COUNT,u8((1-game.reception_power_transition)*255))
+            }
+        }
+        room_instruments(game)
+        return
+    }
     switch game.room {
     case .ENTRANCE:     draw_entrance_background(game)
     case .RECEPTION:    draw_reception(game)
@@ -1035,10 +1078,12 @@ draw_room_background :: proc(game: ^Game) {
     case .CONTAINMENT:  draw_containment(game)
     case .FINAL_AREA:   draw_final_area(game)
     case .STORAGE:      draw_storage(game)
+    case .BATHROOM:     draw_tile_floor(50,85,1000,480,{78,104,100,255});draw_wall_shell()
     }
 }
 
 draw_atmosphere :: proc(game: ^Game) {
+    if game.resources.architecture.id!=0 {draw_active_lighting(game);return}
     if game.room == .ENTRANCE || game.room == .STORAGE || game.room == .FINAL_AREA {
         return
     }

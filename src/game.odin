@@ -6,6 +6,10 @@ STORY_COUNT  :: 7
 ENDING_COUNT :: 7
 
 Game :: struct {
+    casework: Casework,
+    hatch: Carrier_Lock,
+    dispatch: Dispatch,
+    acoustics: Room_Acoustics,
     state: Game_State,
     room:  Room_ID,
 
@@ -111,13 +115,9 @@ Game :: struct {
     // Reusable progressive hint system. State is kept per puzzle context so
     // leaving/re-entering a room does not erase accumulated hint progress.
     hints_enabled:             bool,
-    hint_elapsed:              [HINT_CONTEXT_COUNT]f32,
-    hint_stage:                [HINT_CONTEXT_COUNT]int,
-    hint_progress_token:       [HINT_CONTEXT_COUNT]int,
-    hint_notification_timer:   f32,
-    hint_notification_context: Hint_Context,
-    hint_notification_stage:   int,
-    hint_solution_open:        bool,
+    hint_elapsed: [Lead]f32,
+    hint_stage: [Lead]int,
+    hint_notification_timer:f32,
 
     // Player presentation / survival.
     player_facing:       Facing_Direction,
@@ -173,6 +173,11 @@ new_game :: proc(resources: ^Resources, tuning: Tuning) -> Game {
 }
 
 reset_progress :: proc(game: ^Game) {
+    game.dispatch = Dispatch{mode=game.dispatch.mode}
+    stop_room_accents(game)
+    game.acoustics = {}
+    game.hatch = {}
+    game.casework=Casework{difficulty=game.casework.difficulty}
     game.has_cemetery_key = false
     game.cemetery_door_open = false
     game.red_signal_on = false
@@ -253,15 +258,9 @@ reset_progress :: proc(game: ^Game) {
     game.reception_power_flicker = 0
 
     game.hints_enabled = true
-    for i := 0; i < HINT_CONTEXT_COUNT; i += 1 {
-        game.hint_elapsed[i] = 0
-        game.hint_stage[i] = 0
-        game.hint_progress_token[i] = -1
-    }
-    game.hint_notification_timer = 0
-    game.hint_notification_context = .NONE
-    game.hint_notification_stage = 0
-    game.hint_solution_open = false
+    game.hint_elapsed={}
+    game.hint_stage={}
+    game.hint_notification_timer=0
 
     game.player_facing = .DOWN
     game.player_hidden = false
@@ -302,11 +301,20 @@ show_message :: proc(game: ^Game, kind: int) {
 }
 
 change_room :: proc(game: ^Game, target: Room_ID, target_position: rl.Vector2) {
-    pursuit_carried := game.enemy.active &&
+    pursuit_carried := game.case_transmitted || game.enemy.cross_room_pending || game.enemy.active &&
         (game.enemy.state == .SUSPICIOUS || game.enemy.state == .INVESTIGATE || game.enemy.state == .ALERT ||
          game.enemy.state == .CHASE || game.enemy.state == .SEARCH)
 
     if load_level_file(game, room_path(target), target) {
+        stop_room_accents(game)
+        game.acoustics={}
+        game.ambient_event_timer=game.tuning.ambient_event_min
+        // Inspection feedback belongs to the room that issued it.
+        game.message_timer = 0
+        game.prop_event_timer = 0
+        game.scanner_pulse_timer = 0
+        game.hint_notification_timer = 0
+        rl.PlaySound(game.resources.door_sound)
         if game.player_index >= 0 && (target_position[0] != 0 || target_position[1] != 0) {
             game.entities[game.player_index].position = target_position
         }
@@ -324,7 +332,7 @@ change_room :: proc(game: ^Game, target: Room_ID, target_position: rl.Vector2) {
         }
         if target == .SECURITY && !game.security_intro_seen {
             game.security_intro_seen = true
-            show_message(game, 85)
+            start_scene(game,.CONTACT)
         }
         if target == .CONTAINMENT {
             enemy_force_containment_event(game)
@@ -338,6 +346,9 @@ change_room :: proc(game: ^Game, target: Room_ID, target_position: rl.Vector2) {
 
 reload_room_without_enemy_pursuit :: proc(game: ^Game, room: Room_ID) {
     if load_level_file(game, room_path(room), room) {
+        stop_room_accents(game)
+        game.acoustics={}
+        game.ambient_event_timer=game.tuning.ambient_event_min
         game.player_hidden = false
         enemy_on_room_change(game, false, rl.Vector2{0, 0})
     }
@@ -382,13 +393,13 @@ resolve_player_capture :: proc(game: ^Game) {
 }
 
 update_game :: proc(game: ^Game, dt: f32) {
-    game.world_time += dt
+    if game.state != .PLAYING || !modal_active(game) {game.world_time += dt}
 
     switch game.state {
     case .TITLE:
         update_title(game)
     case .STORY:
-        update_story(game)
+        update_cinema(game,dt)
     case .PLAYING:
         update_playing(game, dt)
     case .JUMPSCARE:
@@ -396,50 +407,24 @@ update_game :: proc(game: ^Game, dt: f32) {
     case .GAME_OVER:
         update_game_over(game)
     case .ENDING:
-        update_ending(game)
+        update_cinema(game,dt)
     }
+    update_dispatch(game,dt)
 }
 
-update_title :: proc(game: ^Game) {
-    if rl.IsKeyPressed(.V) {
-        game.reduced_fx = !game.reduced_fx
-    }
-    if rl.IsKeyPressed(.ENTER) {
-        game.story_page = 0
-        game.state = .STORY
-    }
-}
-
-update_story :: proc(game: ^Game) {
-    if rl.IsKeyPressed(.ENTER) {
-        game.story_page += 1
-        if game.story_page >= STORY_COUNT {
-            reduced := game.reduced_fx
-            reset_progress(game)
-            game.reduced_fx = reduced
-            game.state = .PLAYING
-        }
-    }
-}
-
-update_ending :: proc(game: ^Game) {
-    if rl.IsKeyPressed(.ENTER) {
-        game.ending_page += 1
-        if game.ending_page >= ENDING_COUNT {
-            reduced := game.reduced_fx
-            reset_progress(game)
-            game.reduced_fx = reduced
-            game.state = .TITLE
-        }
-    }
+update_title :: proc(game:^Game){
+    if rl.IsKeyPressed(.G) {cycle_guidance(game)}
+    if rl.IsKeyPressed(.V){game.reduced_fx=!game.reduced_fx}
+    if rl.IsKeyPressed(.LEFT){game.casework.difficulty=Difficulty((int(game.casework.difficulty)+2)%3)}
+    if rl.IsKeyPressed(.RIGHT){game.casework.difficulty=Difficulty((int(game.casework.difficulty)+1)%3)}
+    if rl.IsKeyPressed(.ENTER){reset_progress(game);start_scene(game,.DISPATCH)}
 }
 
 update_game_over :: proc(game: ^Game) {
     if rl.IsKeyPressed(.R) {
-        reduced := game.reduced_fx
-        reset_progress(game)
-        game.reduced_fx = reduced
-        game.state = .PLAYING
+        game.lives=3
+        respawn_at_checkpoint(game)
+        return
     }
     if rl.IsKeyPressed(.ENTER) {
         reduced := game.reduced_fx
@@ -458,7 +443,7 @@ update_jumpscare :: proc(game: ^Game, dt: f32) {
 
 entity_solid_for_player :: proc(game: ^Game, entity: ^Entity) -> bool {
     #partial switch entity.kind {
-    case .WALL, .BLOCKER, .HIDE_SPOT, .DOOR_TRIGGER, .SEARCHABLE_CONTAINER:
+    case .WALL, .BLOCKER, .HIDE_SPOT, .DOOR_TRIGGER, .SEARCHABLE_CONTAINER, .SCANNER_BENCH:
         return true
     case .PROCESSING_BRIDGE_LOCK:
         return !game.processing_bridge_extended
@@ -493,6 +478,7 @@ player_world_rect :: proc(player: ^Entity) -> rl.Rectangle {
 
 player_collides_world_at :: proc(game: ^Game, player: ^Entity, position: rl.Vector2) -> bool {
     rect := player_world_rect_at(player, position)
+    if game.room == .ENTRANCE && (rect.x < 76 || rect.y < 110 || rect.x+rect.width > 1052 || rect.y+rect.height > 547) {return true}
     for i := 0; i < game.entity_count; i += 1 {
         entity := &game.entities[i]
         if !entity.active || entity.kind == .PLAYER || !entity_solid_for_player(game, entity) {
@@ -599,21 +585,19 @@ update_ambient_events :: proc(game: ^Game, dt: f32) {
 
     game.ambient_event_timer -= dt
     if game.ambient_event_timer <= 0 {
-        if !game.reduced_fx {
-            rl.PlaySound(game.resources.distant_metal)
-        }
+        room_accent(game)
         game.ambient_event_timer = random_ambient_delay(game)
+        if game.case_transmitted {game.ambient_event_timer*=0.65}
     }
 }
 
 update_playing :: proc(game: ^Game, dt: f32) {
     // Only one modal interface may be active at a time. All modal screens pause world simulation.
-    if game.hint_solution_open {
-        if rl.IsKeyPressed(.H) || rl.IsKeyPressed(.I) || rl.IsKeyPressed(.ESCAPE) {
-            game.hint_solution_open = false
-        }
+    if game.hatch.open {
+        update_carrier_lock(game, dt)
         return
     }
+    if update_desk(game) { return }
     if game.search_open {
         update_search_interface(game)
         return
@@ -628,6 +612,8 @@ update_playing :: proc(game: ^Game, dt: f32) {
         } else if rl.IsKeyPressed(.TAB) {
             game.objectives_open = false
             game.inventory_open = true
+        } else if game.investigation_tab==1 && rl.IsKeyPressed(.DOWN) {game.casework.evidence_page=min(2,game.casework.evidence_page+1)
+        } else if game.investigation_tab==1 && rl.IsKeyPressed(.UP) {game.casework.evidence_page=max(0,game.casework.evidence_page-1)
         } else if rl.IsKeyPressed(.LEFT) || rl.IsKeyPressed(.A) {
             game.investigation_tab = 0
         } else if rl.IsKeyPressed(.RIGHT) || rl.IsKeyPressed(.D) {
@@ -641,6 +627,8 @@ update_playing :: proc(game: ^Game, dt: f32) {
         return
     }
 
+    if rl.IsKeyPressed(.M) {game.casework.map_focus=game.room;game.casework.page=.MAP;return }
+    if rl.IsKeyPressed(.H) { game.casework.page=.GUIDE;game.casework.guide_depth=0;telemetry_record_hint(game);return }
     if rl.IsKeyPressed(.I) {
         game.objectives_open = true
         game.inventory_open = false
@@ -654,8 +642,7 @@ update_playing :: proc(game: ^Game, dt: f32) {
     }
 
     if rl.IsKeyPressed(.ESCAPE) {
-        stop_enemy_audio(game)
-        game.state = .TITLE
+        game.casework.page=.PAUSE
         return
     }
 
@@ -668,6 +655,7 @@ update_playing :: proc(game: ^Game, dt: f32) {
         }
     }
 
+    if rl.IsKeyPressed(.G) {cycle_guidance(game)}
     if rl.IsKeyPressed(.K) {
         game.hints_enabled = !game.hints_enabled
         game.hint_notification_timer = 0
@@ -696,6 +684,7 @@ update_playing :: proc(game: ^Game, dt: f32) {
         }
     }
 
+    game.acoustics.echo_time=max(0,game.acoustics.echo_time-dt)
     if game.message_timer > 0 { game.message_timer -= dt }
     if game.scanner_pulse_timer > 0 { game.scanner_pulse_timer -= dt }
     if game.scanner_select_feedback > 0 { game.scanner_select_feedback -= dt }
@@ -720,10 +709,18 @@ update_playing :: proc(game: ^Game, dt: f32) {
         return
     }
 
+    if game.player_hidden {
+        game.player_moving=false
+        if rl.IsKeyPressed(.E) {game.player_hidden=false;game.respawn_protection=max(game.respawn_protection,0.6);rl.PlaySound(game.resources.radio_tick)}
+        game.casework.locker_notice-=dt
+        if game.enemy.active && game.casework.locker_notice<=0 {rl.PlaySound(game.resources.locker_beat);game.casework.locker_notice=1.4}
+        update_enemy_ai(game,dt)
+        return
+    }
     // Surface preserves the original red-signal gate. Underground uses three scanner frequencies.
     if game.room == .ENTRANCE {
         if rl.IsKeyPressed(.ONE) {
-            game.red_signal_on = !game.red_signal_on
+            game.red_signal_on = game.case_transmitted || !game.red_signal_on
             show_message(game, 3)
         }
     } else {
@@ -745,6 +742,13 @@ update_playing :: proc(game: ^Game, dt: f32) {
         game.player_walk_phase = 0
     }
 
+    if game.player_moving {
+        game.casework.step_time+=dt
+        if game.casework.step_time>=0.48 {game.casework.step_time=0;rl.PlaySound(game.resources.boot)
+            if game.enemy.active && game.enemy.state==.PATROL && distance_sq(game.enemy.position,player.position)<105*105 {enemy_attract_to(game,player.position,false)}
+        }
+    }
+    if game.player_moving {game.interaction_cycle=0}
     refresh_interaction_target(game)
     if rl.IsKeyPressed(.Q) {
         cycle_interaction_target(game)
@@ -771,7 +775,7 @@ update_playing :: proc(game: ^Game, dt: f32) {
                 } else {
                     handle_entity_interaction(game, entity)
                 }
-                if game.room != old_room { return }
+                if game.room != old_room || modal_active(game) || game.state!=.PLAYING { return }
             }
         }
     }
@@ -783,8 +787,12 @@ update_playing :: proc(game: ^Game, dt: f32) {
 render_game :: proc(game: ^Game) {
     switch game.state {
     case .TITLE:      render_title(game)
-    case .STORY:      render_story(game)
+    case .STORY:      render_cinema(game)
     case .PLAYING:
+        if game.hatch.open {
+            draw_carrier_lock(game)
+            return
+        }
         // The header reuses the empty strip above the authored room bounds.
         rl.ClearBackground(rl.Color{7, 8, 9, 255})
         camera := rl.Camera2D{
@@ -802,6 +810,6 @@ render_game :: proc(game: ^Game) {
         rl.EndMode2D()
     case .JUMPSCARE:  render_jumpscare(game)
     case .GAME_OVER:  render_game_over(game)
-    case .ENDING:     render_ending(game)
+    case .ENDING:     render_cinema(game)
     }
 }

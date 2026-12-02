@@ -67,7 +67,7 @@ entity_accepts_e_interaction :: proc(game: ^Game, entity: ^Entity) -> bool {
         return !game.optional_photo
     case .CEMETERY_DOOR:
         return !game.cemetery_door_open
-    case .TERMINAL, .GRAVE_CLUE, .DOOR_TRIGGER,
+    case .SCANNER_BENCH, .PERSON_SITE, .TERMINAL, .GRAVE_CLUE, .DOOR_TRIGGER,
          .POWER_PANEL, .SECURITY_CLUE, .SECURITY_CONSOLE,
          .LAB_RECEIVER_A, .LAB_RECEIVER_B, .LAB_RECEIVER_C,
          .MAINT_PANEL, .NOISE_PIPE, .PROCESSING_CONSOLE,
@@ -157,73 +157,36 @@ evidence_count :: proc(game: ^Game) -> int {
 }
 
 has_required_final_evidence :: proc(game: ^Game) -> bool {
-    return game.archive_records && game.has_personal_effects && game.has_experiment_log
+    return game.archive_records && game.has_personal_effects && game.has_experiment_log && lead_done(game,.LENA) && lead_done(game,.MATEO) && lead_done(game,.EVAN) && lead_done(game,.LEAH)
 }
 
 set_checkpoint :: proc(game: ^Game, room: Room_ID) {
+    if game.checkpoint_room!=room {game.dispatch.checkpoint_pending=true}
     game.checkpoint_room = room
 }
 
-can_enter_room :: proc(game: ^Game, target: Room_ID) -> bool {
-    switch target {
-    case .ENTRANCE:
-        return true
-    case .RECEPTION:
-        return game.hidden_stair_found
-    case .STORAGE:
-        return game.reception_power
-    case .SECURITY:
-        return game.reception_power && game.security_door_unlocked
-    case .ARCHIVE:
-        return game.security_unlocked && game.security_keycard && game.archive_door_unlocked
-    case .LABORATORY:
-        return game.security_unlocked && game.security_keycard
-    case .DETENTION:
-        return game.security_keycard && game.archive_code_known && game.lab_alignment_solved
-    case .MAINTENANCE:
-        return game.maintenance_badge
-    case .PROCESSING:
-        return game.maintenance_online
-    case .CONTAINMENT:
-        return game.security_unlocked && game.lab_alignment_solved && game.maintenance_online
-    case .FINAL_AREA:
-        return game.containment_solved && game.has_experiment_log
-    }
-    return false
-}
 
 
 entity_requires_item_selection :: proc(game: ^Game, entity: ^Entity) -> bool {
     if entity.kind != .DOOR_TRIGGER { return false }
+    if is_archive_reader(game, entity) && !hatch_unlocked(game) {
+        return inventory_has(game,.RELAY_BADGE) && !game.hatch.badge_read
+    }
     if entity.target_room == .SECURITY {
-        return game.reception_power && !game.security_door_unlocked
+        return game.reception_power && lead_done(game,.INDUCTION) && inventory_has(game,.EMPLOYEE_BADGE) && !game.security_door_unlocked
     }
     if entity.target_room == .ARCHIVE {
-        return game.security_unlocked && game.security_keycard && !game.archive_door_unlocked
+        return game.security_unlocked && game.security_keycard && inventory_has(game,.ARCHIVE_KEY) && !game.archive_door_unlocked
     }
     return false
 }
 
-show_door_requirement :: proc(game: ^Game, target: Room_ID) {
-    switch target {
-    case .SECURITY:
-        show_message(game, 51)
-    case .ARCHIVE, .LABORATORY:
-        show_message(game, 52)
-    case .DETENTION:
-        show_message(game, 53)
-    case .MAINTENANCE:
-        show_message(game, 54)
-    case .PROCESSING:
-        show_message(game, 97)
-    case .CONTAINMENT:
-        show_message(game, 55)
-    case .FINAL_AREA:
-        show_message(game, 56)
-    case .STORAGE:
-        show_message(game, 51)
-    case .ENTRANCE, .RECEPTION:
-        show_message(game, 56)
+show_door_requirement :: proc(game:^Game,target:Room_ID){
+    if target==.MAINTENANCE && !hatch_unlocked(game) {game.hatch.follow_up=true}
+    game.casework.lock=target
+    game.casework.page=.LOCK
+    if target==.DETENTION && game.security_keycard && game.lab_alignment_solved && !game.archive_code_known {
+        game.casework.filing_code=true
     }
 }
 
@@ -393,7 +356,10 @@ handle_scanner_pulse :: proc(game: ^Game) {
     }
 
     game.scanner_pulse_timer = game.tuning.scanner_pulse_seconds
+    rl.PlaySound(game.resources.carrier[game.scanner_mode])
+    rl.PlaySound(game.resources.keys[game.scanner_mode])
     handled := false
+    returned:=record_field_echo(game)
 
     // Scanner noise is useful but dangerous: active monsters can investigate the pulse.
     enemy_attract_to(game, game.entities[game.player_index].position, false)
@@ -405,6 +371,9 @@ handle_scanner_pulse :: proc(game: ^Game) {
         }
 
         #partial switch entity.kind {
+        case .SCANNER_BENCH:
+            handled=true
+            test_carrier(game)
         case .ARCHIVE_HIDDEN_CLUE:
             handled = true
             if game.scanner_mode == .BLUE {
@@ -477,7 +446,7 @@ handle_scanner_pulse :: proc(game: ^Game) {
         }
     }
 
-    if !handled {
+    if !handled && !returned {
         show_message(game, 60)
     }
 }
@@ -489,18 +458,24 @@ handle_hide_spot :: proc(game: ^Game, entity: ^Entity) {
         return
     }
 
-    if game.enemy.active && distance_sq(game.enemy.position, game.entities[game.player_index].position) < 135*135 {
-        show_message(game, 61)
+    if game.enemy.active && enemy_can_see_player(game) && (game.enemy.state==.CHASE || game.enemy.state==.ALERT || distance_sq(game.enemy.position, game.entities[game.player_index].position) < 100*100) {
+        show_custom_message(game,"It saw you reach for the latch.","Break sight around cover first, then try the locker again.")
         return
     }
 
     game.player_hidden = true
+    rl.PlaySound(game.resources.radio_tick)
     show_message(game, 62)
 }
 
 handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
     switch entity.kind {
+    case .SCANNER_BENCH:show_custom_message(game,bench_instruction(game),"Select a carrier with 1, 2 or 3. F sends a pulse. E examines a device.")
+    case .PERSON_SITE:open_person(game)
     case .TERMINAL:
+        if game.case_transmitted {
+            game.casework.escaped=true;_=write_telemetry_snapshot(game);start_scene(game,.HOMECOMING);return
+        }
         if !game.has_cemetery_key {
             game.has_cemetery_key = true
             add_item_with_progress(game, .CEMETERY_KEY)
@@ -537,6 +512,10 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
         }
 
     case .DOOR_TRIGGER:
+        if is_archive_reader(game,entity) && game.hatch.badge_read && !hatch_unlocked(game) {
+            enter_carrier_lock(game)
+            return
+        }
         if can_enter_room(game, entity.target_room) {
             change_room(game, entity.target_room, entity.target_position)
         } else {
@@ -561,7 +540,7 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
         show_message(game, 23)
 
     case .SECURITY_CONSOLE:
-        if !game.security_router_seen {
+        if !game.security_router_seen && !game.security_instructions_read {
             game.security_router_seen = true
             show_message(game, 86)
         } else {
@@ -659,19 +638,21 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
             game.has_experiment_log = true
             add_item_with_progress(game, .EXPERIMENT_LOG)
             evidence_add(game, .C17_EXPERIMENT_LOG)
-            show_message(game, 45)
+            start_scene(game,.REVELATION)
             rl.PlaySound(game.resources.pickup_sound)
         } else {
             show_message(game, 71)
         }
 
     case .FINAL_TERMINAL:
+        if game.case_transmitted {show_custom_message(game,"Packet already acknowledged.","Follow the emergency bars to the visitor terminal.");return}
         if game.final_decrypted && has_required_final_evidence(game) {
             game.case_transmitted = true
             _ = write_telemetry_snapshot(game)
-            game.ending_page = 0
-            game.state = .ENDING
-            stop_enemy_audio(game)
+            game.red_signal_on=true
+            game.respawn_protection=4
+            enemy_on_room_change(game,true,{520,135})
+            show_custom_message(game,"DISPATCH ACKNOWLEDGED. Emergency shutter released.","Follow the mint exit bars to the cemetery call box. Leah is waiting.")
         } else if !has_required_final_evidence(game) {
             show_message(game, 46)
         } else {
@@ -691,6 +672,7 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
             show_message(game, 77)
         case .MAINTENANCE: show_message(game, 78)
         case .PROCESSING:  show_custom_message(game, "HAZARDOUS WASTE: bridge actuator requires BLUE vent / YELLOW drive.", "A handwritten note: 'Mateo refused to restore Relay 3.'")
+        case .BATHROOM:    show_custom_message(game,"LOST PROPERTY / M-04","Night porter: check the cabinet over the cracked east basin. The relay operator needs his badge back.")
         case .STORAGE:     show_message(game, 79)
         case .FINAL_AREA:
             evidence_add(game, .VALE_PURGE_ORDER)
@@ -721,4 +703,18 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
          .LIBRARY_KEY_ITEM, .STAFF_LOCKER, .WARDEN_DESK, .ENDING_EXIT:
         // These use movement, rendering, or scanner-pulse logic instead of E.
     }
+}
+
+bench_instruction :: proc(g:^Game)->cstring {
+    if !g.reception_power{return "CARRIER BENCH / Restore Reception power first"}
+    words:=[4]cstring{"1 RED + F  /  Energize the test lamp","2 BLUE + F  /  Read the hidden tag","3 YELLOW + F  /  Open the test latch","Carrier test complete  /  All three channels available"}
+    return words[g.casework.induction]
+}
+test_carrier :: proc(g:^Game){
+    step:=g.casework.induction
+    if !g.reception_power || step>=3 {show_custom_message(g,bench_instruction(g),"");return}
+    if int(g.scanner_mode)!=step {show_custom_message(g,"No response from this socket.",bench_instruction(g));rl.PlaySound(g.resources.scanner_fail);return}
+    report:=[3]cstring{"RED / Test lamp lit. Power circuits respond to this carrier.","BLUE / The erased tag reads HARROW. Evidence leaves a blue trace.","YELLOW / Latch released. A matching trace raises your receiver bars. F probes it."}
+    g.casework.induction+=1
+    show_custom_message(g,report[step],bench_instruction(g));rl.PlaySound(g.resources.scanner_success)
 }

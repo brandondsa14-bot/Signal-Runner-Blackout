@@ -213,6 +213,13 @@
       "w": 70,
       "h": 28,
       "prop": "LAB_SAMPLE_TRAY"
+    },
+    {
+      "kind": "PERSON_SITE",
+      "x": 225,
+      "y": 415,
+      "w": 48,
+      "h": 45
     }
   ]
 }

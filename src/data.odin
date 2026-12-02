@@ -191,6 +191,8 @@ Level_Data :: struct {
 
 entity_kind_from_string :: proc(kind: string) -> (Entity_Kind, bool) {
     switch kind {
+    case "SCANNER_BENCH": return .SCANNER_BENCH,true
+    case "PERSON_SITE": return .PERSON_SITE, true
     case "PLAYER":                 return .PLAYER, true
     case "WALL":                   return .WALL, true
     case "BLOCKER":                return .BLOCKER, true
@@ -246,6 +248,7 @@ entity_kind_from_string :: proc(kind: string) -> (Entity_Kind, bool) {
 
 container_id_from_string :: proc(name: string) -> (Container_ID, bool) {
     switch name {
+    case "MIRROR_CABINET": return .MIRROR_CABINET, true
     case "RECEPTION_DESK":          return .RECEPTION_DESK, true
     case "RECEPTION_SUPPLY":        return .RECEPTION_SUPPLY, true
     case "SECURITY_DESK":           return .SECURITY_DESK, true
@@ -268,6 +271,7 @@ room_id_from_string :: proc(name: string) -> (Room_ID, bool) {
     case "PROCESSING":     return .PROCESSING, true
     case "CONTAINMENT":    return .CONTAINMENT, true
     case "FINAL_AREA":     return .FINAL_AREA, true
+    case "BATHROOM":      return .BATHROOM, true
     case "STORAGE":        return .STORAGE, true
     }
     return .ENTRANCE, false
@@ -285,6 +289,7 @@ room_path :: proc(room: Room_ID) -> string {
     case .PROCESSING:    return "data/levels/processing.json"
     case .CONTAINMENT:   return "data/levels/containment.json"
     case .FINAL_AREA:    return "data/levels/final_area.json"
+    case .BATHROOM:      return "data/levels/bathroom.json"
     case .STORAGE:       return "data/levels/storage.json"
     }
     return "data/levels/entrance.json"

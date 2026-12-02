@@ -17,6 +17,11 @@ Item_ID :: enum {
     EXPERIMENT_LOG,
     TORN_EMPLOYEE_PHOTO,
     GROUP_PHOTO,
+    TRANSFER_SEAL,
+    ISOLATOR,
+    BRIDGE,
+    HANDSET,
+    RELAY_BADGE,
     COUNT,
 }
 
@@ -38,6 +43,11 @@ Item_Def :: struct {
 
 item_def :: proc(item: Item_ID) -> Item_Def {
     switch item {
+    case .RELAY_BADGE: return {"Old Security Badge M-04","A grooved brass stripe marks this as the relay operator's credential. Found in the bathroom mirror cabinet.","Present at the south Records Archive hatch to start call-and-response.",.REUSABLE}
+    case .TRANSFER_SEAL: return {"Signed transfer seal","Lena kept the original transfer bearing Vale's signature.","Authenticates the Observation recess.",.EVIDENCE}
+    case .ISOLATOR: return {"Isolation cartridge","Evan's cot was connected to the carrier bus through this ceramic isolator.","Automatically fits the Containment interlock.",.TOOL}
+    case .BRIDGE: return {"Insulated bridge","Mateo marked the safe return lead with two strips of tape.","Automatically feeds the Containment release.",.TOOL}
+    case .HANDSET: return {"Dispatch handset","Leah paired this handset to the police repeater.","Authenticates the evidence transmission and evacuation.",.REUSABLE}
     case .CEMETERY_KEY:
         return Item_Def{"Cemetery Key", "A worn key recovered from the visitor terminal. The cemetery tag is nearly unreadable.", "Surface cemetery access.", .REUSABLE}
     case .EMPLOYEE_BADGE:
@@ -136,7 +146,7 @@ sync_legacy_inventory_flags :: proc(game: ^Game, item: Item_ID, possessed: bool)
     case .SCREWDRIVER:       game.has_screwdriver = possessed
     case .EXPERIMENT_LOG:    game.has_experiment_log = possessed
     case .GROUP_PHOTO:       game.optional_photo = possessed
-    case .NONE, .EMPLOYEE_BADGE, .ARCHIVE_KEY, .TORN_EMPLOYEE_PHOTO, .COUNT:
+    case .NONE, .EMPLOYEE_BADGE, .ARCHIVE_KEY, .TORN_EMPLOYEE_PHOTO, .TRANSFER_SEAL, .ISOLATOR, .BRIDGE, .HANDSET, .RELAY_BADGE, .COUNT:
     }
 }
 
@@ -158,11 +168,13 @@ Container_ID :: enum {
     ARCHIVE_FILE_CABINET,
     MAINTENANCE_LOCKER,
     STORAGE_PERSONAL_LOCKER,
+    MIRROR_CABINET,
     COUNT,
 }
 
 container_name :: proc(id: Container_ID) -> cstring {
     switch id {
+    case .MIRROR_CABINET: return "LOST PROPERTY / MIRROR CABINET"
     case .RECEPTION_DESK:        return "RECEPTION DESK DRAWER"
     case .RECEPTION_SUPPLY:      return "ELECTRICAL SUPPLY CABINET"
     case .SECURITY_DESK:         return "SECURITY OFFICER DESK"
@@ -176,6 +188,7 @@ container_name :: proc(id: Container_ID) -> cstring {
 
 container_intro :: proc(id: Container_ID) -> cstring {
     switch id {
+    case .MIRROR_CABINET: return "Someone hung a damp staff lanyard inside the cracked mirror. An M-04 return slip is tucked behind it."
     case .RECEPTION_DESK:         return "Looks like someone left this drawer unlocked. Let's see what's inside."
     case .RECEPTION_SUPPLY:       return "An electrical cabinet. The latch is stiff, but it opens."
     case .SECURITY_DESK:          return "The security desk drawer is half open. Shift paperwork is still inside."
@@ -208,6 +221,8 @@ Search_Object_ID :: enum {
     STORAGE_WALLET,
     STORAGE_LABEL,
     STORAGE_PHOTO_COPY,
+    RELAY_LANYARD,
+    RELAY_SLIP,
     COUNT,
 }
 
@@ -221,8 +236,12 @@ Search_Object_Def :: struct {
 
 search_object_def :: proc(id: Search_Object_ID) -> Search_Object_Def {
     switch id {
+    case .RELAY_LANYARD:
+        return {"Old Security Badge M-04","Relay operator. Stamp: ARCHIVE SOUTH. The card wakes the terminal. Three returning calls release the bolt.",.RELAY_BADGE}
+    case .RELAY_SLIP:
+        return {"Night porter's return slip","If the tunnels seal again: badge first. Listen for the three pitches, then echo the lamps. The call repeats on request.",.NONE}
     case .OLD_BADGE:
-        return Search_Object_Def{"Old security badge", "Reception Clerk M. Harrow. The laminate is cracked, but the magnetic strip looks usable.", .EMPLOYEE_BADGE}
+        return Search_Object_Def{"Reception staff ID", "Reception Clerk M. Harrow. The laminate is cracked, but the magnetic strip looks usable.", .EMPLOYEE_BADGE}
     case .ARCHIVE_BRASS_KEY:
         return Search_Object_Def{"Rusted brass key", "A faded paper tag reads: RECORDS ARCHIVE. This is a physical key, not an electronic card.", .ARCHIVE_KEY}
     case .TORN_EMPLOYEE_PHOTO:
@@ -267,6 +286,11 @@ search_object_def :: proc(id: Search_Object_ID) -> Search_Object_Def {
 
 container_slot_object :: proc(container: Container_ID, slot: int) -> (Search_Object_ID, bool) {
     switch container {
+    case .MIRROR_CABINET:
+        switch slot {
+        case 0: return .RELAY_LANYARD, true
+        case 1: return .RELAY_SLIP, true
+        }
     case .RECEPTION_DESK:
         switch slot {
         case 0: return .OLD_BADGE, true
@@ -381,7 +405,7 @@ handle_search_object_progress :: proc(game: ^Game, object: Search_Object_ID) {
         // A photocopy foreshadows the original photograph without confirming Leah's fate.
     case .NONE, .OLD_BADGE, .ARCHIVE_BRASS_KEY, .TORN_EMPLOYEE_PHOTO, .EMPTY_AMMO_BOX,
          .REPLACEMENT_FUSE, .ELECTRICAL_MEMO, .DEAD_FLASHLIGHT, .MAINT_GLOVES, .BENT_WRENCH,
-         .OLD_UTILITY_CARD, .STORAGE_WALLET, .STORAGE_LABEL, .COUNT:
+         .OLD_UTILITY_CARD, .STORAGE_WALLET, .STORAGE_LABEL, .RELAY_SLIP, .RELAY_LANYARD, .COUNT:
     }
 }
 
@@ -515,6 +539,7 @@ close_item_selector :: proc(game: ^Game) {
 }
 
 try_use_item_on_target :: proc(game: ^Game, item: Item_ID) -> bool {
+    if !inventory_has(game,item) { return false }
     index := game.item_use_target_index
     if index < 0 || index >= game.entity_count { return false }
     entity := &game.entities[index]
@@ -551,8 +576,14 @@ try_use_item_on_target :: proc(game: ^Game, item: Item_ID) -> bool {
     }
 
     if entity.kind == .DOOR_TRIGGER {
+        if is_archive_reader(game, entity) && !hatch_unlocked(game) {
+            if item != .RELAY_BADGE { return false }
+            game.hatch.badge_read = true
+            enter_carrier_lock(game)
+            return true
+        }
         if entity.target_room == .SECURITY && !game.security_door_unlocked {
-            if !game.reception_power {
+            if !game.reception_power || !lead_done(game,.INDUCTION) {
                 show_message(game, 51)
                 return false
             }

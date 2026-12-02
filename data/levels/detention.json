@@ -206,6 +206,13 @@
       "w": 44,
       "h": 48,
       "prop": "DETENTION_TOILET"
+    },
+    {
+      "kind": "PERSON_SITE",
+      "x": 937,
+      "y": 294,
+      "w": 48,
+      "h": 45
     }
   ]
 }

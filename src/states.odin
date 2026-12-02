@@ -9,7 +9,7 @@ Game_State :: enum {
     ENDING,
 }
 
-ROOM_COUNT :: 11
+ROOM_COUNT :: 12
 
 Room_ID :: enum {
     ENTRANCE,
@@ -23,6 +23,7 @@ Room_ID :: enum {
     CONTAINMENT,
     FINAL_AREA,
     STORAGE,
+    BATHROOM,
 }
 
 Facing_Direction :: enum {

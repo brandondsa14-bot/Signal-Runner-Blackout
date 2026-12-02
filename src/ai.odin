@@ -3,6 +3,9 @@ package main
 import rl "vendor:raylib"
 
 Enemy_AI :: struct {
+    nav: Nav_Grid,
+    footstep:f32,
+    probe:int,
     state:              Enemy_State,
     active:             bool,
     room:               Room_ID,
@@ -42,6 +45,7 @@ enemy_set_state :: proc(game: ^Game, state: Enemy_State) {
     old_state := game.enemy.state
     telemetry_record_enemy_transition(game, old_state, state)
     game.enemy.state = state
+    game.enemy.probe=0
     game.enemy.state_timer = 0
     game.enemy.lose_timer = 0
 
@@ -142,35 +146,8 @@ choose_random_marker :: proc(game: ^Game, kind: Entity_Kind, prefer_near_player:
     return rl.Vector2{player.position[0] + 250, player.position[1]}
 }
 
-choose_entry_marker :: proc(game: ^Game) -> rl.Vector2 {
-    found := false
-    best := rl.Vector2{520, 300}
-    best_d2: f32 = 99999999
-
-    // Cross-room pursuit remembers the destination position of the doorway the
-    // player actually used. Choose the MONSTER_ENTRY nearest that doorway so the
-    // Stalker follows through the same route rather than appearing elsewhere.
-    hint := game.enemy.cross_room_entry
-    for i := 0; i < game.entity_count; i += 1 {
-        entity := &game.entities[i]
-        if entity.kind != .MONSTER_ENTRY {
-            continue
-        }
-        d2 := distance_sq(hint, entity.position)
-        if d2 < best_d2 {
-            best_d2 = d2
-            best = entity.position
-            found = true
-        }
-    }
-
-    if found {
-        return best
-    }
-    return choose_random_marker(game, .MONSTER_SPAWN, true)
-}
-
 enemy_on_room_change :: proc(game: ^Game, pursuit_carried: bool, entry_hint: rl.Vector2) {
+    game.enemy.nav.ready=false
     game.enemy.room = game.room
     game.enemy.velocity = rl.Vector2{0, 0}
     game.enemy.lose_timer = 0
@@ -179,7 +156,7 @@ enemy_on_room_change :: proc(game: ^Game, pursuit_carried: bool, entry_hint: rl.
     game.enemy.cross_room_entry = entry_hint
     game.enemy.forced_event = false
 
-    if !room_allows_monster(game.room) {
+    if !(room_allows_monster(game.room) || game.case_transmitted) {
         game.enemy.state = .DORMANT
         game.enemy.respawn_timer = 9999
         stop_enemy_audio(game)
@@ -190,7 +167,8 @@ enemy_on_room_change :: proc(game: ^Game, pursuit_carried: bool, entry_hint: rl.
         // Cross-room chase: the player gets a short fair head start before the monster enters.
         game.enemy.state = .ALERT
         game.enemy.cross_room_pending = true
-        game.enemy.cross_room_timer = monster_cross_room_delay_for_room(game)
+        game.enemy.cross_room_timer = max(1.6,monster_cross_room_delay_for_room(game))
+        stop_enemy_audio(game)
         return
     }
 
@@ -200,7 +178,9 @@ enemy_on_room_change :: proc(game: ^Game, pursuit_carried: bool, entry_hint: rl.
 }
 
 spawn_enemy_patrol :: proc(game: ^Game) {
-    game.enemy.position = choose_random_marker(game, .MONSTER_SPAWN, true)
+    spawn,ok:=snap_spawn(game,choose_random_marker(game,.MONSTER_SPAWN,true),160)
+    if !ok {return}
+    game.enemy.position=spawn
     game.enemy.patrol_target = choose_random_marker(game, .MONSTER_SPAWN, false)
     game.enemy.last_seen = game.enemy.position
     game.enemy.active = true
@@ -211,7 +191,12 @@ spawn_enemy_patrol :: proc(game: ^Game) {
 }
 
 spawn_enemy_from_door :: proc(game: ^Game) {
-    game.enemy.position = choose_entry_marker(game)
+    spawn,ok:=snap_spawn(game,game.enemy.cross_room_entry,0)
+    if !ok || distance_sq(game.entities[game.player_index].position,spawn)<104*104 {
+        game.enemy.cross_room_timer=0.3
+        return
+    }
+    game.enemy.position=spawn
     // The monster remembers the doorway/entry point the player used, not the
     // player's current exact position. It must reacquire visually after entering.
     game.enemy.last_seen = game.enemy.cross_room_entry
@@ -229,7 +214,7 @@ enemy_rect :: proc(game: ^Game) -> rl.Rectangle {
 
 entity_solid_for_enemy :: proc(game: ^Game, entity: ^Entity) -> bool {
     #partial switch entity.kind {
-    case .WALL, .BLOCKER, .HIDE_SPOT, .DOOR_TRIGGER, .SEARCHABLE_CONTAINER:
+    case .WALL, .BLOCKER, .HIDE_SPOT, .DOOR_TRIGGER, .SEARCHABLE_CONTAINER, .SCANNER_BENCH:
         return true
     case .PROCESSING_BRIDGE_LOCK:
         return !game.processing_bridge_extended
@@ -250,25 +235,7 @@ point_inside_rect :: proc(point: rl.Vector2, rect: rl.Rectangle) -> bool {
 }
 
 segment_clear :: proc(game: ^Game, from, to: rl.Vector2) -> bool {
-    // Lightweight authored-room line-of-sight. Sampling is stable for the compact rooms
-    // and avoids adding a heavyweight pathfinding dependency.
-    for step := 1; step < 16; step += 1 {
-        t := f32(step) / 16.0
-        point := rl.Vector2{
-            from[0] + (to[0] - from[0]) * t,
-            from[1] + (to[1] - from[1]) * t,
-        }
-        for i := 0; i < game.entity_count; i += 1 {
-            entity := &game.entities[i]
-            if !entity.active || !entity_solid_for_enemy(game, entity) {
-                continue
-            }
-            if point_inside_rect(point, entity_rect(entity)) {
-                return false
-            }
-        }
-    }
-    return true
+    return clear_route(game,from,to,false)
 }
 
 enemy_can_see_player :: proc(game: ^Game) -> bool {
@@ -280,7 +247,7 @@ enemy_can_see_player :: proc(game: ^Game) -> bool {
     if distance_sq(game.enemy.position, player.position) > max_d*max_d {
         return false
     }
-    return segment_clear(game, game.enemy.position, player.position)
+    return segment_clear(game,game.enemy.position+rl.Vector2{20,33},player.position+rl.Vector2{16,27})
 }
 
 seek_velocity :: proc(from, to: rl.Vector2, speed: f32) -> rl.Vector2 {
@@ -301,6 +268,8 @@ enemy_world_rect_at :: proc(position: rl.Vector2) -> rl.Rectangle {
 
 enemy_world_collides_at :: proc(game: ^Game, position: rl.Vector2) -> bool {
     rect := enemy_world_rect_at(position)
+    if rect.x<45 || rect.x+rect.width>1055 || rect.y<85 || rect.y+rect.height>565 {return true}
+    if game.room==.ENTRANCE && (rect.x<76 || rect.y<110 || rect.y+rect.height>547){return true}
     for i := 0; i < game.entity_count; i += 1 {
         entity := &game.entities[i]
         if !entity.active || !entity_solid_for_enemy(game, entity) {
@@ -342,54 +311,22 @@ enemy_move_with_collision :: proc(game: ^Game, velocity: rl.Vector2, dt: f32) {
     // softlocks without teleporting the enemy toward the player.
     _ = resolve_enemy_overlap(game)
 
-    next_x := rl.Vector2{game.enemy.position[0] + velocity[0] * dt, game.enemy.position[1]}
+    step:=velocity*dt
+    remaining:=game.enemy.nav.aim-game.enemy.position
+    if rl.Vector2LengthSqr(step)>=rl.Vector2LengthSqr(remaining) {step=remaining}
+    next_x := rl.Vector2{game.enemy.position[0] + step.x, game.enemy.position[1]}
     if !enemy_world_collides_at(game, next_x) {
         game.enemy.position = next_x
     }
 
-    next_y := rl.Vector2{game.enemy.position[0], game.enemy.position[1] + velocity[1] * dt}
+    next_y := rl.Vector2{game.enemy.position[0], game.enemy.position[1] + step.y}
     if !enemy_world_collides_at(game, next_y) {
         game.enemy.position = next_y
     }
 }
 
-choose_navigation_marker :: proc(game: ^Game, target: rl.Vector2) -> rl.Vector2 {
-    found := false
-    best := target
-    best_score: f32 = 99999999
-
-    for i := 0; i < game.entity_count; i += 1 {
-        marker := &game.entities[i]
-        if marker.kind != .MONSTER_SPAWN {
-            continue
-        }
-        if !segment_clear(game, game.enemy.position, marker.position) {
-            continue
-        }
-        score := distance_sq(marker.position, target)
-        if score < best_score {
-            best_score = score
-            best = marker.position
-            found = true
-        }
-    }
-
-    if found {
-        return best
-    }
-    return target
-}
-
-enemy_velocity_to_target :: proc(game: ^Game, target: rl.Vector2, speed: f32) -> rl.Vector2 {
-    if segment_clear(game, game.enemy.position, target) {
-        return seek_velocity(game.enemy.position, target, speed)
-    }
-    waypoint := choose_navigation_marker(game, target)
-    return seek_velocity(game.enemy.position, waypoint, speed)
-}
-
 enemy_attract_to :: proc(game: ^Game, position: rl.Vector2, strong: bool) {
-    if !room_allows_monster(game.room) || game.player_index < 0 {
+    if !(room_allows_monster(game.room) || game.case_transmitted) || game.player_index < 0 {
         return
     }
 
@@ -405,7 +342,9 @@ enemy_attract_to :: proc(game: ^Game, position: rl.Vector2, strong: bool) {
 
     if !game.enemy.active {
         if strong {
-            game.enemy.position = choose_random_marker(game, .MONSTER_SPAWN, true)
+            spawn,ok:=snap_spawn(game,choose_random_marker(game,.MONSTER_SPAWN,true),160)
+    if !ok {return}
+    game.enemy.position=spawn
             game.enemy.active = true
             game.enemy.room = game.room
             game.enemy.last_seen = position
@@ -433,12 +372,23 @@ enemy_force_containment_event :: proc(game: ^Game) {
 }
 
 update_enemy_ai :: proc(game: ^Game, dt: f32) {
-    if game.state != .PLAYING || game.player_index < 0 || !room_allows_monster(game.room) {
+    if game.state != .PLAYING || game.player_index < 0 || !(room_allows_monster(game.room) || game.case_transmitted) {
         return
     }
 
     player := &game.entities[game.player_index]
 
+    if game.enemy.active && (game.enemy.state==.CHASE || game.enemy.state==.PATROL || game.enemy.state==.INVESTIGATE) {
+        game.enemy.footstep-=dt
+        if game.enemy.footstep<=0 {
+            loud:f32=0.49
+            if game.reduced_fx || game.player_hidden {loud*=0.52}
+            positional_sound(game,game.resources.heavy_step,game.enemy.position+rl.Vector2{19,31},380,loud)
+            game.enemy.footstep=0.60
+            if game.enemy.state==.CHASE {game.enemy.footstep=0.37}
+        }
+    }
+    game.enemy.nav.retry-=dt
     if game.enemy.cross_room_pending {
         game.enemy.cross_room_timer -= dt
         if game.enemy.cross_room_timer <= 0 {
@@ -550,6 +500,12 @@ update_enemy_ai :: proc(game: ^Game, dt: f32) {
         }
 
         game.enemy.state_timer -= dt
+        if game.enemy.probe<2 && distance_sq(game.enemy.position,game.enemy.last_seen)<26*26 {
+            offsets:=[2]rl.Vector2{{62,24},{-82,36}}
+            next,ok:=snap_spawn(game,game.enemy.last_seen+offsets[game.enemy.probe],0)
+            game.enemy.probe+=1
+            if ok {game.enemy.last_seen=next}
+        }
         velocity := enemy_velocity_to_target(game, game.enemy.last_seen, monster_patrol_speed_for_room(game) * 1.08)
         game.enemy.velocity = velocity
         enemy_move_with_collision(game, velocity, dt)
@@ -574,6 +530,7 @@ update_enemy_ai :: proc(game: ^Game, dt: f32) {
         enemy_move_with_collision(game, velocity, dt)
 
         if game.enemy.state_timer <= 0 || distance_sq(game.enemy.position, game.enemy.patrol_target) < 26*26 {
+            if game.player_hidden {rl.PlaySound(game.resources.radio_tick)}
             game.enemy.active = false
             game.enemy.state = .DORMANT
             game.enemy.respawn_timer = random_respawn_delay(game)
@@ -582,7 +539,7 @@ update_enemy_ai :: proc(game: ^Game, dt: f32) {
     }
 
     if game.enemy.active && game.respawn_protection <= 0 && !game.player_hidden &&
-       rl.CheckCollisionRecs(enemy_rect(game), entity_rect(player)) {
+       rl.CheckCollisionRecs(enemy_world_rect_at(game.enemy.position), player_world_rect(player)) {
         begin_jumpscare(game)
     }
 }

@@ -12,7 +12,7 @@ balance_stage_for_room :: proc(room: Room_ID) -> Balance_Stage {
     switch room {
     case .ENTRANCE, .RECEPTION:
         return .INTRODUCTION
-    case .SECURITY, .ARCHIVE, .LABORATORY:
+    case .SECURITY, .ARCHIVE, .LABORATORY, .BATHROOM:
         return .INVESTIGATION
     case .DETENTION, .MAINTENANCE, .PROCESSING, .STORAGE:
         return .RISING_DANGER
@@ -58,11 +58,11 @@ difficulty_scale_for_room :: proc(tuning: ^Tuning, room: Room_ID) -> f32 {
 }
 
 monster_patrol_speed_for_room :: proc(game: ^Game) -> f32 {
-    return game.tuning.monster_patrol_speed * difficulty_scale_for_room(&game.tuning, game.room)
+    return game.tuning.monster_patrol_speed * encounter_speed(game) * difficulty_scale_for_room(&game.tuning, game.room)
 }
 
 monster_chase_speed_for_room :: proc(game: ^Game) -> f32 {
-    return game.tuning.monster_chase_speed * difficulty_scale_for_room(&game.tuning, game.room)
+    return game.tuning.monster_chase_speed * encounter_speed(game) * difficulty_scale_for_room(&game.tuning, game.room)
 }
 
 monster_detection_range_for_room :: proc(game: ^Game) -> f32 {
@@ -111,4 +111,9 @@ monster_respawn_max_for_room :: proc(game: ^Game) -> f32 {
     scale := difficulty_scale_for_room(&game.tuning, game.room)
     if scale <= 0.01 { scale = 1.0 }
     return game.tuning.monster_respawn_max / scale
+}
+
+encounter_speed :: proc(g:^Game)->f32 {
+    switch g.casework.difficulty {case .STORY:return 0.70;case .FIELD:return 1;case .NIGHT:return 1.12}
+    return 1
 }

@@ -14,104 +14,20 @@ room_name :: proc(room: Room_ID) -> cstring {
     case .PROCESSING:   return "HAZARDOUS WASTE PROCESSING"
     case .CONTAINMENT:  return "CONTAINMENT WING C"
     case .FINAL_AREA:   return "FINAL INVESTIGATION"
+    case .BATHROOM:     return "STAFF BATHROOM"
     case .STORAGE:      return "SUPPLY STORAGE"
     }
     return "UNKNOWN"
 }
 
-render_title :: proc(game: ^Game) {
-    rl.ClearBackground(rl.BLACK)
-    rl.DrawText("SIGNAL RUNNER", 330, 170, 54, rl.RAYWHITE)
-    rl.DrawText("BLACKOUT", 420, 232, 42, rl.RED)
-    rl.DrawText("A survival-horror investigation", 340, 305, 20, rl.GRAY)
-    rl.DrawText("PRESS ENTER", 430, 410, 24, rl.LIGHTGRAY)
-    if game.reduced_fx {
-        rl.DrawText("V: REDUCED HORROR FX — ON", 392, 470, 17, rl.SKYBLUE)
-    } else {
-        rl.DrawText("V: REDUCED HORROR FX", 412, 470, 17, rl.DARKGRAY)
-    }
-}
-
-render_story :: proc(game: ^Game) {
-    rl.ClearBackground(rl.BLACK)
-    rl.DrawText("MARSHALL, NEBRASKA", 60, 55, 22, rl.GRAY)
-
-    switch game.story_page {
-    case 0: draw_story_chunk("Four people vanished in thirteen days.", false)
-    case 1: draw_story_chunk("No bodies. No witnesses. No answers.", false)
-    case 2: draw_story_chunk("Their cars waited near cemetery road.", false)
-    case 3: draw_story_chunk("At 2:14 AM, your radio crackled.", false)
-    case 4: draw_story_chunk("\"Officer... if you want them back...\"", false)
-    case 5: draw_story_chunk("COME TO THE VISITOR GATE.", true)
-    case 6: draw_story_chunk("AND DO NOT LET IT SEE YOU.", true)
-    }
-    rl.DrawText("ENTER", 500, 555, 18, rl.DARKGRAY)
-}
-
-draw_story_chunk :: proc(text: cstring, danger: bool) {
-    if danger {
-        rl.DrawText(text, 105, 285, 34, rl.RED)
-    } else {
-        rl.DrawText(text, 105, 285, 30, rl.RAYWHITE)
-    }
-}
-
-render_ending :: proc(game: ^Game) {
-    rl.ClearBackground(rl.BLACK)
-    rl.DrawText("MARSHALL PD — FINAL CASE REPORT", 315, 86, 24, rl.GRAY)
-
-    switch game.ending_page {
-    case 0:
-        rl.DrawText("UPLOAD COMPLETE.", 375, 205, 42, rl.SKYBLUE)
-        rl.DrawText("The underground archive is no longer a secret.", 245, 282, 24, rl.RAYWHITE)
-        rl.DrawText("The evidence mirror correlates the exhibits recovered throughout the annex.", 170, 330, 18, rl.GRAY)
-    case 1:
-        rl.DrawText("LENA PARK — REPORTER", 315, 175, 27, rl.RAYWHITE)
-        draw_text_wrapped("She traced Vale's shell program to St. Mercy and refused to surrender her notes.", 155, 235, 800, 18, 20, rl.LIGHTGRAY, 2)
-        draw_text_wrapped("The sealed transfer log confirms she died in the archive service shaft during the blackout.", 130, 280, 840, 17, 19, rl.GRAY, 2)
-        rl.DrawText("MATEO RUIZ — ELECTRICAL CONTRACTOR", 245, 350, 25, rl.RAYWHITE)
-        draw_text_wrapped("Forced to restore Relay 3, he died in the arc flash created while trying to cut Resonance power.", 130, 400, 840, 17, 19, rl.GOLD, 2)
-    case 2:
-        rl.DrawText("EVAN COLE — CEMETERY GROUNDSKEEPER", 220, 180, 25, rl.RAYWHITE)
-        draw_text_wrapped("Evan discovered the reopened service tunnel and recorded it before his capture.", 180, 235, 760, 18, 20, rl.LIGHTGRAY, 2)
-        draw_text_wrapped("Laboratory audio confirms a fatal neural reaction during an unauthorized calibration test.", 140, 280, 820, 17, 19, rl.RED, 2)
-        rl.DrawText("LEAH MORRISON — EMT", 330, 355, 26, rl.RAYWHITE)
-        draw_text_wrapped("Leah survived Observation, reached a maintenance radio, and was recovered alive.", 165, 405, 790, 18, 20, rl.GOLD, 2)
-    case 3:
-        rl.DrawText("PROJECT RESONANCE IDENTIFIED C-17", 235, 195, 30, rl.RAYWHITE)
-        rl.DrawText("AS FORMER SECURITY OFFICER ELIAS VOSS.", 220, 250, 28, rl.RAYWHITE)
-        draw_text_wrapped("Vale used a conductive neural matrix to make the nervous system respond to tri-band carriers.", 115, 315, 860, 18, 20, rl.GRAY, 2)
-        rl.DrawText("The failed procedure created the Clay Stalker that hunted the facility.", 185, 365, 19, rl.RED)
-    case 4:
-        rl.DrawText("THE 2:14 AM CALL CAME FROM LEAH.", 230, 185, 30, rl.RAYWHITE)
-        draw_text_wrapped("She used the old maintenance transmitter to reach the officer assigned to all four cases.", 145, 245, 820, 18, 20, rl.GOLD, 2)
-        draw_text_wrapped("St. Mercy concealed a 1962 civil-defense signal annex that Vale repurposed for Resonance.", 135, 305, 830, 18, 20, rl.LIGHTGRAY, 2)
-        draw_text_wrapped("The police scanner worked because it was derived from the same RED / BLUE / YELLOW carrier system.", 115, 365, 860, 17, 19, rl.SKYBLUE, 2)
-    case 5:
-        rl.DrawText("DR. ADRIAN VALE — PROJECT DIRECTOR", 250, 175, 27, rl.RAYWHITE)
-        draw_text_wrapped("Vale's transfer orders, experiment log and evidence mirror establish the abductions and cover-up.", 125, 235, 850, 18, 20, rl.LIGHTGRAY, 2)
-        if evidence_collected_count(game) >= EVIDENCE_COUNT {
-            rl.DrawText("SUPPLEMENTAL EVIDENCE: COMPLETE", 340, 310, 21, rl.GREEN)
-            draw_text_wrapped("Every optional lead recovered. No material questions remain in the case file.", 190, 355, 750, 17, 19, rl.GRAY, 2)
-        } else {
-            rl.DrawText("MAIN CASE: PROVEN / SUPPLEMENTAL LEADS: INCOMPLETE", 205, 310, 20, rl.GOLD)
-            draw_text_wrapped("The mandatory case is closed; missed optional exhibits remain listed as unresolved leads.", 160, 355, 790, 17, 19, rl.GRAY, 2)
-        }
-        rl.DrawText("State investigators seized the annex before dawn.", 300, 420, 18, rl.RAYWHITE)
-    case 6:
-        rl.DrawText("CASE CLOSED", 385, 205, 44, rl.RAYWHITE)
-        rl.DrawText("SIGNAL RUNNER: BLACKOUT", 320, 280, 30, rl.RED)
-        draw_text_wrapped("Four disappearances. One hidden facility. One signal that finally went quiet.", 180, 350, 760, 19, 21, rl.GRAY, 2)
-    }
-    rl.DrawText("ENTER", 515, 540, 17, rl.DARKGRAY)
-}
+render_title :: proc(g:^Game){render_dispatch_title(g)}
 
 render_game_over :: proc(game: ^Game) {
     rl.ClearBackground(rl.Color{8, 6, 7, 255})
     rl.DrawCircle(550, 250, 160, rl.Color{45, 8, 12, 90})
     rl.DrawText("NO SIGNAL", 380, 190, 55, rl.Color{135, 20, 26, 255})
-    rl.DrawText("THE INVESTIGATION ENDED BELOW MARSHALL.", 240, 290, 24, rl.GRAY)
-    rl.DrawText("R — RESTART INVESTIGATION", 350, 405, 21, rl.RAYWHITE)
+    rl.DrawText("CONTACT LOST. DISPATCH STILL HAS YOUR FIELD NOTES.", 240, 290, 24, rl.GRAY)
+    rl.DrawText("R - RETRY FROM CHECKPOINT", 350, 405, 21, rl.RAYWHITE)
     rl.DrawText("ENTER — MAIN MENU", 390, 450, 21, rl.LIGHTGRAY)
 }
 
@@ -147,14 +63,19 @@ render_jumpscare :: proc(game: ^Game) {
 render_playing :: proc(game: ^Game) {
     // Screen clearing and the external HUD band are handled by render_game().
     draw_room_background(game)
+    draw_incident_traces(game)
     draw_level_entities(game)
+    draw_field_contact(game)
+    draw_room_landmark(game)
+    draw_field_route(game)
+    if !game.player_hidden && game.player_index>=0 {draw_player_texture(game,game.entities[game.player_index].position)}
 
     if game.debug_collision {
         draw_collision_debug(game)
     }
 
     if game.enemy.active {
-        draw_clay_stalker(game)
+        draw_stalker_sprite(game)
     }
 
     draw_atmosphere(game)
@@ -162,14 +83,20 @@ render_playing :: proc(game: ^Game) {
     if game.scanner_pulse_timer > 0 && game.player_index >= 0 {
         p := game.entities[game.player_index].position
         color := scanner_color(game.scanner_mode)
-        rl.DrawCircleLines(i32(p[0] + 16), i32(p[1] + 20), game.tuning.scanner_range, color)
+        wave:=1-game.scanner_pulse_timer/game.tuning.scanner_pulse_seconds
+        rl.DrawCircleLines(i32(p.x+16),i32(p.y+20),max(5,wave*game.tuning.scanner_range),color)
+        if scan:=find_nearest_scanner_prompt_target(game);scan>=0 {draw_target_brackets(&game.entities[scan],color)}
     }
 
 }
 
 draw_playing_interface :: proc(game: ^Game) {
+    if game.casework.page!=.NONE {draw_desk(game);return}
+    if game.player_hidden && !modal_active(game) {draw_locker_view(game);return}
     draw_interaction_prompt(game)
     draw_hud(game)
+    draw_dispatch_receipt(game)
+    draw_receiver_echo(game)
     draw_hint_notification(game)
 
     if game.message_timer > 0 {
@@ -179,7 +106,7 @@ draw_playing_interface :: proc(game: ^Game) {
         draw_inventory_overlay(game)
     }
     if game.objectives_open {
-        draw_objective_log(game)
+        draw_field_journal(game)
     }
     if game.search_open {
         draw_search_overlay(game)
@@ -187,11 +114,8 @@ draw_playing_interface :: proc(game: ^Game) {
     if game.item_use_open {
         draw_item_use_overlay(game)
     }
-    if game.hint_solution_open {
-        draw_hint_solution_overlay(game)
-    }
 
-    if game.enemy.active && game.enemy.state == .CHASE && !game.inventory_open && !game.objectives_open && !game.search_open && !game.item_use_open && !game.hint_solution_open {
+    if game.enemy.active && game.enemy.state == .CHASE && !game.inventory_open && !game.objectives_open && !game.search_open && !game.item_use_open {
         rl.DrawRectangleLinesEx(rl.Rectangle{x=4, y=81, width=1092, height=555}, 4, rl.Color{150, 0, 0, 170})
         rl.DrawText("RUN", 520, 92, 26, rl.RED)
     }
@@ -232,7 +156,7 @@ scanner_color :: proc(mode: Scanner_Mode) -> rl.Color {
 }
 
 draw_hud :: proc(game: ^Game) {
-    rl.DrawText("WASD / ARROWS  MOVE     E  INTERACT     I  CASE LOG     TAB  ITEMS     K  HINTS     H  HELP     V  FX", 22, 615, 12, rl.LIGHTGRAY)
+    rl.DrawText("WASD / ARROWS  MOVE     E  INTERACT     Q  TARGET     I  LOG     TAB  ITEMS     M  MAP     H  LEAD     G  GUIDANCE     ESC  PAUSE", 22, 615, 12, rl.LIGHTGRAY)
     if game.player_hidden { rl.DrawText("HIDDEN", 930, 615, 14, rl.SKYBLUE) }
     if game.show_balance {
         draw_balance_status(game)
@@ -347,7 +271,7 @@ find_nearest_scanner_prompt_target :: proc(game: ^Game) -> int {
         if !entity.active || !scanner_near_entity(game, entity) { continue }
         valid := false
         #partial switch entity.kind {
-        case .ARCHIVE_HIDDEN_CLUE, .DETENTION_CONSOLE:
+        case .SCANNER_BENCH, .ARCHIVE_HIDDEN_CLUE, .DETENTION_CONSOLE:
             valid = true
         case .MAINT_PANEL:
             valid = game.maintenance_panel_open
@@ -366,7 +290,7 @@ find_nearest_scanner_prompt_target :: proc(game: ^Game) -> int {
 }
 
 draw_interaction_prompt :: proc(game: ^Game) {
-    if game.player_index < 0 || game.inventory_open || game.objectives_open || game.search_open || game.item_use_open || game.hint_solution_open { return }
+    if game.player_index < 0 || game.inventory_open || game.objectives_open || game.search_open || game.item_use_open { return }
 
     index := game.interaction_target_index
     // A nearby document may own E while a different object still responds to F.
@@ -381,21 +305,28 @@ draw_interaction_prompt :: proc(game: ^Game) {
         entity := &game.entities[index]
         if entity.active && near_entity(game, entity) {
             #partial switch entity.kind {
-            case .TERMINAL: draw_prompt_with_cycle(game, "E  ACCESS VISITOR TERMINAL"); return
+            case .SCANNER_BENCH:draw_prompt_with_cycle(game,bench_instruction(game));return
+            case .PERSON_SITE:
+                f:=PEOPLE[person_for_room(game.room)]
+                draw_prompt_with_cycle(game,rl.TextFormat("E  INVESTIGATE  /  %s",f.site));return
+            case .TERMINAL:
+                if game.case_transmitted {draw_prompt_with_cycle(game,"E  MEET LEAH / CONTACT DISPATCH")}else{draw_prompt_with_cycle(game,"E  ACCESS VISITOR TERMINAL")};return
             case .CEMETERY_DOOR:
                 if !game.cemetery_door_open { draw_prompt_with_cycle(game, "E  USE CEMETERY DOOR"); return }
             case .GRAVE_CLUE:
                 if game.hidden_stair_found { draw_prompt_with_cycle(game, "E  DESCEND HIDDEN STAIRWAY") } else { draw_prompt_with_cycle(game, "E  INSPECT GRAVESTONE") }
                 return
             case .DOOR_TRIGGER:
+                if is_archive_reader(game,entity) && !hatch_unlocked(game) {
+                    prompt:cstring="E  INSPECT  /  M-04 SERVICE HATCH"
+                    if inventory_has(game,.RELAY_BADGE) {prompt="E  PRESENT BADGE  /  M-04 READER"}
+                    if game.hatch.badge_read {prompt="E  RESUME  /  CARRIER AUTHENTICATION"}
+                    draw_prompt_with_cycle(game,prompt)
+                    return
+                }
                 action: cstring = "LOCKED"
                 if can_enter_room(game, entity.target_room) { action = "ENTER" }
                 else if entity_requires_item_selection(game, entity) { action = "EXAMINE LOCK" }
-                if entity.target_room == .DETENTION && !can_enter_room(game, .DETENTION) {
-                    if !game.security_keycard { action = "NEEDS SECURITY KEYCARD" }
-                    else if !game.archive_code_known { action = "NEEDS ARCHIVE CODE" }
-                    else { action = "ALIGN LAB RECEIVERS" }
-                }
                 draw_prompt_with_cycle(game, rl.TextFormat("E  %s  /  %s", action, room_name(entity.target_room)))
                 return
             case .FUSE_ITEM:
@@ -426,7 +357,8 @@ draw_interaction_prompt :: proc(game: ^Game) {
             case .CONTAINMENT_NODE_A, .CONTAINMENT_NODE_B, .CONTAINMENT_NODE_C: draw_prompt_with_cycle(game, "E  CALIBRATE CONTAINMENT NODE"); return
             case .EXPERIMENT_LOG: draw_prompt_with_cycle(game, "E  INSPECT C-17 ARCHIVE"); return
             case .FINAL_TERMINAL:
-                if game.final_decrypted { draw_prompt_with_cycle(game, "E  UPLOAD EVIDENCE") } else { draw_prompt_with_cycle(game, "E  INSPECT ENCRYPTED EVIDENCE MIRROR") }
+                if game.case_transmitted {draw_prompt_with_cycle(game,"E  CHECK DISPATCH RECEIPT");return}
+                if game.final_decrypted { draw_prompt_with_cycle(game, "E  TRANSMIT / RELEASE SURFACE SHUTTER") } else { draw_prompt_with_cycle(game, "E  INSPECT ENCRYPTED EVIDENCE MIRROR") }
                 return
             case .OPTIONAL_NOTE: draw_prompt_with_cycle(game, "E  READ DOCUMENT"); return
             case .OPTIONAL_PHOTO: draw_prompt_with_cycle(game, "E  INSPECT PHOTOGRAPH"); return
@@ -446,6 +378,7 @@ draw_interaction_prompt :: proc(game: ^Game) {
         entity := &game.entities[scan_index]
         draw_target_brackets(entity, rl.SKYBLUE)
         #partial switch entity.kind {
+        case .SCANNER_BENCH:draw_prompt(bench_instruction(game))
         case .ARCHIVE_HIDDEN_CLUE: draw_prompt("F  SCAN SUSPICIOUS COATING")
         case .DETENTION_CONSOLE:   draw_prompt("F  SCAN CELL-LOCK BUS")
         case .MAINT_PANEL:         draw_prompt("F  SCAN OPEN RELAY PANEL")
@@ -456,23 +389,20 @@ draw_interaction_prompt :: proc(game: ^Game) {
 }
 
 draw_prompt :: proc(text: cstring, cycle := false) {
-    rl.DrawRectangle(160, 568, 780, 41, rl.Color{16, 20, 22, 250})
-    rl.DrawRectangle(160, 568, 3, 41, rl.GOLD)
-    width: i32 = 748
+    rl.DrawRectangle(322, 568, 758, 41, rl.Color{16, 20, 22, 250})
+    rl.DrawRectangle(322, 568, 3, 41, rl.GOLD)
+    width: i32 = 724
     if cycle {
         width -= 142
-        rl.DrawText("Q  NEXT TARGET", 805, 582, 12, rl.BEIGE)
+        rl.DrawText("Q  NEXT TARGET", 944, 582, 12, rl.BEIGE)
     }
-    draw_text_wrapped(text, 177, 580, width, 14, 15, rl.RAYWHITE, 2)
+    draw_text_wrapped(text, 337, 580, width, 14, 15, rl.RAYWHITE, 2)
 }
 
 draw_external_hud :: proc(game: ^Game) {
     rl.DrawRectangle(0, 0, WINDOW_WIDTH, HUD_BAND_HEIGHT, rl.Color{19, 23, 25, 255})
     rl.DrawRectangle(0, 93, WINDOW_WIDTH, 3, rl.Color{129, 104, 63, 255})
-    rl.DrawText(room_name(game.room), 16, 8, 17, rl.BEIGE)
-    id, found := current_objective(game)
-    if found { draw_text_wrapped(objective_title(id), 16, 32, 440, 14, 16, rl.WHITE, 1) }
-    draw_text_wrapped(contextual_next_step(game), 16, 55, 440, 12, 15, rl.LIGHTGRAY, 2)
+    draw_dispatch_header(game)
     if game.room == .ENTRANCE {
         status: cstring = "1   RED SIGNAL  /  OFF"
         if game.red_signal_on { status = "1   RED SIGNAL  /  ON" }
@@ -481,7 +411,7 @@ draw_external_hud :: proc(game: ^Game) {
         draw_compact_scanner_box(472, 8, "1 R", .RED, game.scanner_mode == .RED)
         draw_compact_scanner_box(519, 8, "2 B", .BLUE, game.scanner_mode == .BLUE)
         draw_compact_scanner_box(566, 8, "3 Y", .YELLOW, game.scanner_mode == .YELLOW)
-        rl.DrawText("F   PULSE", 472, 39, 11, rl.SKYBLUE)
+        rl.DrawText(rl.TextFormat("F   %s",scanner_mode_label(game.scanner_mode)),472,39,11,rl.SKYBLUE)
         if game.room == .SECURITY {
             rl.DrawText("SEQUENCE", 472, 63, 10, rl.LIGHTGRAY)
             for i in 0..<4 {
@@ -506,9 +436,8 @@ draw_external_hud :: proc(game: ^Game) {
         rl.DrawCircle(i32(684+15*i), 18, 5, c)
     }
     draw_equipped_item_hud(game)
-    hint: cstring = "HINTS OFF"
-    if game.hints_enabled { hint = "HINTS ON" }
-    if hint_help_available(game) { hint = "H  HELP READY" }
+    hint: cstring = "H  FIELD GUIDE"
+    if !game.hints_enabled {hint="K  HINTS OFF"}
     rl.DrawText(hint, 755, 12, 10, rl.BEIGE)
     draw_minimap(game)
 }
@@ -564,6 +493,12 @@ draw_minimap :: proc(game: ^Game) {
         rl.DrawRectangle(mx, my, mw, mh, minimap_structure_color(entity.kind))
     }
 
+    if game.dispatch.route.valid && game.dispatch.mode!=.IMMERSIVE && !modal_active(game) && !game.player_hidden {
+        target:=rect_center(entity_rect(&game.entities[game.dispatch.route.target]))
+        route_diamond({f32(map_x)+target.x*scale_x,f32(map_y)+target.y*scale_y},4,MINT)
+        rl.DrawText("LEAD",panel_x+11,71,10,MINT)
+        route_diamond({f32(panel_x+4),75},3,MINT)
+    }
     if game.player_index >= 0 {
         player := &game.entities[game.player_index]
         px := map_x + i32((player.position[0] + player.size[0] * 0.5) * scale_x)
@@ -578,175 +513,6 @@ draw_minimap :: proc(game: ^Game) {
         if int(game.room) == i { c = rl.GOLD }
         rl.DrawRectangle(panel_x+i32(i%6)*10, 42+i32(i/6)*10, 7, 5, c)
     }
-}
-
-draw_objective_checkmark :: proc(x, y: i32) {
-    color := rl.Color{117, 154, 116, 255}
-    rl.DrawLine(x, y + 7, x + 5, y + 12, color)
-    rl.DrawLine(x + 5, y + 12, x + 14, y + 2, color)
-}
-
-draw_objective_entry :: proc(game: ^Game, id: Objective_ID, y: i32) {
-    status := objective_status(game, id)
-    x: i32 = 145
-    w: i32 = 810
-    h: i32 = 24
-
-    bg := rl.Color{18, 17, 15, 245}
-    border := rl.Color{52, 47, 39, 255}
-    text_color := rl.Color{130, 126, 113, 255}
-
-    switch status {
-    case .COMPLETED:
-        bg = rl.Color{16, 21, 17, 245}
-        border = rl.Color{54, 82, 59, 255}
-        text_color = rl.Color{125, 154, 126, 255}
-    case .ACTIVE:
-        bg = rl.Color{39, 31, 22, 250}
-        border = rl.Color{173, 132, 65, 255}
-        text_color = rl.RAYWHITE
-    case .LOCKED:
-        bg = rl.Color{11, 11, 11, 245}
-        border = rl.Color{38, 36, 33, 255}
-        text_color = rl.Color{70, 68, 63, 255}
-    }
-
-    rl.DrawRectangle(x, y, w, h, bg)
-    rl.DrawRectangleLines(x, y, w, h, border)
-
-    switch status {
-    case .COMPLETED:
-        draw_objective_checkmark(x + 9, y + 4)
-        rl.DrawText(objective_title(id), x + 37, y + 6, 12, text_color)
-        rl.DrawText("COMPLETE", x + 728, y + 6, 10, rl.Color{92, 130, 93, 255})
-    case .ACTIVE:
-        rl.DrawRectangle(x + 8, y + 6, 12, 12, rl.Color{137, 43, 35, 255})
-        rl.DrawRectangleLines(x + 6, y + 4, 16, 16, rl.Color{190, 143, 70, 255})
-        rl.DrawText(objective_title(id), x + 37, y + 6, 12, text_color)
-        rl.DrawText("ACTIVE", x + 741, y + 6, 10, rl.Color{200, 153, 75, 255})
-    case .LOCKED:
-        rl.DrawText("?", x + 11, y + 4, 16, rl.Color{82, 77, 68, 255})
-        rl.DrawText("UNDISCOVERED LEAD", x + 37, y + 6, 12, text_color)
-        rl.DrawText("LOCKED", x + 741, y + 6, 10, rl.Color{65, 63, 59, 255})
-    }
-}
-
-draw_evidence_log_body :: proc(game: ^Game, x, y, w, h: i32) {
-    count := evidence_collected_count(game)
-    rl.DrawText("EVIDENCE INDEX", x + 50, y + 94, 14, rl.Color{161, 131, 79, 255})
-    rl.DrawText("Collected exhibits remain reviewable; undiscovered leads stay redacted.", x + 185, y + 96, 10, rl.Color{101, 96, 85, 255})
-
-    row_y := y + 120
-    for i := 0; i < EVIDENCE_COUNT; i += 1 {
-        id := Evidence_ID(i)
-        def := evidence_def(id)
-        collected := evidence_has(game, id)
-        bg := rl.Color{12, 12, 12, 245}
-        border := rl.Color{42, 39, 34, 255}
-        title_color := rl.Color{70, 68, 63, 255}
-        if collected {
-            bg = rl.Color{17, 20, 18, 245}
-            border = rl.Color{74, 91, 67, 255}
-            title_color = rl.RAYWHITE
-        }
-        rl.DrawRectangle(x + 45, row_y, w - 90, 27, bg)
-        rl.DrawRectangleLines(x + 45, row_y, w - 90, 27, border)
-        if collected {
-            draw_objective_checkmark(x + 55, row_y + 5)
-            rl.DrawText(def.title, x + 82, row_y + 3, 10, title_color)
-            rl.DrawText(def.case_name, x + 450, row_y + 3, 8, rl.Color{155, 125, 77, 255})
-            rl.DrawText(def.location, x + 650, row_y + 3, 8, rl.Color{105, 102, 92, 255})
-            rl.DrawText(def.summary, x + 82, row_y + 16, 7, rl.Color{132, 128, 117, 255})
-        } else {
-            rl.DrawText("?", x + 58, row_y + 5, 13, rl.Color{79, 73, 65, 255})
-            rl.DrawText("UNCONFIRMED / UNCOLLECTED LEAD", x + 82, row_y + 7, 9, title_color)
-        }
-        row_y += 29
-    }
-
-    status_y := y + 520
-    rl.DrawText("MISSING-PERSON CASE LINKS", x + 50, status_y, 10, rl.Color{139, 119, 84, 255})
-    lx := x + 235
-    lena: cstring = "LENA ?"
-    mateo: cstring = "MATEO ?"
-    evan: cstring = "EVAN ?"
-    leah: cstring = "LEAH ?"
-    if game.case_lena_clue { lena = "LENA OK" }
-    if game.case_mateo_clue { mateo = "MATEO OK" }
-    if game.case_evan_clue { evan = "EVAN OK" }
-    if game.case_leah_clue { leah = "LEAH OK" }
-    rl.DrawText(lena, lx, status_y, 9, rl.LIGHTGRAY)
-    rl.DrawText(mateo, lx + 105, status_y, 9, rl.LIGHTGRAY)
-    rl.DrawText(evan, lx + 225, status_y, 9, rl.LIGHTGRAY)
-    rl.DrawText(leah, lx + 330, status_y, 9, rl.LIGHTGRAY)
-    rl.DrawText("EVIDENCE", x + 720, status_y, 9, rl.GRAY)
-    rl.DrawText(rl.TextFormat("%d/%d", count, EVIDENCE_COUNT), x + 780, status_y, 9, rl.GOLD)
-}
-
-draw_objective_log :: proc(game: ^Game) {
-    // Full-screen modal investigation journal: aged, restrained and readable rather than a bright RPG quest list.
-    rl.DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, rl.Color{0, 0, 0, 205})
-    x: i32 = 95
-    y: i32 = 42
-    w: i32 = 910
-    h: i32 = 552
-
-    rl.DrawRectangle(x, y, w, h, rl.Color{14, 13, 12, 252})
-    rl.DrawRectangleLines(x, y, w, h, rl.Color{104, 83, 54, 255})
-    rl.DrawRectangleLines(x + 5, y + 5, w - 10, h - 10, rl.Color{45, 40, 34, 255})
-
-    // Simple gothic/skeletal corner brackets.
-    bracket := rl.Color{91, 75, 54, 255}
-    rl.DrawLine(x + 15, y + 18, x + 55, y + 18, bracket)
-    rl.DrawLine(x + 15, y + 18, x + 15, y + 48, bracket)
-    rl.DrawLine(x + w - 15, y + 18, x + w - 55, y + 18, bracket)
-    rl.DrawLine(x + w - 15, y + 18, x + w - 15, y + 48, bracket)
-
-    rl.DrawText("INVESTIGATION LOG", x + 60, y + 20, 27, rl.Color{188, 166, 124, 255})
-    rl.DrawText("MARSHALL PD — CASE 04-17 / BLACKOUT", x + 60, y + 52, 12, rl.Color{91, 87, 77, 255})
-    rl.DrawText("I — CLOSE", x + 795, y + 27, 12, rl.Color{111, 104, 91, 255})
-    obj_color := rl.Color{90, 83, 70, 255}
-    ev_color := rl.Color{90, 83, 70, 255}
-    if game.investigation_tab == 0 { obj_color = rl.GOLD } else { ev_color = rl.GOLD }
-    rl.DrawText("← OBJECTIVES", x + 595, y + 53, 10, obj_color)
-    rl.DrawText("EVIDENCE →", x + 705, y + 53, 10, ev_color)
-
-    if game.investigation_tab == 1 {
-        draw_evidence_log_body(game, x, y, w, h)
-        return
-    }
-
-    current, found := current_objective(game)
-    current_y := y + 82
-    rl.DrawRectangle(x + 35, current_y, w - 70, 82, rl.Color{31, 25, 19, 255})
-    rl.DrawRectangleLines(x + 35, current_y, w - 70, 82, rl.Color{151, 111, 57, 255})
-    rl.DrawText("CURRENT OBJECTIVE", x + 50, current_y + 10, 11, rl.Color{166, 128, 66, 255})
-    if found {
-        draw_text_wrapped(objective_title(current), x + 50, current_y + 28, w - 100, 17, 18, rl.RAYWHITE, 1)
-        draw_text_wrapped(objective_description(current), x + 50, current_y + 49, w - 100, 10, 12, rl.Color{155, 151, 139, 255}, 2)
-        rl.DrawText("NEXT STEP:", x + 50, current_y + 68, 9, rl.Color{154, 121, 66, 255})
-        draw_text_wrapped(contextual_next_step(game), x + 125, current_y + 68, w - 180, 9, 11, rl.Color{171, 165, 150, 255}, 2)
-    } else {
-        rl.DrawText("All recorded objectives are complete.", x + 50, current_y + 30, 17, rl.Color{125, 155, 125, 255})
-    }
-
-    completed := completed_objective_count(game)
-    rl.DrawText("MAIN OBJECTIVES", x + 50, y + 176, 13, rl.Color{139, 119, 84, 255})
-    rl.DrawText("? UNKNOWN   /   RED MARKER ACTIVE   /   CHECK COMPLETED", x + 420, y + 176, 10, rl.Color{77, 73, 66, 255})
-
-    list_y := y + 197
-    for i := 0; i < OBJECTIVE_COUNT; i += 1 {
-        draw_objective_entry(game, Objective_ID(i), list_y + i32(i*23))
-    }
-
-    rl.DrawText("INVESTIGATION PROGRESS", x + 50, y + 538, 10, rl.Color{85, 80, 69, 255})
-    // Progress is represented with fourteen small evidence marks rather than a modern progress bar.
-    for i := 0; i < OBJECTIVE_COUNT; i += 1 {
-        color := rl.Color{42, 39, 34, 255}
-        if i < completed { color = rl.Color{91, 124, 91, 255} }
-        rl.DrawRectangle(x + 205 + i32(i*18), y + 536, 11, 7, color)
-    }
-    rl.DrawText("TAB — FIELD INVENTORY", x + 720, y + 536, 10, rl.Color{85, 80, 69, 255})
 }
 
 draw_message :: proc(game: ^Game) {
@@ -786,7 +552,7 @@ draw_message :: proc(game: ^Game) {
         else { rl.DrawText("Frequency accepted. Continue the sequence.", x, 476, 18, rl.SKYBLUE) }
     case 25:
         rl.DrawText("FREQUENCY MISMATCH — ROUTER RESET TO 0/4.", x, 462, 18, rl.RED)
-        rl.DrawText("Check the Shift Note. The alarm echoed down the corridor...", x, 495, 16, rl.GRAY)
+        rl.DrawText("Read the handover card in the Security officer desk. The alarm echoed down the corridor...", x, 495, 16, rl.GRAY)
     case 26:
         rl.DrawText("SECURITY FREQUENCY LOCK DISABLED.", x, 458, 19, rl.GREEN)
         rl.DrawText("Laser grid shutting down. Security keycard ejected; lab route open.", x, 493, 15, rl.SKYBLUE)

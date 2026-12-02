@@ -22,6 +22,8 @@ Entity_Kind :: enum {
     HIDE_SPOT,
     SEARCHABLE_CONTAINER,
     INSPECTABLE_PROP,
+    PERSON_SITE,
+    SCANNER_BENCH,
 
     // Reception / power.
     FUSE_ITEM,

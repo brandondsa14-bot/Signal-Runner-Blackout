@@ -21,6 +21,7 @@ main :: proc() {
     rl.SetConfigFlags({.WINDOW_RESIZABLE})
     rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Signal Runner: Blackout")
     defer rl.CloseWindow()
+    rl.SetExitKey(rl.KeyboardKey(0))
 
     monitor := rl.GetCurrentMonitor()
     fit := min(f32(1), f32(rl.GetMonitorWidth(monitor)-48)/WINDOW_WIDTH,
@@ -51,7 +52,7 @@ main :: proc() {
     game := new_game(&resources, tuning)
 
     for !rl.WindowShouldClose() {
-        dt := rl.GetFrameTime()
+        dt := min(rl.GetFrameTime(), 1.0/20.0)
 
         // Loaded music resources only update their stream buffers here.
         rl.UpdateMusicStream(resources.ambience_music)
@@ -59,6 +60,7 @@ main :: proc() {
 
         // Pass 1: gameplay, puzzles, room transitions, survival and enemy AI.
         update_game(&game, dt)
+        update_sound_mix(&game)
 
         // Pass 2: render the resulting state.
         rl.BeginTextureMode(frame)

@@ -11,7 +11,14 @@
       "kind": "WALL",
       "x": 50,
       "y": 85,
-      "w": 1000,
+      "w": 425,
+      "h": 25
+    },
+    {
+      "kind": "WALL",
+      "x": 625,
+      "y": 85,
+      "w": 425,
       "h": 25
     },
     {
@@ -144,7 +151,7 @@
     {
       "kind": "MONSTER_ENTRY",
       "x": 520,
-      "y": 485,
+      "y": 470,
       "w": 1,
       "h": 1
     },
@@ -172,6 +179,24 @@
       "w": 52,
       "h": 30,
       "prop": "ARCHIVE_TYPEWRITER"
+    },
+    {
+      "kind": "PERSON_SITE",
+      "x": 960,
+      "y": 210,
+      "w": 48,
+      "h": 45
+    },
+    {
+      "kind": "DOOR_TRIGGER",
+      "x": 475,
+      "y": 82,
+      "w": 150,
+      "h": 32,
+      "target": "BATHROOM",
+      "target_x": 520,
+      "target_y": 474,
+      "interact": true
     }
   ]
 }

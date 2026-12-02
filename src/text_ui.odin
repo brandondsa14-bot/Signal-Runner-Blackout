@@ -2,7 +2,7 @@ package main
 
 import rl "vendor:raylib"
 
-// Shared UI text wrapper. It measures words using Raylib's active default font,
+// Shared UI text wrapper. It measures words with their display font,
 // breaks on whitespace when possible, and guarantees that text never extends
 // past max_width. max_lines <= 0 means unlimited lines.
 draw_text_wrapped :: proc(
@@ -10,7 +10,10 @@ draw_text_wrapped :: proc(
     x, y, max_width, font_size, line_height: i32,
     color: rl.Color,
     max_lines: int = 0,
+    font: rl.Font = {},
 ) -> int {
+    face:=font
+    if face.texture.id==0 {face=rl.GetFontDefault()}
     text_string := string(text)
     length := len(text_string)
     if length <= 0 || max_width <= 0 { return 0 }
@@ -28,7 +31,7 @@ draw_text_wrapped :: proc(
 
         if byte == 10 { // explicit newline
             line := rl.TextSubtext(text, i32(line_start), i32(i - line_start))
-            rl.DrawText(line, x, y + i32(lines)*line_height, font_size, color)
+            rl.DrawTextEx(face,line,{f32(x),f32(y+i32(lines)*line_height)},f32(font_size),0.6,color)
             lines += 1
             if max_lines > 0 && lines >= max_lines { return lines }
             line_start = i + 1
@@ -38,7 +41,7 @@ draw_text_wrapped :: proc(
         }
 
         candidate := rl.TextSubtext(text, i32(line_start), i32(i - line_start + 1))
-        if rl.MeasureText(candidate, font_size) > max_width {
+        if rl.MeasureTextEx(face,candidate,f32(font_size),0.6).x > f32(max_width) {
             line_end := i
             next_start := i
             if last_space >= line_start {
@@ -50,7 +53,7 @@ draw_text_wrapped :: proc(
             }
 
             line := rl.TextSubtext(text, i32(line_start), i32(line_end - line_start))
-            rl.DrawText(line, x, y + i32(lines)*line_height, font_size, color)
+            rl.DrawTextEx(face,line,{f32(x),f32(y+i32(lines)*line_height)},f32(font_size),0.6,color)
             lines += 1
             if max_lines > 0 && lines >= max_lines { return lines }
 
@@ -68,7 +71,7 @@ draw_text_wrapped :: proc(
 
     if line_start < length && (max_lines <= 0 || lines < max_lines) {
         line := rl.TextSubtext(text, i32(line_start), i32(length - line_start))
-        rl.DrawText(line, x, y + i32(lines)*line_height, font_size, color)
+        rl.DrawTextEx(face,line,{f32(x),f32(y+i32(lines)*line_height)},f32(font_size),0.6,color)
         lines += 1
     }
 

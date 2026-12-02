@@ -7,9 +7,9 @@ inventory_slot_rect :: proc(index: int) -> rl.Rectangle {
     row := index / 5
     return rl.Rectangle{
         x = f32(125 + col*172),
-        y = f32(175 + row*86),
+        y = f32(175 + row*68),
         width = 158,
-        height = 72,
+        height = 62,
     }
 }
 
@@ -42,11 +42,19 @@ draw_item_icon :: proc(item: Item_ID, x, y, size: i32, selected: bool) {
         rl.DrawCircle(cx - 7, cy, 7, rl.Color{176, 139, 66, 255})
         rl.DrawRectangle(cx, cy - 2, 15, 4, rl.Color{176, 139, 66, 255})
         rl.DrawRectangle(cx + 10, cy + 2, 3, 6, rl.Color{176, 139, 66, 255})
-    case .EMPLOYEE_BADGE, .SECURITY_KEYCARD, .MAINTENANCE_BADGE:
+    case .EMPLOYEE_BADGE, .SECURITY_KEYCARD, .MAINTENANCE_BADGE, .RELAY_BADGE:
         rl.DrawRectangle(cx - 13, cy - 9, 26, 18, rl.Color{76, 102, 96, 255})
         rl.DrawRectangle(cx - 10, cy - 5, 8, 8, rl.LIGHTGRAY)
         rl.DrawLine(cx + 1, cy - 4, cx + 9, cy - 4, rl.GRAY)
         rl.DrawLine(cx + 1, cy + 1, cx + 9, cy + 1, rl.GRAY)
+    case .HANDSET:
+        rl.DrawRectangle(cx-5,cy-10,11,21,MINT);rl.DrawRectangle(cx-2,cy-7,6,6,INK);rl.DrawLine(cx+2,cy-11,cx+6,cy-16,AMBER)
+    case .TRANSFER_SEAL:
+        rl.DrawCircle(cx,cy,9,AMBER);rl.DrawCircleLines(cx,cy,6,INK)
+    case .BRIDGE:
+        rl.DrawLineEx({f32(cx-9),f32(cy-5)},{f32(cx+7),f32(cy+6)},5,AMBER);rl.DrawCircle(cx-9,cy-5,3,MINT);rl.DrawCircle(cx+8,cy+6,3,MINT)
+    case .ISOLATOR:
+        rl.DrawRectangle(cx-8,cy-11,16,21,PAPER);rl.DrawRectangle(cx-5,cy-7,10,11,INK)
     case .REPLACEMENT_FUSE:
         rl.DrawRectangle(cx - 12, cy - 5, 24, 10, rl.Color{195, 184, 150, 255})
         rl.DrawRectangle(cx - 15, cy - 7, 4, 14, rl.GRAY)
@@ -104,7 +112,7 @@ draw_inventory_overlay :: proc(game: ^Game) {
         rl.DrawRectangleLinesEx(rect, 1, border)
         draw_item_icon(item, i32(rect.x)+7, i32(rect.y)+10, 42, selected)
         def := item_def(item)
-        rl.DrawText(def.name, i32(rect.x)+55, i32(rect.y)+13, 9, rl.RAYWHITE)
+        draw_text_wrapped(def.name,i32(rect.x)+52,i32(rect.y)+7,101,10,11,rl.RAYWHITE,2)
         rl.DrawText(item_class_name(def.class), i32(rect.x)+55, i32(rect.y)+33, 8, rl.Color{137, 116, 79, 255})
         if game.equipped_item == item {
             rl.DrawText("EQUIPPED", i32(rect.x)+55, i32(rect.y)+51, 8, rl.GREEN)
@@ -117,7 +125,7 @@ draw_inventory_overlay :: proc(game: ^Game) {
         rl.DrawRectangle(125, 463, 850, 82, rl.Color{13, 12, 11, 255})
         rl.DrawRectangleLines(125, 463, 850, 82, rl.Color{62, 55, 45, 255})
         rl.DrawText(def.name, 145, 476, 16, rl.GOLD)
-        draw_text_wrapped(def.description, 145, 499, 810, 11, 13, rl.LIGHTGRAY, 2)
+        draw_text_wrapped(def.description, 145, 499, 810, 14, 16, rl.LIGHTGRAY, 2, game.resources.body)
         draw_text_wrapped(def.use_text, 145, 526, 810, 9, 11, rl.Color{136, 126, 106, 255}, 1)
     }
 }
@@ -160,7 +168,7 @@ draw_search_overlay :: proc(game: ^Game) {
         rl.DrawRectangle(520, 220, 430, 245, rl.Color{13, 12, 11, 255})
         rl.DrawRectangleLines(520, 220, 430, 245, rl.Color{61, 54, 44, 255})
         draw_text_wrapped(def.name, 545, 242, 380, 18, 20, rl.GOLD, 2)
-        draw_text_wrapped(def.description, 545, 282, 380, 10, 14, rl.LIGHTGRAY, 5)
+        draw_text_wrapped(def.description, 545, 280, 380, 14, 17, rl.LIGHTGRAY, 5, game.resources.body)
         if def.collect_item != .NONE {
             item := item_def(def.collect_item)
             rl.DrawText("[E] PICK UP", 545, 372, 14, rl.GREEN)
@@ -182,6 +190,7 @@ item_use_context :: proc(game: ^Game) -> cstring {
     entity := &game.entities[index]
     if entity.kind == .POWER_PANEL { return "The 20A fuse socket is empty. I need the correct replacement." }
     if entity.kind == .MAINT_PANEL { return "The relay cover is screwed shut. I need a suitable tool." }
+    if is_archive_reader(game, entity) { return "The M-04 reader expects the old security badge found in the staff bathroom. The badge starts the tone test." }
     if entity.kind == .DOOR_TRIGGER && entity.target_room == .SECURITY { return "The reader has power. It expects a facility employee badge." }
     if entity.kind == .DOOR_TRIGGER && entity.target_room == .ARCHIVE { return "Electronic authorization passed. The door still has a physical keyway." }
     return "Choose an item to try."
@@ -227,7 +236,7 @@ draw_item_use_overlay :: proc(game: ^Game) {
         def := item_def(selected)
         draw_item_icon(selected, 610, 215, 70, true)
         draw_text_wrapped(def.name, 610, 300, 315, 15, 17, rl.GOLD, 2)
-        draw_text_wrapped(def.description, 610, 337, 315, 9, 12, rl.LIGHTGRAY, 5)
+        draw_text_wrapped(def.description, 610, 337, 315, 14, 17, rl.LIGHTGRAY, 5, game.resources.body)
         rl.DrawText("E — TRY ITEM", 610, 430, 14, rl.GREEN)
     }
     if game.item_use_feedback == 1 { rl.DrawText("That won't work here.", 610, 470, 14, rl.RED) }
