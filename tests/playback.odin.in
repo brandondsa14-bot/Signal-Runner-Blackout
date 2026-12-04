@@ -272,6 +272,7 @@ arena_walk :: proc(g:^Game,pad:rl.Vector2,dodge:bool,approach:=false) {
     for _ in 0..<4 {frame(g,key);if g.link.phase!=phase || g.state!=.PLAYING {break}}
 }
 finish_link :: proc(g:^Game,exercise:bool) {
+    begin:=sim_time
     assert(g.link.phase==.ARM);wrong:=false;replayed:=false;withdrew:=false
     if exercise {assert(g.link.ammo==9);photo(g,"transmission-locker.png")}
     else {assert(g.link.ammo==6)}
@@ -292,6 +293,7 @@ finish_link :: proc(g:^Game,exercise:bool) {
             } else {arena_walk(g,link_eye(g),false,true)}
         case .HUNT:arena_walk(g,link_eye(g),false)
         case .WARN:
+            assert(g.link.wave.count>0)
             if exercise && g.link.time>1.58 && g.link.time<1.65 {photo(g,rl.TextFormat("transmission-attack%d.png",i32(g.link.broken)))}
             arena_walk(g,link_eye(g),true)
         case .EXPOSED:
@@ -312,12 +314,13 @@ finish_link :: proc(g:^Game,exercise:bool) {
                 engage(g,.FINAL_TERMINAL);withdrew=true;continue
             }
             if exercise && g.link.broken==2 {photo(g,"c17-reply.png")}
-            answers:=[3]string{"131","2231","31232"}
+            answers:=[5]string{"131","2231","31232","123321","3132213"}
             for n in answers[g.link.broken] {tap(g,rl.KeyboardKey(n))}
         case .RELEASED:
             if exercise {photo(g,"transmission-release.png")}
-            tap(g,.ENTER);assert(g.link.phase==.IDLE && g.link.broken==3)
-            if exercise {fmt.println("MIRROR PASS | three attacks, approach + E, three forward replies, wrong-note combat reset, replay, withdrawal and collapse")}
+            fmt.printfln("FIVE HEARTS %v %.2f seconds",g.casework.difficulty,sim_time-begin)
+            tap(g,.ENTER);assert(g.link.phase==.IDLE && g.link.broken==5)
+            if exercise {fmt.println("MIRROR PASS | five hearts, approach + E, five forward replies, wrong-note combat reset, replay, withdrawal and collapse")}
             return
         case .IDLE:panic("Mirror link was lost")
         }
@@ -434,7 +437,7 @@ campaign :: proc(g:^Game){
     g.exit_run.left=0.04;for _ in 0..<4 {frame(g)}
     assert(g.scene.kind==.RETRY);photo(g,"timeout.png");tap(g,.R)
     g.respawn_protection=0;begin_jumpscare(g);assert(g.scene.kind==.RETRY && g.scene.caught)
-    tap(g,.ENTER);assert(g.exit_run.left==30 && g.link.broken==3)
+    tap(g,.ENTER);assert(g.exit_run.left==30 && g.link.broken==5)
     for _ in 0..<30 {frame(g)}
     for _ in 0..<14 {frame(g,.DOWN)}
     for _ in 0..<14 {frame(g,.UP)}
@@ -475,6 +478,7 @@ main :: proc(){
     room_portraits(&g)
     path_trials(&g)
     feedback_trials(&g)
+    wave_trials(&g)
 }
 
 // Isolated arrangements below exercise failure paths and demand exact state
@@ -559,7 +563,7 @@ incident_checks :: proc(g:^Game) {
     assert(g.resources.report.frameCount>0 && g.resources.two_taps.frameCount>0 && g.resources.undertone.frameCount>0)
     fmt.println("LAST TRANSMISSION PASS | cover stopped shot, empty reload, aim miss and hit, retained seal, sprite dimensions and audio handles")
     g.lives=2;g.respawn_protection=0;e.position={455,150};g.link.phase=.WARN
-    g.link.time=0.1;g.link.marked=player_interaction_point(g)
+    arm_wave(g,0);g.link.time=0.1
     for _ in 0..<15 {frame(g);if g.state==.JUMPSCARE {break}}
     assert(g.state==.JUMPSCARE)
     for g.state==.JUMPSCARE {frame(g)}
@@ -1001,4 +1005,30 @@ feedback_trials :: proc(g:^Game) {
     start_scene(g,.CREDITS);update_sound_mix(g);assert(g.score.cue==.CREDITS)
     start_scene(g,.AFTER);update_sound_mix(g);assert(g.score.cue==.RESIDUE)
     fmt.println("FEEDBACK PASS | title, pursuit, pending, search, fade, lure cooldown, boss mute, sliders, dawn, credits, after")
+}
+
+// Sweep free floor independently of the route taken by campaign playback.
+wave_trials :: proc(g:^Game) {
+    reset_progress(g);g.state=.PLAYING;reload_room_without_enemy_pursuit(g,.FINAL_AREA)
+    p:=&g.entities[g.player_index]
+    total,trimmed:=0,0
+    for d in Difficulty {
+        g.casework.difficulty=d
+        for i in 0..<5 {
+            g.link.broken=i
+            for y:=90;y<=520;y+=23 {for x:=64;x<=1024;x+=23 {
+                pos:=rl.Vector2{f32(x),f32(y)}
+                if player_collides_world_at(g,p,pos) {continue}
+                p.position=pos
+                for beat in 0..<(1+int(i>=3)) {
+                    arm_wave(g,beat)
+                    assert(g.link.wave.count>0 && wave_exit(g))
+                    counts:=[5]int{3,4,5,6,8}
+                    if g.link.wave.count<counts[i] {trimmed+=1}
+                    total+=1
+                }
+            }}
+        }
+    }
+    fmt.printfln("WAVES PASS | %d warnings, %d trimmed, no empty attacks",total,trimmed)
 }

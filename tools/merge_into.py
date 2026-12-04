@@ -58,9 +58,10 @@ def plan(dest, recipe):
         safe_path(dest,name).is_file() for name in ('src/c17_link.odin','src/field_stations.odin'))
     last = marker == recipe['last_manifest'] or (
         marker is None and safe_path(dest,'src/field_radio.odin').is_file())
-    edition = 'last' if last else 'counterphase' if counterphase else 'dispatch' if dispatch else 'resonance' if resonance else 'demo' if demo else 'original'
-    entries = list(recipe['files'])
-    entries.append({'path':MANIFEST, 'after':current_marker, 'original':None, 'demo':recipe['demo_manifest'], 'resonance':recipe['resonance_manifest'], 'dispatch':recipe['dispatch_manifest'], 'counterphase':recipe['counterphase_manifest'], 'last':recipe['last_manifest']})
+    call = marker == recipe['call_manifest'] or (marker is None and safe_path(dest,'src/last_call.odin').is_file())
+    edition = 'call' if call else 'last' if last else 'counterphase' if counterphase else 'dispatch' if dispatch else 'resonance' if resonance else 'demo' if demo else 'original'
+    entries = [e for e in recipe['files'] if not e['path'].startswith('telemetry/')]
+    entries.append({'path':MANIFEST, 'after':current_marker, 'original':None, 'demo':recipe['demo_manifest'], 'resonance':recipe['resonance_manifest'], 'dispatch':recipe['dispatch_manifest'], 'counterphase':recipe['counterphase_manifest'], 'last':recipe['last_manifest'], 'call':recipe['call_manifest']})
     for entry in entries:
         name = entry['path']
         new = safe_path(SOURCE,name).read_bytes()

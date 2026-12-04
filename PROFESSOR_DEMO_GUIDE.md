@@ -1,6 +1,6 @@
 # Recording route
 
-**Presentation route.** The printable sheet gives both rover legs, all seven station calls and three mirror replies. For a blind demonstration, let the player reach the first field note with N. Show one of Leah’s optional answers before committing to the lift. [One-page presentation card](PRESENTATION_QUICK_REFERENCE.pdf)
+**Presentation route.** The printable sheet gives both rover legs, all seven station calls and five mirror replies. For a blind demonstration, let the player reach the first field note with N. Show one of Leah’s optional answers before committing to the lift. [One-page presentation card](PRESENTATION_QUICK_REFERENCE.pdf)
 
 For an independent first play, hand over the keyboard at title. **Story + Guided** keeps all four people, the three musical stations, the rover and the full escape. For a live presentation with a fixed slot, keep the [one-page solution sheet](PRESENTATION_QUICK_REFERENCE.pdf) to the side. The [developer walkthrough](DEVELOPER_COMPLETE_WALKTHROUGH.md) includes both itineraries and recovery instructions. Allow **8–10 minutes** for a rehearsed route or roughly **11–16 minutes** for a new player using Guided. These are planning estimates. Reserve rehearsal time on the actual Mac, especially for projection and speaker volume.
 

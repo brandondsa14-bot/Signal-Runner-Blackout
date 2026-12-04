@@ -656,7 +656,7 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
         if game.case_transmitted {show_custom_message(game,"Packet already acknowledged.","Follow the emergency bars to the visitor terminal.");return}
         game.inscribed+=bit_set[Note]{.MIRROR}
         if game.final_decrypted && has_required_final_evidence(game) {
-            if game.link.broken<3 {open_mirror_link(game);return}
+            if game.link.broken<len(LINK_CALLS) {open_mirror_link(game);return}
             game.case_transmitted = true
             _ = write_telemetry_snapshot(game)
             game.red_signal_on=true

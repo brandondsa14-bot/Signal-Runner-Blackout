@@ -93,7 +93,7 @@ lead_done :: proc(g:^Game, s:Lead)->bool {
  case .NODE_C:return g.containment_node_c
  case .LOG:return g.has_experiment_log
  case .DECRYPT:return g.final_decrypted
- case .COUNTER:return g.link.broken==3
+ case .COUNTER:return g.link.broken==len(LINK_CALLS)
  case .RELEASE:return g.case_transmitted
  case .SURFACE:return g.casework.escaped
  }

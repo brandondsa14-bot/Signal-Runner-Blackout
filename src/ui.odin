@@ -66,6 +66,7 @@ render_playing :: proc(game: ^Game) {
     draw_room_background(game)
     draw_incident_traces(game)
     draw_level_entities(game)
+    annex_traces(game)
     draw_field_contact(game)
     draw_field_memory(game)
     draw_room_landmark(game)
@@ -386,7 +387,7 @@ draw_interaction_prompt :: proc(game: ^Game) {
             case .CONTAINMENT_NODE_A, .CONTAINMENT_NODE_B, .CONTAINMENT_NODE_C: draw_prompt_with_cycle(game, "E  CALIBRATE CONTAINMENT NODE"); return
             case .EXPERIMENT_LOG: draw_prompt_with_cycle(game, "E  INSPECT C-17 ARCHIVE"); return
             case .FINAL_TERMINAL:
-                if game.final_decrypted && game.link.broken<3 {draw_prompt_with_cycle(game,"E  CONFRONT C-17 AT THE MIRROR");return}
+                if game.final_decrypted && game.link.broken<len(LINK_CALLS) {draw_prompt_with_cycle(game,"E  CONFRONT C-17 AT THE MIRROR");return}
                 if game.case_transmitted {draw_prompt_with_cycle(game,"E  CHECK DISPATCH RECEIPT");return}
                 if game.final_decrypted { draw_prompt_with_cycle(game, "E  TRANSMIT / RELEASE SURFACE SHUTTER") } else { draw_prompt_with_cycle(game, "E  INSPECT ENCRYPTED EVIDENCE MIRROR") }
                 return

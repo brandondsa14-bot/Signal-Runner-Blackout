@@ -50,7 +50,7 @@ flowchart TD
 | Maintenance. Archive’s M-04 circuit must be authenticated. Detention’s west door also checks for the Cell 04 badge. | Northwest bench holds flathead. Select it at northeast Relay 3, then pulse red and answer both calls. The service recess is now safe enough to examine Mateo. Tool locker, placard and pressure valve explain the repair. Strike the low steam pipe to redirect an investigating Stalker. | Mateo's insulated bridge and checkpoint. N Archive, E Detention, W Processing, S Containment. Stalker and locker. |
 | Hazardous Waste Processing. Restored Relay 3. | At the east bridge console submit blue then yellow using E. Cross the centre bridge and recover the sealed report on the west bank. The manifest and note supply the sequence. | Optional incident report confirms Mateo's last job. E Maintenance. Stalker, divided floor and locker. |
 | Containment Wing C. Router, Lab alignment, powered Relay 3, isolation cartridge and insulated bridge. | The three marked nodes accept A yellow, B blue, C red using E. Read southeast C-17 archive after release. Glass and gurney corroborate the files. | C-17 log and Voss revelation. N Maintenance, S Final Investigation. Scripted threat, locker and emergency return route. |
-| Final Investigation. Three calibrated nodes, C-17 log, Lena's seal and Leah's handset. | Blue F at central evidence mirror combines intake, Cell 04 effects, C-17 log and the four case items. E opens the guard locker. Each plate requires a knockdown, close E and correct echo. Three accepted replies disconnect the copy. A second E after release sends the packet and opens the emergency shutter. Optional purge order, radio and case board identify Vale's cover-up. | Checkpoint on entry. Quiet for reading before transmission. Return N through Containment. Only the cemetery call box ends the flight. |
+| Final Investigation. Three calibrated nodes, C-17 log, Lena's seal and Leah's handset. | Blue F at central evidence mirror combines intake, Cell 04 effects, C-17 log and the four case items. E opens the guard locker. Each plate requires a knockdown, close E and correct echo. Five accepted replies disconnect the copy. A second E after release sends the packet and opens the emergency shutter. Optional purge order, radio and case board identify Vale's cover-up. | Checkpoint on entry. Quiet for reading before transmission. Return N through Containment. Only the cemetery call box ends the flight. |
 
 Ordinary room entry uses the same state as door feedback. The staff and brass locks also need the player to select their key at the reader once. Credentials, completed receivers, recognised people and exhibits persist through room changes and checkpoint retries. The single-use fuse is removed only after correct installation. The game resets the case after the post-credits scene or a fresh start from the title.
 
@@ -63,7 +63,7 @@ Ordinary room entry uses the same state as door feedback. The staff and brass lo
 5. Card + lab alignment + archive code → Detention. Yellow lock bus → cell key → Cell 04 bag and badge. Bag + Lena's seal → Leah's handset.
 6. Authenticated hatch from Records, or authenticated circuit + Cell 04 badge from Detention → flathead → panel → red pulse and two motor calls → Mateo's bridge. Relay power also opens optional Processing.
 7. Router + alignment + relay + Evan's cartridge + Mateo's bridge → Containment. Yellow/blue/red nodes → C-17 log → revelation.
-8. Nodes + log + seal + handset → mirror. Three exhibits + four encounters + blue decrypt → locker and three mirror shields → independent police copy and evacuation release.
+8. Nodes + log + seal + handset → mirror. Three exhibits + four encounters + blue decrypt → locker and five mirror shields → independent police copy and evacuation release.
 9. Retrace the facility to Reception, take the south stair, cross the visitor gate and contact dispatch at the western terminal → homecoming → case disposition → credits → repeater epilogue.
 
 The state graph is monotonic apart from selecting carriers, a wrong local sequence restarting and reversible hiding. An acquired key or filed interview cannot be discarded. Declining an interview before the last page leaves the site available. Optional documents never substitute for a required person.
@@ -75,7 +75,7 @@ The state graph is monotonic apart from selecting carriers, a wrong local sequen
 | Rover beam contact | Return to safe tile. R restarts the current leg | Card once collected |
 | Station mismatch | Repeat the current phrase | Accepted phrases |
 | Mirror mismatch | Return to pursuit, reopen current plate and press E nearby | Broken hearts and case items |
-| Mirror cleared | Interact with the evidence mirror again | All three broken hearts |
+| Mirror cleared | Interact with the evidence mirror again | All five broken hearts |
 | Dispatch receipt | Guard reveal, then control and 30 seconds | Signed packet and four outcomes |
 | Timeout or capture after transmission | R or Enter at the failed escape | All investigation progress and a fresh clock |
 | Call box success | Reunion, report, credits, two taps, title | New game clears the case |

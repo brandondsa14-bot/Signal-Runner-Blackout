@@ -5,11 +5,12 @@ import rl "vendor:raylib"
 LINK_RADIUS := [Difficulty]f32{.STORY=34,.FIELD=41,.NIGHT=47}
 LINK_WARNING := [Difficulty]f32{.STORY=1.65,.FIELD=1.35,.NIGHT=1.15}
 LINK_WINDOW := [Difficulty]f32{.STORY=7,.FIELD=6,.NIGHT=5}
-LINK_CALLS := [3][]Scanner_Mode{{.RED,.YELLOW,.RED},{.BLUE,.BLUE,.YELLOW,.RED},{.YELLOW,.RED,.BLUE,.YELLOW,.BLUE}}
-LINK_HITS := [3]int{2,3,3}
+LINK_CALLS := [5][]Scanner_Mode{{.RED,.YELLOW,.RED},{.BLUE,.BLUE,.YELLOW,.RED},{.YELLOW,.RED,.BLUE,.YELLOW,.BLUE},{.RED,.BLUE,.YELLOW,.YELLOW,.BLUE,.RED},{.YELLOW,.RED,.YELLOW,.BLUE,.BLUE,.RED,.YELLOW}}
+LINK_HITS := [5]int{2,3,3,3,3}
 Link_Phase :: enum {IDLE, ARM, TRANSFORM, HUNT, WARN, EXPOSED, STAGGER, DOWN, LISTEN, REPLY, RECOVER, RELEASED}
 Mirror_Link :: struct {
     phase:Link_Phase,
+    wave:Wave,
     impact:f32,
     kick:rl.Vector2,
     broken,hits,ammo,sounded,entered:int,
@@ -30,7 +31,7 @@ begin_link_hunt :: proc(g:^Game) {
 }
 open_mirror_link :: proc(g:^Game) {
     b:=&g.link
-    if b.broken>=3 || !g.final_decrypted || g.room!=.FINAL_AREA {return}
+    if b.broken>=len(LINK_CALLS) || !g.final_decrypted || g.room!=.FINAL_AREA {return}
     spawn,ok:=snap_spawn(g,{547,465},170);if !ok {return}
     g.enemy.active=true;g.enemy.cross_room_pending=false;g.enemy.position=spawn
     g.enemy.room=g.room;g.enemy.velocity={};g.enemy.last_seen=g.entities[g.player_index].position
@@ -48,11 +49,7 @@ listen_link :: proc(g:^Game) {
     g.player_moving=false;g.enemy.velocity={};stop_enemy_audio(g)
 }
 link_danger :: proc(g:^Game,at:rl.Vector2)->bool {
-    b:=&g.link;r:=link_radius(g)
-    if !clear_route(g,link_eye(g),at,false) {return false}
-    if distance_sq(at,b.marked)<r*r {return true}
-    if b.broken==1 {return distance_sq(at,b.second)<r*r}
-    return b.broken==2 && abs(at.y-b.marked.y)<15
+    return wave_contains(&g.link.wave,at,0) && clear_route(g,link_eye(g),at,false)
 }
 link_notice :: proc(b:^Mirror_Link,words:cstring) {b.feedback=words;b.notice=1.25}
 fire_carrier_sidearm :: proc(g:^Game,aim:rl.Vector2) {
@@ -110,17 +107,14 @@ update_link_world :: proc(g:^Game,dt:f32) {
         }
         g.enemy.velocity=vel;enemy_move_with_collision(g,vel,dt)
         if b.time<=0 {
-            b.marked=g.enemy.last_seen+rl.Vector2{16,20}
-            b.second=b.marked+rl.Vector2{0,75}
-            if b.marked.y>360 {b.second.y-=150}
-            b.phase=.WARN;b.time=LINK_WARNING[g.casework.difficulty];g.enemy.velocity={};rl.PlaySound(g.resources.radio_tick)
-            if b.broken==2 && !g.reduced_fx {rl.PlaySound(g.resources.two_taps)}
+            arm_wave(g,0)
         }
     case .WARN:
         if b.time<=0 {
             if g.respawn_protection<=0 && link_danger(g,player_interaction_point(g)) {
                 end_link(g);g.respawn_protection=0;begin_jumpscare(g);return
             }
+            if b.broken>=3 && b.wave.beat==0 {arm_wave(g,1);return}
             b.phase=.EXPOSED;b.time=LINK_WINDOW[g.casework.difficulty];rl.PlaySound(g.resources.scanner_success)
         }
     case .EXPOSED:
@@ -168,7 +162,7 @@ advance_link_modal :: proc(g:^Game,dt:f32) {
         b.entered+=1;b.refused=false
         if b.entered==len(tones) {
             b.broken+=1;b.time=0;rl.PlaySound(g.resources.accepted)
-            if b.broken==3 {b.phase=.RELEASED;g.enemy.active=false;g.enemy.state=.DORMANT;rl.PlaySound(g.resources.two_taps)}
+            if b.broken==len(LINK_CALLS) {b.phase=.RELEASED;g.enemy.active=false;g.enemy.state=.DORMANT;rl.PlaySound(g.resources.two_taps)}
             else {b.phase=.RECOVER}
         }
     case .IDLE,.HUNT,.WARN,.EXPOSED:
@@ -186,13 +180,7 @@ draw_link_world :: proc(g:^Game) {
         for x in ([2]i32{159,769}) {rl.DrawRectangle(x,181+offset,168,2,{118,181,174,118})}
     }
     if b.phase==.WARN {
-        r:=link_radius(g)
-        for i in 0..<(1+int(b.broken==1)) {
-            p:=b.marked;if i==1 {p=b.second}
-            rl.DrawCircleV(p,r,{164,74,62,76});rl.DrawCircleLinesV(p,r,AMBER);route_diamond(p,8,PAPER)
-        }
-        if b.broken==2 {rl.DrawRectangle(76,i32(b.marked.y)-15,949,30,{204,90,74,58})
-            for shift in ([2]i32{-15,15}) {rl.DrawLine(76,i32(b.marked.y)+shift,1025,i32(b.marked.y)+shift,AMBER)}}
+        paint_wave(g)
     }
     eye:=link_eye(g);visible:=clear_route(g,player_interaction_point(g),eye,false)
     if b.phase==.EXPOSED && visible {rl.DrawCircleLinesV(eye,24,MINT);rl.DrawLineV(eye-rl.Vector2{6,0},eye+rl.Vector2{6,0},MINT)}
@@ -211,9 +199,11 @@ draw_link_hud :: proc(g:^Game) {
         return
     }
     hint:cstring="Move around the racks. Solid cover blocks the discharge."
-    if b.phase==.WARN {hint="MOVE off the marked floor or take cover behind a rack."}
-    if b.broken==1 && b.phase==.WARN {hint="Two strikes. Leave both discs or take cover."}
-    if b.broken==2 && b.phase==.WARN {hint="Sweep incoming. Leave the band AND circle, or take cover."}
+    if b.phase==.WARN {
+        pattern:=[5]cstring{"Cluster","Cross","Sweep + discs","Pursuit","Lockdown"}
+        hint=rl.TextFormat("%s   /   Leave all marks or take solid cover.",pattern[b.broken])
+        if b.broken>=3 {hint=rl.TextFormat("%s   %d/2   /   Dodge or use solid cover. Watch for the next mark.",pattern[b.broken],i32(b.wave.beat+1))}
+    }
     if b.phase==.EXPOSED {hint=rl.TextFormat("SHELL OPEN   /   Land %d more clear shots.",i32(LINK_HITS[b.broken]-b.hits))}
     if b.phase==.EXPOSED && !clear_route(g,player_interaction_point(g),link_eye(g),false) {hint="Shell open. Move around cover until the mint sight appears."}
     if b.notice>0 && b.phase!=.WARN {hint=b.feedback}
@@ -256,14 +246,14 @@ draw_encounter_header :: proc(g:^Game) {
     b:=&g.link
     rl.DrawRectangle(0,0,1100,96,INK)
     panel_type(g,"FINAL ENCOUNTER",23,13,17,AMBER)
-    for i in 0..<3 {
+    for i in 0..<len(LINK_CALLS) {
         c:=NOTE_LIGHT[.RED];if i<b.broken {c=SLATE}
-        x:=i32(40+i*49)
+        x:=i32(36+i*39)
         rl.DrawCircle(x-6,55,8,c);rl.DrawCircle(x+6,55,8,c)
         rl.DrawTriangle({f32(x-14),55},{f32(x),73},{f32(x+14),55},c)
         if i<b.broken {rl.DrawLine(x-12,71,x+12,46,INK)}
     }
-    panel_type(g,rl.TextFormat("Plate %d / 3    +    Hits %d / %d",i32(b.broken+1),i32(b.hits),i32(LINK_HITS[b.broken])),241,12,21,PAPER)
+    panel_type(g,rl.TextFormat("Plate %d / 5    +    Hits %d / %d",i32(b.broken+1),i32(b.hits),i32(LINK_HITS[b.broken])),241,12,21,PAPER)
     for i in 0..<LINK_HITS[b.broken] {
         c:=SLATE;if i<b.hits {c=MINT}
         rl.DrawRectangle(i32(244+i*94),55,84,9,c)
@@ -296,7 +286,7 @@ draw_link_modal :: proc(g:^Game) {
         footer="E / Enter   Take sidearm and open the line      Esc   Step away"
     case .TRANSFORM:
         title="Something answers from inside the wall";pose=0
-        words="Officer: That's his reflection. It's climbing out of the glass. Three plates, three voices. If I can get it down, I can reach it with the scanner."
+        words="Officer: That's his reflection. It's climbing out of the glass. Five plates, five voices. If I can get it down, I can reach it with the scanner."
         footer="Watch the three keys light in order. Movement resumes after the register."
     case .STAGGER,.DOWN:title="The carrier shell folds";pose=2;words="The shots broke its stance. The armoured ribs part. Listen for the person under the signal."
     case .RECOVER:title="One shield goes quiet";pose=0;words="The remaining plates lock together. Move when the carrier rebuilds."

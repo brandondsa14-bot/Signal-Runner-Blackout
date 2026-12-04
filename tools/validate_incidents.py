@@ -42,8 +42,8 @@ def main():
             if "PITCHES :=" in line or "LINK_HITS :=" in line: break
             for pattern in re.findall(r"\{((?:\.(?:RED|BLUE|YELLOW),?\s*){2,})\}",line):
                 calls.append("".join({"RED":"1","BLUE":"2","YELLOW":"3"}[key] for key in re.findall("[A-Z]+",pattern)))
-    assert len(calls) == len(set(calls)) == 10, calls
-    print("MELODY PASS | ten distinct calls across three stations and the boss",calls)
+    assert len(calls) == len(set(calls)) == 12, calls
+    print("MELODY PASS | twelve distinct calls across three stations and the boss",calls)
     for names in (["relay_note_"+k+".wav" for k in "abc"],
                   ["transmission_desk"+k+".wav" for k in "123"],
                   ["transmission_motor"+k+".wav" for k in "123"]):
