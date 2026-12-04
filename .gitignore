@@ -1,3 +1,17 @@
 .DS_Store
 src.bin
 *.bin
+
+__pycache__/
+
+*.pyc
+
+/Signal-Runner-*.zip
+
+/telemetry/latest_*.csv
+
+/assets/ambience.mp3
+
+/assets/pickup.mp3
+
+/SignalRunner

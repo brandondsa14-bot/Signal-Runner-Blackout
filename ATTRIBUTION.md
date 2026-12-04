@@ -1,3 +1,11 @@
+# Final distribution review
+
+See the per-file inventory in docs/assets.csv (assets.csv in the playable ZIP). Hashes identify files, not ownership. Script references indicate a matching filename, not independent proof of authorship. Preserve the supplied font notice. [DejaVu](https://dejavu-fonts.github.io/) · [Odin](https://github.com/odin-lang/Odin) · [raylib](https://github.com/raysan5/raylib). Verify applicable dependency notices before distributing a binary.
+
+**Hold from public distribution.** docs/history/ATTRIBUTION-checkpoints.md identifies ambience.mp3 as derived from Danganronpa and pickup.mp3 as a Puppet Combo effect. No original links, exact creators or redistribution grants were provided. Both remain in the private project. Neither is referenced by the active Odin source. The portable builder omits them. Check Git history and older releases separately. Confirm provenance of inherited WAVs, image masters and any modifications with the author. Historical screenshot captions refer to the builds in which they were captured.
+
+ChatGPT contributed brainstorming, design, code, debugging, technical troubleshooting, art, synthesis scripts, documentation and automated testing including this submission review. Store captures come from running gameplay. AI assistance does not establish third-party permission.
+
 # Last Call audio and presentation
 
 Eight original synthesized music loops and six one-shot effects in assets/lastcall_*.wav were composed procedurally for this edition with AI assistance. The reproducible score and synthesis are in tools/compose_last_call.py. It uses Python and NumPy only to rebuild assets. No music from the reference games was sampled. The current portrait, animation and environment work reuses the project sheets credited below. Earlier music and source files remain bundled for continuity. The old standalone chase stream and ending sting are superseded in play.

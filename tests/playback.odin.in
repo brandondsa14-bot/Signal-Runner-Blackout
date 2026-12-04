@@ -38,8 +38,25 @@ photo :: proc(g:^Game,name:cstring){
     // Drawing text also consumes raylib's transient TextFormat buffers.
     filename: [128]u8
     copy(filename[:127], transmute([]u8)string(name))
-    draw_frame(g)
-    if photographs {rl.TakeScreenshot(cstring(&filename[0]))}
+    if !photographs {draw_frame(g);return}
+    output:=rl.LoadRenderTexture(1920,1080)
+    defer rl.UnloadRenderTexture(output)
+    target:=rl.LoadRenderTexture(WINDOW_WIDTH, WINDOW_HEIGHT)
+    defer rl.UnloadRenderTexture(target)
+    rl.SetTextureFilter(target.texture,.BILINEAR)
+    rl.BeginTextureMode(target)
+    render_game(g)
+    rl.EndTextureMode()
+    rl.BeginTextureMode(output)
+    rl.ClearBackground(rl.BLACK)
+    width:=f32(WINDOW_WIDTH)*1080/WINDOW_HEIGHT
+    rl.DrawTexturePro(target.texture,{0,0,WINDOW_WIDTH,-WINDOW_HEIGHT},{(1920-width)/2,0,width,1080},{0,0},0,rl.WHITE)
+    rl.EndTextureMode()
+    capture:=rl.LoadImageFromTexture(output.texture)
+    defer rl.UnloadImage(capture)
+    rl.ImageFlipVertical(&capture)
+    assert(rl.ExportImage(capture,cstring(&filename[0])))
+
 }
 tap :: proc(g:^Game,k:rl.KeyboardKey){frame(g);frame(g,k)}
 find_entity :: proc(g:^Game,kind:Entity_Kind,door:=Room_ID.ENTRANCE,box:=Container_ID.NONE)->int {

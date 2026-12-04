@@ -1,0 +1,35 @@
+socket(): Operation not permitted
+socket(): Operation not permitted
+[CP5] Loaded balance profile AFTER from data/tuning_active.json
+ROVER PASS | live beam, tuning restriction, exit and resume, cargo checkpoint, two-leg extraction
+EVIDENCE PASS | All 12 indexed exhibits through room interactions
+FIVE HEARTS STORY 102.88 seconds
+MIRROR PASS | five hearts, approach + E, five forward replies, wrong-note combat reset, replay, withdrawal and collapse
+[CP5] Telemetry snapshot written: telemetry/latest_after.csv
+[CP5] Telemetry snapshot written: telemetry/latest_after.csv
+EVACUATION PASS | STORY | 16.30 active seconds
+CAMPAIGN PASS | frames 21024 | transitions 28 | delayed arrivals 5 | captures 2 | 338.65 simulated seconds
+[CP5] Telemetry snapshot written: telemetry/latest_after.csv
+FIVE HEARTS FIELD 70.72 seconds
+[CP5] Telemetry snapshot written: telemetry/latest_after.csv
+[CP5] Telemetry snapshot written: telemetry/latest_after.csv
+EVACUATION PASS | FIELD | 14.51 active seconds
+GUIDED PASS | FIELD difficulty | 41 leads | 16515 frames | 275.93 simulated seconds | 6137 field-arrow steps | 58 target arrivals
+FIVE HEARTS NIGHT 66.52 seconds
+[CP5] Telemetry snapshot written: telemetry/latest_after.csv
+[CP5] Telemetry snapshot written: telemetry/latest_after.csv
+EVACUATION PASS | NIGHT | 14.51 active seconds
+GUIDED PASS | NIGHT difficulty | 41 leads | 15779 frames | 263.22 simulated seconds | 5630 field-arrow steps | 58 target arrivals
+DISPATCH PASS | three modes, title/pause/play input, modal and reset isolation, carrier strength, wrong/filed silence, pan signs, attenuation
+LAST TRANSMISSION PASS | cover stopped shot, empty reload, aim miss and hit, retained seal, sprite dimensions and audio handles
+COUNTERPHASE PASS | notebook sources, red locator and power fade, 15s adaptive gate and 7s expiry, cooldown and overrides, growl transitions, connected pursuit, doorway timeout, mirror damage and seal checkpoint
+[CP5] Telemetry snapshot written: telemetry/latest_after.csv
+[CP5] Loaded balance profile AFTER from data/tuning_active.json
+[CP5] Telemetry snapshot written: telemetry/latest_after.csv
+RELAY PASS | 3/4/5 light-only patterns, current-round retry and replay, modal isolation, exit/resume, both doors, checkpoint and new case
+SURVIVAL PASS | all eight FSM states | office & router geometry | witnessed and concealed hiding | delayed arrival | capture, retry & CP5 controls
+RENDER SAMPLE | 240 update/draw frames | median 6.32 ms | p95 14.72 ms
+ART PASS | all 12 rooms and both Reception lighting states rendered
+PATH PASS | 144 ordered room crossings and three Cell 04 routes
+FEEDBACK PASS | title, pursuit, pending, search, fade, lure cooldown, boss mute, sliders, dawn, credits, after
+WAVES PASS | 14184 warnings, 0 trimmed, no empty attacks

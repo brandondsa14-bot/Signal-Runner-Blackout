@@ -1,4 +1,22 @@
 # Signal Runner: Blackout
+## Final assessment • Storm
+[Start with the requirement checklist](FINAL.md) · [Game design](docs/gdd.md) · [Architecture and defense](docs/defense.md) · [Balance](docs/playtest.md) · [QA](docs/qa-final.md) · [Store](store/store.md) · [Postmortem draft](docs/postmortem.md) · [Credits](ATTRIBUTION.md)
+
+From a clean checkout, install the full [Odin toolchain](https://odin-lang.org/) including vendor:raylib and a native linker. On macOS use Xcode Command Line Tools. On Linux use a graphical desktop, OpenGL, X11 development libraries and audio support. Linux x86-64 was exercised with Odin nightly 2026-11-03. Apple Silicon was type-checked only. Windows is unverified. No asset generation is needed.
+
+```sh
+git clone https://github.com/brandondsa14-bot/Signal-Runner-Blackout.git
+cd Signal-Runner-Blackout
+odin version
+odin check src
+odin build src -out:SignalRunner
+./SignalRunner
+```
+
+From an extracted ZIP skip the clone and open the folder containing src. Use a writable directory. Checkpoints last one session. The five stages now allow 8/11/14/17/20 marks per pulse. Use the current walkthrough and FINAL.md ahead of legacy reports. **Use the assessment patch instructions in FINAL.md for this edition.** The older merge script and its manifest only describe the earlier game release. The uploaded src.bin is a local build, avoid running or staging it.
+
+src holds the game, assets the audiovisual resources, data the JSON, tests and tools the playback and build pipeline, telemetry the snapshots, docs the coursework and store the listing. Older patch folders are historical.
+
 
 A keyboard-driven, top-down horror investigation in Marshall, Nebraska. At 2:14 a.m. an unidentified caller leads a police officer to the four people who vanished near St. Mercy Cemetery. A three-band police receiver, a case log and what the missing people left behind are your tools. Play from the beginning for the story. The walkthrough contains the solutions.
 
@@ -91,7 +109,7 @@ Press **Enter** on the title screen. Left/Right selects **Field**, **Story** or 
 
 Search, inventory, item selection, the log, map, interviews, access readouts, field guide and pause menu freeze the simulation. A short pickup or scanner notification appears during play. Ordinary capture costs one life. The timed return has its own retry. R at Game Over retries the checkpoint with the case intact. Enter at Game Over returns to the title for a fresh investigation.
 
-## Merge into the existing VS Code checkout
+## Historical merge instructions • earlier releases only
 
 Playing the extracted folder works independently of your checkout. The merge utility recognizes the original November checkout, the professor-demo, Resonance, Dispatch, Counterphase and Last Transmission ZIPs. Extract this update beside your local project, for example in Downloads. Open that extracted folder in VS Code to run the preview. It previews each change and puts originals of replaced files in a sibling backup folder. If a local text edit and the update touch different lines, Git can combine them using the included common version. If edits overlap, it lists the files and stops before writing. Files outside the update stay in your checkout. Leave old patch directories and older personal assets in your own checkout if you need them for course history.
 

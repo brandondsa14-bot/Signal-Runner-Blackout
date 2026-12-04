@@ -1,0 +1,25 @@
+digraph blackout {
+graph [bgcolor="#101c25",pad=.4,nodesep=.28,ranksep=.46,labelloc=t,label="SIGNAL RUNNER   /   Frame flow and dependencies",fontname="DejaVu Sans Bold",fontsize=20,fontcolor=white]
+node [shape=box,style="filled,rounded",fontname="DejaVu Sans",fontsize=12,margin=".18,.12",color="#628197",fillcolor="#203647",fontcolor=white]
+edge [color="#8fb8bf",arrowsize=.65]
+entry[label="main.odin   •   Window and audio\nInitialize once / defer cleanup",fillcolor="#11655f"]
+init[label="new_game  •  Game\nstates.odin + entities.odin"]
+res[label="resources.odin\nTextures, font, sounds and streams"]
+data[label="data.odin\nTuning JSON + room spawns"]
+loop[label="Frame loop   •   main.odin\nRead delta / cap at 50 ms",fillcolor="#11655f"]
+u[label="1    update_game\nInput, scene and modal routing",fillcolor="#755029"]
+play[label="update_playing\nMovement, collisions, doors"]
+casework[label="items + puzzles + interviews\nEvidence and objectives"]
+ai[label="ai + navigation\nSight, search and pursuit"]
+link[label="c17_link + mirror_waves\nMirror phases and safe routes"]
+mix[label="2    update_sound_mix\nMusic and effects"]
+render[label="3    render_game\nWorld, actors, HUD and panels"]
+display[label="Scale frame to window\nPreserve aspect ratio",fillcolor="#11655f"]
+entry->{res init data}
+{res data}->init
+init->loop->u
+u->play
+play->{casework ai link}
+u->mix->render->display
+display->loop [constraint=false,style=dashed]
+}

@@ -41,9 +41,12 @@ def main():
                 zipped.write(source, f"{prefix}/{source.name}")
             for folder in ("assets", "data"):
                 for source in sorted((ROOT / folder).rglob("*")):
+                    if source.name in {"ambience.mp3", "pickup.mp3", ".DS_Store"}:
+                        continue  # Legacy, unused audio without confirmed distribution rights
                     if source.is_file():
                         zipped.write(source, f"{prefix}/{source.relative_to(ROOT).as_posix()}")
             start = "Double-click Play.command in Finder." if system == "Darwin" else "Run ./play.sh in this folder."
+            zipped.write(ROOT / "docs" / "assets.csv", f"{prefix}/assets.csv")
             zipped.writestr(f"{prefix}/START-HERE.txt",
                             f"Signal Runner: Blackout\n\nExtract the whole folder. {start}\n"
                             "Select Story for slower pursuit. Guided is the default. Press Enter to start.\n"

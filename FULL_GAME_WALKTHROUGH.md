@@ -68,11 +68,11 @@ Use the top and bottom cross-corridors and the two channels beside the central c
 
 | Shield | Warning and response | Hits while open | Echo in the same order |
 | --- | --- | --- | --- |
-| 1 | Cluster. Step through the open side of up to three circles. | 2 | **1 3 1** |
-| 2 | Cross. Cut diagonally between up to four marks. | 3 | **2 2 3 1** |
-| 3 | Sweep. Leave the strip and up to five circles, or get behind a rack. | 3 | **3 1 2 3 2** |
-| 4 | Pursuit. Up to six circles. After the first pulse move again as the cross targets your new position. | 3 | **1 2 3 3 2 1** |
-| 5 | Lockdown. Up to eight marks. The second volley adds a horizontal sweep. Change lanes or use cover. | 3 | **3 1 3 2 2 1 3** |
+| 1 | Up to 8 marks per pulse × 1. Leave the amber rim. | 2 | **1 3 1** |
+| 2 | Up to 11 marks per pulse × 2. Move again after impact. | 3 | **2 2 3 1** |
+| 3 | Up to 14 marks per pulse × 2. Watch for the horizontal strip. | 3 | **3 1 2 3 2** |
+| 4 | Up to 17 marks per pulse × 3. Change aisles between pulses. | 3 | **1 2 3 3 2 1** |
+| 5 | Up to 20 marks per pulse × 4. Keep a route around the console. | 3 | **3 1 3 2 2 1 3** |
 
 The amber outer rim is the full danger boundary from the start. The inner ring and the bar below the arena show time to impact. If the console or a rack blocks the line from the creature to your centre, it blocks the discharge. It also blocks your own contact. Wait for the mint ring. Reload with R while evading. The first three calls are unchanged. The fourth climbs and mirrors back with a doubled high note. The fifth opens high, drops, returns high, then doubles the middle note before the final low-high answer.
 
