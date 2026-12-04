@@ -3,9 +3,10 @@ package main
 import rl "vendor:raylib"
 
 Wave :: struct {
-    sites:[8]rl.Vector2,
-    radii:[8]f32,
+    sites:[20]rl.Vector2,
+    radii:[20]f32,
     count,beat:int,
+    refuge:rl.Vector2,
     sweep:bool,
     duration:f32,
 }
@@ -17,55 +18,79 @@ wave_contains :: proc(w:^Wave,p:rl.Vector2,pad:f32)->bool {
     }
     return false
 }
-// Reserve reaction time and a braking margin. Certify a straight, walkable
-// escape from this actual position, even without the benefit of cover.
+DENSITY := [5]int{8,11,14,17,20}
+PULSES := [5]int{1,2,2,3,4}
+
+// Reserve a real straight run before populating the rest of the floor.
+// The centre of the pocket must clear every rim, even without cover.
 wave_exit :: proc(g:^Game)->bool {
     w:=&g.link.wave
     p:=&g.entities[g.player_index]
-    origin:=player_interaction_point(g)
-    if !wave_contains(w,origin,10) {return true}
-    for d in ([8]rl.Vector2{{1,0},{-1,0},{0,1},{0,-1},{0.707,0.707},{-0.707,0.707},{0.707,-0.707},{-0.707,-0.707}}) {
-        for dist:=f32(16);dist<=(w.duration-0.32)*movement_speed(g);dist+=8 {
-            end:=p.position+d*dist
-            if player_collides_world_at(g,p,end) || !player_segment_clear(g,p,p.position,end) {break}
-            if !wave_contains(w,origin+d*dist,10) {return true}
-        }
-    }
-    return false
+    offset:=w.refuge-player_interaction_point(g)
+    end:=p.position+offset
+    return rl.Vector2Length(offset)<=(w.duration-0.36)*movement_speed(g)+0.01 &&
+        !player_collides_world_at(g,p,end) && player_segment_clear(g,p,p.position,end) &&
+        !wave_contains(w,w.refuge,16)
 }
-arm_wave :: proc(g:^Game,beat:int) {
+place_mark :: proc(g:^Game,q:rl.Vector2,r:f32) {
+    w:=&g.link.wave
+    if w.count>=DENSITY[g.link.broken] || distance_sq(q,w.refuge)<(r+18)*(r+18) {return}
+    p:=&g.entities[g.player_index]
+    if player_collides_world_at(g,p,q-p.size*0.5) {return}
+    for i in 0..<w.count {
+        if distance_sq(w.sites[i],q)<81*81 {return}
+    }
+    w.sites[w.count]=q;w.radii[w.count]=r;w.count+=1
+}
+arm_wave :: proc(g:^Game,beat:int,silent:=false) {
     b:=&g.link;w:=&b.wave
-    w^={beat=beat,duration=LINK_WARNING[g.casework.difficulty],sweep=b.broken==2 || (b.broken==4 && beat==1)}
-    b.phase=.WARN;g.enemy.velocity={}
-    if beat==1 {w.duration-=0.08}
-    b.time=w.duration
+    last:=w.sites[0]
+    phase:=b.broken
+    seed:=phase*7+beat*11+b.volley*3
+    if beat==0 {b.volley+=1}
+    w^={beat=beat,duration=LINK_WARNING[g.casework.difficulty]+0.20-0.035*f32(phase)-0.02*f32(beat),
+        sweep=(phase==2 && beat==0)||(phase==4 && beat==2)}
+    b.phase=.WARN;b.time=w.duration;g.enemy.velocity={}
     centre:=player_interaction_point(g)
     b.marked=centre
-    counts:=[5]int{3,4,5,6,8}
-    w.count=counts[b.broken]
-    layout:=[8]rl.Vector2{{0,0},{97,16},{-64,-80},{-148,46},{30,148},{195,-98},{-237,-123},{244,98}}
-    if b.broken==1 || beat==1 {layout={{0,0},{0,-110},{0,110},{-158,0},{158,0},{134,136},{-134,-136},{212,-100}}}
-    if b.broken==2 {layout[1]={130,-91};layout[2]={-130,91}}
-    for i in 0..<w.count {
-        v:=layout[i]
-        if centre.x>550 {v.x= -v.x}
-        if centre.y>325 {v.y= -v.y}
-        q:=centre+v
-        if q.x<99 || q.x>1001 {q.x=centre.x-v.x}
-        if q.y<132 || q.y>517 {q.y=centre.y-v.y}
-        w.sites[i]=q
-        w.radii[i]=link_radius(g)+9+f32((i*7)%17)
+    w.sites[0]=centre;w.count=1
+    radius:=link_radius(g)+24+f32(phase*2)
+    w.radii[0]=radius
+    dirs:=[4]rl.Vector2{{1,0},{0,1},{-1,0},{0,-1}}
+    // Try alternate lanes before relaxing the strip or shortening the radius.
+    found:=false
+    for pass in 0..<3 {
+        if pass==1 {w.sweep=false}
+        if pass==2 {w.radii[0]=42}
+        for j in 0..<4 {
+            d:=dirs[(seed+j)%4]
+            w.refuge=centre+d*(w.radii[0]+21)
+            if wave_exit(g) {found=true;break}
+        }
+        if found {break}
     }
-    if b.broken>=2 {w.radii[0]+=13}
-    // Peel secondary marks before compromising the primary warning.
-    for !wave_exit(g) {
-        if w.count>1 {w.count-=1}
-        else if w.sweep {w.sweep=false}
-        else if w.radii[0]>32 {w.radii[0]-=8}
-        else {w.count=0;break}
+    if !found {w.count=0;w.refuge=centre}
+    // The last impact seeds adjacent echoes. A fresh target always locks
+    // before its timer starts, never following the player during the warning.
+    if beat>0 {
+        place_mark(g,last,radius)
+        for j in 0..<4 {place_mark(g,last+dirs[(seed+j)%4]*103,radius-6)}
     }
+    for j in 0..<4 {
+        d:=dirs[(seed+j)%4]
+        if phase%2==0 {d={d.x-d.y,d.x+d.y}}
+        place_mark(g,centre+d*92,radius-4)
+    }
+    // Coprime stride traverses every tile. Alternate ranks between pulses.
+    for j in 0..<65 {
+        if w.count==DENSITY[phase] {break}
+        k:=(seed*17+j*23)%65
+        q:=rl.Vector2{96+f32(k%13)*75,135+f32(k/13)*96}
+        place_mark(g,q,radius+f32(k%13)-5)
+    }
+    if silent {return}
     rl.PlaySound(g.resources.radio_tick)
-    if b.broken>=2 && !g.reduced_fx {rl.PlaySound(g.resources.two_taps)}
+    if beat>0 && !g.reduced_fx {rl.PlaySound(g.resources.two_taps)}
 }
 paint_wave :: proc(g:^Game) {
     b:=&g.link;w:=&b.wave
@@ -77,7 +102,10 @@ paint_wave :: proc(g:^Game) {
     }
     for i in 0..<w.count {
         p:=w.sites[i];r:=w.radii[i]
-        rl.DrawCircleV(p,r,{190,57,49,72})
+        fill:=r
+        if !g.reduced_fx {fill=r*(0.32+0.68*progress)}
+        rl.DrawCircleV(p,r,{169,45,38,35})
+        rl.DrawCircleV(p,fill,{190,57,49,53})
         rl.DrawCircleLinesV(p,r,AMBER)
         if !g.reduced_fx {rl.DrawCircleLinesV(p,r*progress,{255,201,157,188})}
         route_diamond(p,6,PAPER)

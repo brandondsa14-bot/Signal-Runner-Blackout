@@ -11,6 +11,7 @@ Link_Phase :: enum {IDLE, ARM, TRANSFORM, HUNT, WARN, EXPOSED, STAGGER, DOWN, LI
 Mirror_Link :: struct {
     phase:Link_Phase,
     wave:Wave,
+    volley:int,
     impact:f32,
     kick:rl.Vector2,
     broken,hits,ammo,sounded,entered:int,
@@ -114,7 +115,7 @@ update_link_world :: proc(g:^Game,dt:f32) {
             if g.respawn_protection<=0 && link_danger(g,player_interaction_point(g)) {
                 end_link(g);g.respawn_protection=0;begin_jumpscare(g);return
             }
-            if b.broken>=3 && b.wave.beat==0 {arm_wave(g,1);return}
+            if b.wave.beat+1<PULSES[b.broken] {arm_wave(g,b.wave.beat+1);return}
             b.phase=.EXPOSED;b.time=LINK_WINDOW[g.casework.difficulty];rl.PlaySound(g.resources.scanner_success)
         }
     case .EXPOSED:
@@ -202,7 +203,7 @@ draw_link_hud :: proc(g:^Game) {
     if b.phase==.WARN {
         pattern:=[5]cstring{"Cluster","Cross","Sweep + discs","Pursuit","Lockdown"}
         hint=rl.TextFormat("%s   /   Leave all marks or take solid cover.",pattern[b.broken])
-        if b.broken>=3 {hint=rl.TextFormat("%s   %d/2   /   Dodge or use solid cover. Watch for the next mark.",pattern[b.broken],i32(b.wave.beat+1))}
+        if b.broken>=1 {hint=rl.TextFormat("%s   %d/%d   /   Move beyond amber rims or use solid cover.",pattern[b.broken],i32(b.wave.beat+1),i32(PULSES[b.broken]))}
     }
     if b.phase==.EXPOSED {hint=rl.TextFormat("SHELL OPEN   /   Land %d more clear shots.",i32(LINK_HITS[b.broken]-b.hits))}
     if b.phase==.EXPOSED && !clear_route(g,player_interaction_point(g),link_eye(g),false) {hint="Shell open. Move around cover until the mint sight appears."}

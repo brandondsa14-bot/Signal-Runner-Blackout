@@ -294,7 +294,7 @@ finish_link :: proc(g:^Game,exercise:bool) {
         case .HUNT:arena_walk(g,link_eye(g),false)
         case .WARN:
             assert(g.link.wave.count>0)
-            if exercise && g.link.time>1.58 && g.link.time<1.65 {photo(g,rl.TextFormat("transmission-attack%d.png",i32(g.link.broken)))}
+            if exercise && g.link.wave.beat==0 && g.link.time>g.link.wave.duration-0.07 && g.link.time<g.link.wave.duration-0.025 {photo(g,rl.TextFormat("transmission-attack%d.png",i32(g.link.broken)))}
             arena_walk(g,link_eye(g),true)
         case .EXPOSED:
             if g.link.ammo==0 && g.link.load_time==0 {tap(g,.R);continue}
@@ -1020,10 +1020,24 @@ wave_trials :: proc(g:^Game) {
                 pos:=rl.Vector2{f32(x),f32(y)}
                 if player_collides_world_at(g,p,pos) {continue}
                 p.position=pos
-                for beat in 0..<(1+int(i>=3)) {
-                    arm_wave(g,beat)
-                    assert(g.link.wave.count>0 && wave_exit(g))
-                    counts:=[5]int{3,4,5,6,8}
+                for beat in 0..<PULSES[i] {
+                    arm_wave(g,beat,true)
+                    assert(g.link.wave.count>=DENSITY[i]-2 && wave_exit(g))
+                    // Rehearse the selected lane with actual collision at 30 Hz.
+                    // Leave 350 ms to perceive the cue, then release one step early.
+                    w:=&g.link.wave
+                    delta:=w.refuge-player_interaction_point(g)
+                    speed:=movement_speed(g)
+                    p.velocity=rl.Vector2Normalize(delta)*speed
+                    steps:=int(rl.Vector2Length(delta)*30/speed)
+                    assert(f32(steps)/30+0.35<=w.duration)
+                    for _ in 0..<steps {
+                        assert(move_player_with_collision(g,p,1.0/30))
+                        assert(!player_collides_world_at(g,p,p.position))
+                    }
+                    assert(!wave_contains(w,player_interaction_point(g),9))
+                    p.position=pos;p.velocity={}
+                    counts:=DENSITY
                     if g.link.wave.count<counts[i] {trimmed+=1}
                     total+=1
                 }
