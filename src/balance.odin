@@ -62,11 +62,12 @@ monster_patrol_speed_for_room :: proc(game: ^Game) -> f32 {
 }
 
 monster_chase_speed_for_room :: proc(game: ^Game) -> f32 {
-    return game.tuning.monster_chase_speed * encounter_speed(game) * difficulty_scale_for_room(&game.tuning, game.room)
+    return 1.035 * game.tuning.monster_chase_speed * encounter_speed(game) * difficulty_scale_for_room(&game.tuning, game.room)
 }
 
 monster_detection_range_for_room :: proc(game: ^Game) -> f32 {
-    return game.tuning.monster_detection_range * difficulty_scale_for_room(&game.tuning, game.room)
+    scale:=[Difficulty]f32{.STORY=1.16,.FIELD=1.39,.NIGHT=1.55}
+    return scale[game.casework.difficulty]*game.tuning.monster_detection_range * difficulty_scale_for_room(&game.tuning, game.room)
 }
 
 monster_hearing_range_for_room :: proc(game: ^Game) -> f32 {
@@ -76,19 +77,22 @@ monster_hearing_range_for_room :: proc(game: ^Game) -> f32 {
 monster_alert_seconds_for_room :: proc(game: ^Game) -> f32 {
     scale := difficulty_scale_for_room(&game.tuning, game.room)
     if scale <= 0.01 { scale = 1.0 }
-    return game.tuning.monster_alert_seconds / scale
+    reaction:=[Difficulty]f32{.STORY=1.08,.FIELD=0.86,.NIGHT=0.71}
+    return reaction[game.casework.difficulty]*game.tuning.monster_alert_seconds / scale
 }
 
 monster_investigate_seconds_for_room :: proc(game: ^Game) -> f32 {
     return game.tuning.monster_investigate_seconds * difficulty_scale_for_room(&game.tuning, game.room)
 }
 
+TRAIL_SEARCH_SCALE := [Difficulty]f32{.STORY=0.84,.FIELD=1,.NIGHT=1.13}
+
 monster_lost_seconds_for_room :: proc(game: ^Game) -> f32 {
-    return game.tuning.monster_lost_seconds * difficulty_scale_for_room(&game.tuning, game.room)
+    return game.tuning.monster_lost_seconds * TRAIL_SEARCH_SCALE[game.casework.difficulty] * difficulty_scale_for_room(&game.tuning, game.room)
 }
 
 monster_search_seconds_for_room :: proc(game: ^Game) -> f32 {
-    return game.tuning.monster_search_seconds * difficulty_scale_for_room(&game.tuning, game.room)
+    return game.tuning.monster_search_seconds * TRAIL_SEARCH_SCALE[game.casework.difficulty] * difficulty_scale_for_room(&game.tuning, game.room)
 }
 
 monster_disengage_seconds_for_room :: proc(game: ^Game) -> f32 {

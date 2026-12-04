@@ -61,6 +61,7 @@ evidence_def :: proc(id: Evidence_ID) -> Evidence_Def {
 evidence_add :: proc(game: ^Game, id: Evidence_ID) {
     index := int(id)
     if index < 0 || index >= EVIDENCE_COUNT { return }
+    if !game.evidence[index] {game.bearing.age=0;game.bearing.score=0;game.bearing.progress_quiet=4}
     game.evidence[index] = true
 }
 

@@ -48,6 +48,7 @@ scanner_near_entity :: proc(game: ^Game, entity: ^Entity) -> bool {
 }
 
 entity_accepts_e_interaction :: proc(game: ^Game, entity: ^Entity) -> bool {
+    if game.exit_run.live {return entity.kind==.DOOR_TRIGGER || entity.kind==.TERMINAL}
     #partial switch entity.kind {
     case .FUSE_ITEM:
         return !game.reception_fuse_collected
@@ -68,7 +69,7 @@ entity_accepts_e_interaction :: proc(game: ^Game, entity: ^Entity) -> bool {
     case .CEMETERY_DOOR:
         return !game.cemetery_door_open
     case .SCANNER_BENCH, .PERSON_SITE, .TERMINAL, .GRAVE_CLUE, .DOOR_TRIGGER,
-         .POWER_PANEL, .SECURITY_CLUE, .SECURITY_CONSOLE,
+         .POWER_PANEL, .DETENTION_CONSOLE, .SECURITY_CLUE, .SECURITY_CONSOLE,
          .LAB_RECEIVER_A, .LAB_RECEIVER_B, .LAB_RECEIVER_C,
          .MAINT_PANEL, .NOISE_PIPE, .PROCESSING_CONSOLE,
          .CONTAINMENT_NODE_A, .CONTAINMENT_NODE_B, .CONTAINMENT_NODE_C, .EXPERIMENT_LOG, .FINAL_TERMINAL,
@@ -206,17 +207,13 @@ calibrate_security_sequence :: proc(game: ^Game, entity: ^Entity) {
         return
     }
 
+    if game.security_sequence_step>=4 {start_station(game,.VENT);return}
     expected := security_expected_mode(game.security_sequence_step)
     if game.scanner_mode == expected {
         game.security_sequence_step += 1
         rl.PlaySound(game.resources.scanner_success)
         if game.security_sequence_step >= 4 {
-            game.security_unlocked = true
-            game.security_keycard = true
-            game.security_laser_shutdown = 1.25
-            add_item_with_progress(game, .SECURITY_KEYCARD)
-            show_message(game, 26)
-            rl.PlaySound(game.resources.scanner_success)
+            start_station(game,.VENT)
         } else {
             show_message(game, 24)
         }
@@ -374,6 +371,14 @@ handle_scanner_pulse :: proc(game: ^Game) {
         case .SCANNER_BENCH:
             handled=true
             test_carrier(game)
+        case .PERSON_SITE:
+            if game.room==.LABORATORY && person_ready(game,.EVAN) && !game.stations.reconstructed {
+                handled=true
+                if game.scanner_mode==.BLUE {
+                    game.stations.reconstructed=true;rl.PlaySound(game.resources.accepted);open_person(game);return
+                }
+                show_custom_message(game,"EC / Wrist tape unreadable","Try the blue evidence carrier at the cot.")
+            }
         case .ARCHIVE_HIDDEN_CLUE:
             handled = true
             if game.scanner_mode == .BLUE {
@@ -409,9 +414,8 @@ handle_scanner_pulse :: proc(game: ^Game) {
                 rl.PlaySound(game.resources.scanner_fail)
             } else if game.scanner_mode == .RED {
                 if !game.maintenance_online {
-                    game.maintenance_online = true
-                    show_message(game, 41)
-                    rl.PlaySound(game.resources.scanner_success)
+                    start_station(game,.RELAY)
+                    return
                 } else {
                     show_message(game, 59)
                 }
@@ -470,11 +474,15 @@ handle_hide_spot :: proc(game: ^Game, entity: ^Entity) {
 
 handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
     switch entity.kind {
-    case .SCANNER_BENCH:show_custom_message(game,bench_instruction(game),"Select a carrier with 1, 2 or 3. F sends a pulse. E examines a device.")
+    case .SCANNER_BENCH:
+        if game.reception_power {
+            game.inscribed+=bit_set[Note]{.BENCH}
+            test_carrier(game)
+        } else {show_custom_message(game,bench_instruction(game),"The unlit faceplate is unreadable.")}
     case .PERSON_SITE:open_person(game)
     case .TERMINAL:
         if game.case_transmitted {
-            game.casework.escaped=true;_=write_telemetry_snapshot(game);start_scene(game,.HOMECOMING);return
+            game.exit_run.live=false;game.casework.escaped=true;_=write_telemetry_snapshot(game);start_scene(game,.HOMECOMING);return
         }
         if !game.has_cemetery_key {
             game.has_cemetery_key = true
@@ -646,13 +654,13 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
 
     case .FINAL_TERMINAL:
         if game.case_transmitted {show_custom_message(game,"Packet already acknowledged.","Follow the emergency bars to the visitor terminal.");return}
+        game.inscribed+=bit_set[Note]{.MIRROR}
         if game.final_decrypted && has_required_final_evidence(game) {
+            if game.link.broken<3 {open_mirror_link(game);return}
             game.case_transmitted = true
             _ = write_telemetry_snapshot(game)
             game.red_signal_on=true
-            game.respawn_protection=4
-            enemy_on_room_change(game,true,{520,135})
-            show_custom_message(game,"DISPATCH ACKNOWLEDGED. Emergency shutter released.","Follow the mint exit bars to the cemetery call box. Leah is waiting.")
+            begin_receipt(game)
         } else if !has_required_final_evidence(game) {
             show_message(game, 46)
         } else {
@@ -664,14 +672,14 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
         case .RECEPTION:
             evidence_add(game, .ANNEX_OPERATIONS_NOTICE)
             show_message(game, 74)
-        case .ARCHIVE:     show_message(game, 75)
+        case .ARCHIVE:     game.inscribed+=bit_set[Note]{.SHELF};show_message(game, 75)
         case .LABORATORY:  show_message(game, 76)
         case .DETENTION:
             game.case_leah_clue = true
             evidence_add(game, .LEAH_RADIO_LOG)
             show_message(game, 77)
         case .MAINTENANCE: show_message(game, 78)
-        case .PROCESSING:  show_custom_message(game, "HAZARDOUS WASTE: bridge actuator requires BLUE vent / YELLOW drive.", "A handwritten note: 'Mateo refused to restore Relay 3.'")
+        case .PROCESSING:  game.inscribed+=bit_set[Note]{.BRIDGE};show_custom_message(game, "HAZARDOUS WASTE: bridge actuator requires BLUE vent / YELLOW drive.", "A handwritten note: 'Mateo refused to restore Relay 3.'")
         case .BATHROOM:    show_custom_message(game,"LOST PROPERTY / M-04","Night porter: check the cabinet over the cracked east basin. The relay operator needs his badge back.")
         case .STORAGE:     show_message(game, 79)
         case .FINAL_AREA:
@@ -691,6 +699,9 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
             show_message(game, 73)
         }
 
+    case .DETENTION_CONSOLE:
+        game.inscribed+=bit_set[Note]{.DETENTION}
+        show_custom_message(game,"CELL LOCKS / Yellow authorization bus. Pulse with 3 then F.","Use the personnel code from Records and the Security keycard.")
     case .INSPECTABLE_PROP:
         handle_environment_prop(game, entity.prop_id, entity.position)
 
@@ -698,7 +709,7 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
         handle_hide_spot(game, entity)
 
     case .PLAYER, .WALL, .BLOCKER, .SIGNAL_BARRIER, .MONSTER_SPAWN, .MONSTER_ENTRY, .SEARCHABLE_CONTAINER,
-         .LASER_BARRIER, .DETENTION_CONSOLE, .ARCHIVE_HIDDEN_CLUE, .PROCESSING_BRIDGE_LOCK,
+         .LASER_BARRIER, .ARCHIVE_HIDDEN_CLUE, .PROCESSING_BRIDGE_LOCK,
          .LIBRARY_TRIGGER, .SIDE_ROOM_TRIGGER, .DUNGEON_DOOR, .RETURN_TRIGGER,
          .LIBRARY_KEY_ITEM, .STAFF_LOCKER, .WARDEN_DESK, .ENDING_EXIT:
         // These use movement, rendering, or scanner-pulse logic instead of E.
@@ -707,14 +718,11 @@ handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
 
 bench_instruction :: proc(g:^Game)->cstring {
     if !g.reception_power{return "CARRIER BENCH / Restore Reception power first"}
-    words:=[4]cstring{"1 RED + F  /  Energize the test lamp","2 BLUE + F  /  Read the hidden tag","3 YELLOW + F  /  Open the test latch","Carrier test complete  /  All three channels available"}
-    return words[g.casework.induction]
+    if g.casework.induction==3 {return "Carrier commissioned / Three channels available"}
+    return "E  CALL DISPATCH  /  ECHO THE LIT NOTES"
 }
 test_carrier :: proc(g:^Game){
-    step:=g.casework.induction
-    if !g.reception_power || step>=3 {show_custom_message(g,bench_instruction(g),"");return}
-    if int(g.scanner_mode)!=step {show_custom_message(g,"No response from this socket.",bench_instruction(g));rl.PlaySound(g.resources.scanner_fail);return}
-    report:=[3]cstring{"RED / Test lamp lit. Power circuits respond to this carrier.","BLUE / The erased tag reads HARROW. Evidence leaves a blue trace.","YELLOW / Latch released. A matching trace raises your receiver bars. F probes it."}
-    g.casework.induction+=1
-    show_custom_message(g,report[step],bench_instruction(g));rl.PlaySound(g.resources.scanner_success)
+    if !g.reception_power || g.casework.induction==3 {show_custom_message(g,bench_instruction(g),"");return}
+    g.inscribed+=bit_set[Note]{.BENCH}
+    start_station(g,.INDUCTION)
 }

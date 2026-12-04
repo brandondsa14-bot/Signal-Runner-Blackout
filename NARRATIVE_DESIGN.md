@@ -1,5 +1,11 @@
 # Signal Runner: Blackout
 
+## Last Call encounters
+
+Lena’s intake byline and press camera tag agree on the east shaft. The Lab recorder dates Evan’s arrival, the chapel-bell calibration and the flat trace. Mateo’s broken motor line falls silent after its second note. Echoing both service calls makes it safe to approach his work coat. Leah is the only living witness. She can explain how she patched the emergency call, what the other three did, and how she avoided Voss. The officer commits to meeting her at the call box, and she entrusts the handset to them.
+
+The mirror learned to repeat people. Breaking the copy ends its hold on the line. The original guard returns when the purge starts, following the paired handset until the officer reaches Leah.
+
 ## Environmental evidence in this edition
 
 At the Lab cot, uneven prints end beside the examination site. In Detention, a short drag crosses the approach to Observation. In Maintenance, a few boot impressions end beside Mateo’s service recess. The tank has parallel scrape marks and a small transfer stain. These traces invite the officer to examine a location. Testimony and the existing records establish identity and cause of death.
@@ -27,6 +33,17 @@ Archive and Lab may be investigated in either order. Security, Records, Lab and 
 
 Transmitting the packet opens the route out and switches the old bus to emergency service. The officer must physically return through Containment, Maintenance, Archive and Reception, then cross the cemetery to the visitor call box. The familiar route changes under emergency lamps and the Stalker can follow beyond its usual territory. The alarm and illuminated door marks communicate escape without requiring a timer or a memorized map.
 
-The officer and Leah meet on the surface. Dispatch acknowledges the packet. Three families receive identified remains and an account of what happened. Vale is arrested and the annex seized. After the credits the isolated repeater clicks back on and sends Voss's old guard cadence. The case is public and Leah is safe, even as the surviving carrier leaves one question open.
+The officer and Leah meet on the surface. Dispatch acknowledges the packet. Three families receive identified remains and an account of what happened. Vale is arrested and the annex seized. After the credits the isolated repeater clicks back on and repeats the guard’s two taps, then plays tomorrow’s dispatch in the officer’s own voice. The case is public and Leah is safe, even as the surviving carrier leaves one question open.
 
 The in-game captions and encounter dialogue are defined in src/case_story.odin. Field clues and step-by-step assistance are defined in src/case_leads.odin.
+
+## Six movements of the case
+
+1. **The call.** A stranger hears her own voice coming back. The cross identifies the way below St. Mercy.
+2. **Below the cemetery.** Power, the bench and Security teach how the three carriers work. The unplugged microphone repeats two taps.
+3. **The missing.** The officer matches names to a camera, a wrist tape and a damaged service line. The player can follow either investigation branch first.
+4. **The caller.** Leah asks for proof the officer heard her. The paired handset keeps a promise to meet her above ground.
+5. **The mirror.** The signed experiment order gives the guard a name. Each successful reply silences one heart of the copy.
+6. **The last escape.** The transmission succeeds before the original guard returns. The handset that connected the officer to Leah now leads the guard to the officer. Thirty active seconds end at the visitor call box.
+
+The first three discovery shots pause movement. The player still has to identify each person and file the finding. The ending distinguishes the family's reports, Leah's testimony and the unresolved recording.

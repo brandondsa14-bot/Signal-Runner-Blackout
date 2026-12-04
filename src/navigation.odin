@@ -12,7 +12,8 @@ Nav_Grid :: struct {
     room: Room_ID,
     walkable: [NAV_N]bool,
     waypoint: [NAV_N]int,
-    remaining: int,
+    corners:[MAX_ENTITIES*4+2]rl.Vector2,
+    count,remaining:int,
     goal, aim: rl.Vector2,
     retry: f32,
 }
@@ -36,6 +37,21 @@ ensure_nav :: proc(game: ^Game) {
     grid.barrier = game.red_signal_on
     grid.remaining = 0
     grid.retry = 0
+    // The spawn grid may miss a legal lane, such as the five units
+    // left above Cell 04. Use the corners of expanded obstacles for pursuit.
+    grid.count=2
+    body:=enemy_world_rect_at({})
+    for i in 0..<game.entity_count {
+        e:=&game.entities[i]
+        if !e.active || !entity_solid_for_enemy(game,e) {continue}
+        b:=entity_rect(e)
+        for x in ([2]f32{b.x-body.x-body.width,b.x+b.width-body.x}) {
+            for y in ([2]f32{b.y-body.y-body.height,b.y+b.height-body.y}) {
+                p:=rl.Vector2{x,y}
+                if !enemy_world_collides_at(game,p) {grid.corners[grid.count]=p;grid.count+=1}
+            }
+        }
+    }
     for index in 0..<NAV_N {
         grid.walkable[index] = !enemy_world_collides_at(game, nav_pos(index))
     }
@@ -49,7 +65,7 @@ line_hits_box :: proc(start, end: rl.Vector2, rect: rl.Rectangle) -> bool {
         low, size := rect.x, rect.width
         if axis == 1 { low, size = rect.y, rect.height }
         delta := end[axis] - start[axis]
-        if abs(delta) < 0.0001 {
+        if abs(delta) < 0.000001 {
             if start[axis] <= low || start[axis] >= low+size { return false }
             continue
         }
@@ -98,69 +114,44 @@ snap_spawn :: proc(game: ^Game, desired: rl.Vector2, minimum: f32) -> (rl.Vector
     return best, best_distance < 1e12
 }
 
-build_route :: proc(game: ^Game, target: rl.Vector2) {
-    grid := &game.enemy.nav
-    origin := game.enemy.position
-    grid.remaining = 0
-    grid.goal = target
-    grid.retry = 0.35
-
-    // Connect the actual position to a reachable grid node. Nearest by
-    // distance alone can pick the wrong side of a desk.
-    start := -1
-    nearest := f32(1e12)
-    ox, oy := int(origin.x)/NAV_CELL, int(origin.y)/NAV_CELL
-    for y in max(0, oy-2)..=min(NAV_H-1, oy+2) {
-        for x in max(0, ox-2)..=min(NAV_W-1, ox+2) {
-            index := y*NAV_W+x
-            point := nav_pos(index)
-            distance := distance_sq(point, origin)
-            if grid.walkable[index] && distance < nearest && clear_route(game, origin, point, true) {
-                start, nearest = index, distance
-            }
+build_route :: proc(game:^Game,target:rl.Vector2) {
+    grid:=&game.enemy.nav
+    grid.remaining=0;grid.goal=target;grid.retry=0.35
+    end:=target
+    if enemy_world_collides_at(game,end) {
+        closest,ok:=snap_spawn(game,end,0)
+        if !ok {return}
+        end=closest
+    }
+    // Dijkstra on visible corners. Each edge sweeps the entire foot box.
+    grid.corners[0]=game.enemy.position;grid.corners[1]=end
+    cost:[MAX_ENTITIES*4+2]f32
+    prev:[MAX_ENTITIES*4+2]int
+    done:[MAX_ENTITIES*4+2]bool
+    for i in 1..<grid.count {cost[i]=1e12}
+    for _ in 0..<grid.count {
+        best:=-1;low:=f32(1e12)
+        for i in 0..<grid.count {
+            if !done[i] && cost[i]<low {best=i;low=cost[i]}
+        }
+        if best<0 {return}
+        if best==1 {break}
+        done[best]=true
+        from:=grid.corners[best]
+        for j in 1..<grid.count {
+            if done[j] {continue}
+            point:=grid.corners[j]
+            d:=low+rl.Vector2Distance(from,point)
+            if d<cost[j] && clear_route(game,from,point,true) {cost[j]=d;prev[j]=best}
         }
     }
-    if start < 0 { return }
-
-    previous, queue: [NAV_N]int
-    visited: [NAV_N]bool
-    head, count := 0, 1
-    queue[0] = start
-    visited[start] = true
-    best := start
-    best_distance := distance_sq(nav_pos(start), target)
-    directions := [4]int{-1, 1, -NAV_W, NAV_W}
-    for head < count {
-        index := queue[head]
-        head += 1
-        distance := distance_sq(nav_pos(index), target)
-        if distance < best_distance { best, best_distance = index, distance }
-        if distance < 64 { break }
-        for delta in directions {
-            neighbor := index+delta
-            if neighbor < 0 || neighbor >= NAV_N || visited[neighbor] ||
-               !grid.walkable[neighbor] || abs(neighbor%NAV_W-index%NAV_W) > 1 { continue }
-            previous[neighbor] = index
-            visited[neighbor] = true
-            queue[count] = neighbor
-            count += 1
-        }
-    }
-    // A sound source can be inside a solid prop. Stop at its closest reachable tile.
-    for at := best; at != start; at = previous[at] {
-        grid.waypoint[grid.remaining] = at
-        grid.remaining += 1
-    }
-    if distance_sq(origin, nav_pos(start)) > 0.0001 {
-        grid.waypoint[grid.remaining] = start
-        grid.remaining += 1
-    }
+    for at:=1;at!=0;at=prev[at] {grid.waypoint[grid.remaining]=at;grid.remaining+=1}
 }
 
 enemy_velocity_to_target :: proc(game: ^Game, target: rl.Vector2, speed: f32) -> rl.Vector2 {
     origin := game.enemy.position
     grid := &game.enemy.nav
-    if clear_route(game, origin, target, true) {
+    if !enemy_world_collides_at(game,target) && clear_route(game, origin, target, true) {
         grid.remaining = 0
         grid.aim = target
         return seek_velocity(origin, target, speed)
@@ -170,12 +161,12 @@ enemy_velocity_to_target :: proc(game: ^Game, target: rl.Vector2, speed: f32) ->
         build_route(game, target)
     }
     for grid.remaining > 0 {
-        point := nav_pos(grid.waypoint[grid.remaining-1])
-        if distance_sq(origin, point) < 0.0001 {
+        point := grid.corners[grid.waypoint[grid.remaining-1]]
+        if distance_sq(origin, point) < 0.000001 { // A wider tolerance cuts diagonally into shelf corners.
             grid.remaining -= 1
             continue
         }
-        if grid.remaining >= 2 && clear_route(game, origin, nav_pos(grid.waypoint[grid.remaining-2]), true) {
+        if grid.remaining >= 2 && clear_route(game, origin, grid.corners[grid.waypoint[grid.remaining-2]], true) {
             grid.remaining -= 1
             continue
         }

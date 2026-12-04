@@ -247,7 +247,7 @@ search_object_def :: proc(id: Search_Object_ID) -> Search_Object_Def {
     case .TORN_EMPLOYEE_PHOTO:
         return Search_Object_Def{"Torn employee photograph", "Half a staff photo. On the back: 'Vale moved them below after midnight.'", .TORN_EMPLOYEE_PHOTO}
     case .EMPTY_AMMO_BOX:
-        return Search_Object_Def{"Empty ammunition box", "Marshall PD issue ammunition packaging. Empty. Why was police ammunition stored down here?", .NONE}
+        return Search_Object_Def{"Guard reserve strip", "Three sealed rounds under a false bottom. They fit the emergency sidearm logged to guard Voss. The mirror locker also supplies ammunition.", .NONE}
     case .REPLACEMENT_FUSE:
         return Search_Object_Def{"20A ceramic fuse", "An intact replacement fuse wrapped in an electrical-maintenance work order.", .REPLACEMENT_FUSE}
     case .ELECTRICAL_MEMO:
@@ -385,6 +385,8 @@ select_next_index :: proc(cursor: ^int, count: int, delta: int) {
 
 handle_search_object_progress :: proc(game: ^Game, object: Search_Object_ID) {
     switch object {
+    case .ELECTRICAL_MEMO:
+        game.inscribed+=bit_set[Note]{.POWER}
     case .SECURITY_ROUTER_INSTRUCTIONS:
         game.security_instructions_read = true
     case .SECURITY_SHIFT_SEQUENCE:
@@ -403,8 +405,9 @@ handle_search_object_progress :: proc(game: ^Game, object: Search_Object_ID) {
         evidence_add(game, .EVAN_MICROCASSETTE)
     case .STORAGE_PHOTO_COPY:
         // A photocopy foreshadows the original photograph without confirming Leah's fate.
-    case .NONE, .OLD_BADGE, .ARCHIVE_BRASS_KEY, .TORN_EMPLOYEE_PHOTO, .EMPTY_AMMO_BOX,
-         .REPLACEMENT_FUSE, .ELECTRICAL_MEMO, .DEAD_FLASHLIGHT, .MAINT_GLOVES, .BENT_WRENCH,
+    case .EMPTY_AMMO_BOX:game.link.found_rounds=true
+    case .NONE, .OLD_BADGE, .ARCHIVE_BRASS_KEY, .TORN_EMPLOYEE_PHOTO,
+         .REPLACEMENT_FUSE, .DEAD_FLASHLIGHT, .MAINT_GLOVES, .BENT_WRENCH,
          .OLD_UTILITY_CARD, .STORAGE_WALLET, .STORAGE_LABEL, .RELAY_SLIP, .RELAY_LANYARD, .COUNT:
     }
 }

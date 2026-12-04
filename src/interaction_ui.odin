@@ -158,6 +158,9 @@ draw_search_overlay :: proc(game: ^Game) {
         rl.DrawRectangleLinesEx(rect, 1, border)
         marker: cstring = "INSPECT"
         if def.collect_item != .NONE { marker = "PICK UP" }
+        if obj==.EMPTY_AMMO_BOX {
+            marker="TAKE STRIP";if game.link.found_rounds {marker="IN CUSTODY"}
+        }
         rl.DrawText(def.name, i32(rect.x)+14, i32(rect.y)+10, 14, rl.RAYWHITE)
         rl.DrawText(marker, i32(rect.x)+245, i32(rect.y)+28, 9, rl.Color{148, 124, 82, 255})
     }

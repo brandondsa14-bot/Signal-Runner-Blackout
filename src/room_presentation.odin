@@ -141,11 +141,12 @@ draw_active_lighting :: proc(g:^Game) {
     c:=rl.Color{242,200,143,255}
     if g.room==.LABORATORY || g.room==.BATHROOM || g.room==.SECURITY || g.room==.FINAL_AREA {c={153,224,213,255}}
     if g.case_transmitted || g.room==.DETENTION || g.room==.CONTAINMENT || g.room==.RECEPTION && !g.reception_power {c={240,99,70,255}}
+    if g.exit_run.live && g.exit_run.left>20 {c=AMBER}
     for lx,i in lights[g.room] {
         a:f32=27
         if !g.reduced_fx {
             a+=5*math.sin(g.world_time*2.2+f32(i))
-            if g.case_transmitted {a+=12*(1+math.sin(g.world_time*2.8))}
+            if g.case_transmitted {a+=12*(1+math.sin(g.world_time*2.8));if g.exit_run.live && g.exit_run.left<=10 {a+=24}}
             if g.room==.RECEPTION && g.reception_power_flicker>0 {a+=12*math.sin(g.world_time*16)}
         }
         warm:=c;warm.a=u8(a);edge:=c;edge.a=0

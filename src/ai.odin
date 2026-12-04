@@ -2,9 +2,13 @@ package main
 
 import rl "vendor:raylib"
 
+TRAIL_DURATION := [Difficulty]f32{.STORY=2.2,.FIELD=3.3,.NIGHT=4.1}
+DOOR_DELAY := [Difficulty]f32{.STORY=2.3,.FIELD=1.85,.NIGHT=1.6}
+
 Enemy_AI :: struct {
     nav: Nav_Grid,
     footstep:f32,
+    growl_notice,growl_cooldown,trail_time,door_wait:f32,
     probe:int,
     state:              Enemy_State,
     active:             bool,
@@ -20,6 +24,10 @@ Enemy_AI :: struct {
     cross_room_timer:   f32,
     cross_room_entry:   rl.Vector2,
     forced_event:       bool,
+}
+
+trail_seconds :: proc(game:^Game)->f32 {
+    return TRAIL_DURATION[game.casework.difficulty]
 }
 
 room_allows_monster :: proc(room: Room_ID) -> bool {
@@ -49,30 +57,18 @@ enemy_set_state :: proc(game: ^Game, state: Enemy_State) {
     game.enemy.state_timer = 0
     game.enemy.lose_timer = 0
 
-    if state == .ALERT || state == .CHASE {
-        if !rl.IsMusicStreamPlaying(game.resources.chase_music) {
-            rl.PlayMusicStream(game.resources.chase_music)
-        }
-        chase_volume := game.tuning.chase_volume
-        if game.reduced_fx {
-            chase_volume *= 0.35
-        }
-        rl.SetMusicVolume(game.resources.chase_music, chase_volume)
-        rl.SetMusicVolume(game.resources.ambience_music, game.tuning.ambient_volume * 0.28)
-    } else {
-        if rl.IsMusicStreamPlaying(game.resources.chase_music) {
-            rl.StopMusicStream(game.resources.chase_music)
-        }
-        rl.SetMusicVolume(game.resources.ambience_music, game.tuning.ambient_volume)
+    if state == .CHASE && game.enemy.growl_cooldown<=0 {
+        game.enemy.growl_notice=1.25
+        game.enemy.growl_cooldown=2.5
+        game.enemy.trail_time=trail_seconds(game)
+        volume:=f32(0.57)
+        if game.reduced_fx {volume=0.27}
+        positional_sound(game,game.resources.growl,game.enemy.position,650,volume)
     }
+    if state==.CHASE {game.enemy.trail_time=trail_seconds(game)}
 }
 
-stop_enemy_audio :: proc(game: ^Game) {
-    if rl.IsMusicStreamPlaying(game.resources.chase_music) {
-        rl.StopMusicStream(game.resources.chase_music)
-    }
-    rl.SetMusicVolume(game.resources.ambience_music, game.tuning.ambient_volume)
-}
+stop_enemy_audio :: proc(game:^Game) {stop_room_accents(game)}
 
 monster_marker_count :: proc(game: ^Game, kind: Entity_Kind) -> int {
     count := 0
@@ -153,10 +149,14 @@ enemy_on_room_change :: proc(game: ^Game, pursuit_carried: bool, entry_hint: rl.
     game.enemy.lose_timer = 0
     game.enemy.active = false
     game.enemy.cross_room_pending = false
+    game.enemy.door_wait=0
+    game.enemy.growl_notice=0
+    game.enemy.trail_time=0
+    game.enemy.growl_cooldown=0
     game.enemy.cross_room_entry = entry_hint
     game.enemy.forced_event = false
 
-    if !(room_allows_monster(game.room) || game.case_transmitted) {
+    if !(room_allows_monster(game.room) || game.case_transmitted || (pursuit_carried && game.room==.RECEPTION)) {
         game.enemy.state = .DORMANT
         game.enemy.respawn_timer = 9999
         stop_enemy_audio(game)
@@ -167,7 +167,8 @@ enemy_on_room_change :: proc(game: ^Game, pursuit_carried: bool, entry_hint: rl.
         // Cross-room chase: the player gets a short fair head start before the monster enters.
         game.enemy.state = .ALERT
         game.enemy.cross_room_pending = true
-        game.enemy.cross_room_timer = max(1.6,monster_cross_room_delay_for_room(game))
+        game.enemy.cross_room_timer = max(DOOR_DELAY[game.casework.difficulty],monster_cross_room_delay_for_room(game))
+        if game.exit_run.live {game.enemy.cross_room_timer=0.68}
         stop_enemy_audio(game)
         return
     }
@@ -192,7 +193,14 @@ spawn_enemy_patrol :: proc(game: ^Game) {
 
 spawn_enemy_from_door :: proc(game: ^Game) {
     spawn,ok:=snap_spawn(game,game.enemy.cross_room_entry,0)
-    if !ok || distance_sq(game.entities[game.player_index].position,spawn)<104*104 {
+    if !ok || distance_sq(spawn,game.enemy.cross_room_entry)>80*80 || distance_sq(game.entities[game.player_index].position,spawn)<104*104 {
+        game.enemy.door_wait+=0.3
+        if game.enemy.door_wait>=6.6 && !game.exit_run.live {
+            game.enemy.cross_room_pending=false
+            game.enemy.state=.DORMANT
+            game.enemy.respawn_timer=random_respawn_delay(game)
+            return
+        }
         game.enemy.cross_room_timer=0.3
         return
     }
@@ -206,6 +214,7 @@ spawn_enemy_from_door :: proc(game: ^Game) {
     _ = resolve_enemy_overlap(game)
     enemy_set_state(game, .INVESTIGATE)
     game.enemy.state_timer = monster_investigate_seconds_for_room(game)
+    game.enemy.trail_time=trail_seconds(game)
 }
 
 enemy_rect :: proc(game: ^Game) -> rl.Rectangle {
@@ -252,7 +261,7 @@ enemy_can_see_player :: proc(game: ^Game) -> bool {
 
 seek_velocity :: proc(from, to: rl.Vector2, speed: f32) -> rl.Vector2 {
     delta := rl.Vector2{to[0] - from[0], to[1] - from[1]}
-    if delta[0]*delta[0] + delta[1]*delta[1] <= 0.001 {
+    if delta[0]*delta[0] + delta[1]*delta[1] <= 0.00000001 {
         return rl.Vector2{0, 0}
     }
     direction := rl.Vector2Normalize(delta)
@@ -260,10 +269,8 @@ seek_velocity :: proc(from, to: rl.Vector2, speed: f32) -> rl.Vector2 {
 }
 
 enemy_world_rect_at :: proc(position: rl.Vector2) -> rl.Rectangle {
-    // Use the Stalker's lower body for navigation collisions. Its full 42x54
-    // sprite remains available for capture/contact checks, but shoulders/head no
-    // longer snag on furniture corners or narrow door geometry.
-    return rl.Rectangle{x=position[0] + 5, y=position[1] + 12, width=32, height=40}
+    // Same solid clearance as the officer, independent of sprite shoulders.
+    return {position.x+4,position.y+10,24,30}
 }
 
 enemy_world_collides_at :: proc(game: ^Game, position: rl.Vector2) -> bool {
@@ -314,6 +321,11 @@ enemy_move_with_collision :: proc(game: ^Game, velocity: rl.Vector2, dt: f32) {
     step:=velocity*dt
     remaining:=game.enemy.nav.aim-game.enemy.position
     if rl.Vector2LengthSqr(step)>=rl.Vector2LengthSqr(remaining) {step=remaining}
+    destination:=game.enemy.position+step
+    if !enemy_world_collides_at(game,destination) && clear_route(game,game.enemy.position,destination,true) {
+        game.enemy.position=destination
+        return
+    }
     next_x := rl.Vector2{game.enemy.position[0] + step.x, game.enemy.position[1]}
     if !enemy_world_collides_at(game, next_x) {
         game.enemy.position = next_x
@@ -326,7 +338,7 @@ enemy_move_with_collision :: proc(game: ^Game, velocity: rl.Vector2, dt: f32) {
 }
 
 enemy_attract_to :: proc(game: ^Game, position: rl.Vector2, strong: bool) {
-    if !(room_allows_monster(game.room) || game.case_transmitted) || game.player_index < 0 {
+    if game.enemy.cross_room_pending || !(room_allows_monster(game.room) || game.case_transmitted || (game.room==.RECEPTION && game.enemy.active)) || game.player_index < 0 {
         return
     }
 
@@ -372,12 +384,15 @@ enemy_force_containment_event :: proc(game: ^Game) {
 }
 
 update_enemy_ai :: proc(game: ^Game, dt: f32) {
-    if game.state != .PLAYING || game.player_index < 0 || !(room_allows_monster(game.room) || game.case_transmitted) {
+    if game.state != .PLAYING || game.player_index < 0 || !(room_allows_monster(game.room) || game.case_transmitted || (game.room==.RECEPTION && (game.enemy.active || game.enemy.cross_room_pending))) {
         return
     }
 
     player := &game.entities[game.player_index]
 
+    game.enemy.growl_notice=max(0,game.enemy.growl_notice-dt)
+    game.enemy.growl_cooldown=max(0,game.enemy.growl_cooldown-dt)
+    game.enemy.trail_time=max(0,game.enemy.trail_time-dt)
     if game.enemy.active && (game.enemy.state==.CHASE || game.enemy.state==.PATROL || game.enemy.state==.INVESTIGATE) {
         game.enemy.footstep-=dt
         if game.enemy.footstep<=0 {
@@ -389,6 +404,20 @@ update_enemy_ai :: proc(game: ^Game, dt: f32) {
         }
     }
     game.enemy.nav.retry-=dt
+    if game.exit_run.live && !game.enemy.cross_room_pending {
+        // The paired handset becomes a periodic beacon only during evacuation.
+        if !game.enemy.active {return}
+        game.enemy.state=.CHASE;game.enemy.state_timer-=dt
+        if game.enemy.state_timer<=0 || enemy_can_see_player(game) {
+            game.enemy.last_seen=player.position;game.enemy.state_timer=0.52
+        }
+        speed:=[Difficulty]f32{.STORY=133,.FIELD=162,.NIGHT=182}
+        v:=enemy_velocity_to_target(game,game.enemy.last_seen,speed[game.casework.difficulty])
+        game.enemy.velocity=v
+        enemy_move_with_collision(game,v,dt)
+        if game.respawn_protection<=0 && rl.CheckCollisionRecs(enemy_world_rect_at(game.enemy.position),player_world_rect(player)) {begin_jumpscare(game)}
+        return
+    }
     if game.enemy.cross_room_pending {
         game.enemy.cross_room_timer -= dt
         if game.enemy.cross_room_timer <= 0 {
@@ -476,6 +505,7 @@ update_enemy_ai :: proc(game: ^Game, dt: f32) {
     case .CHASE:
         sees_player := enemy_can_see_player(game)
         if sees_player {
+            game.enemy.trail_time=trail_seconds(game)
             game.enemy.last_seen = player.position
             game.enemy.lose_timer = 0
         } else {

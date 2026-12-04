@@ -4,8 +4,12 @@ import rl "vendor:raylib"
 
 Resources :: struct {
     body:rl.Font,
+    shell,signal_plates:rl.Texture2D,
+    desk_notes,motor_notes:[Scanner_Mode]rl.Sound,
+    undertone:rl.Music,
+    report,two_taps:rl.Sound,
     accents:[Accent]rl.Sound,
-    dispatch_chime,checkpoint_chime:rl.Sound,
+    dispatch_chime,checkpoint_chime,growl,beacon:rl.Sound,
     architecture, reader_art, officer_walk: rl.Texture2D,
     keys: [Scanner_Mode]rl.Sound,
     accepted, mismatch: rl.Sound,
@@ -18,7 +22,8 @@ Resources :: struct {
     monster_jumpscare_texture: rl.Texture2D,
     ambience_music:   rl.Music,
     pickup_sound:     rl.Sound,
-    chase_music:      rl.Music,
+    tracks:[Cue]rl.Music,
+    hits:[Accent_Hit]rl.Sound,
     scanner_success:  rl.Sound,
     scanner_fail:     rl.Sound,
     jumpscare_sound:  rl.Sound,
@@ -31,8 +36,21 @@ Resources :: struct {
 
 load_resources :: proc() -> Resources {
     resources := Resources{}
+    resources.shell=rl.LoadTexture("assets/voss_carrier_shell.png")
+    resources.signal_plates=rl.LoadTexture("assets/transmission_plates.png")
+    for m in Scanner_Mode {
+        resources.desk_notes[m]=rl.LoadSound(rl.TextFormat("assets/transmission_desk%d.wav",i32(m)+1))
+        resources.motor_notes[m]=rl.LoadSound(rl.TextFormat("assets/transmission_motor%d.wav",i32(m)+1))
+        rl.SetSoundVolume(resources.desk_notes[m],0.59);rl.SetSoundVolume(resources.motor_notes[m],0.59)
+    }
+    resources.undertone=rl.LoadMusicStream("assets/transmission_undertone.wav")
+    resources.undertone.looping=true;rl.SetMusicVolume(resources.undertone,0);rl.PlayMusicStream(resources.undertone)
+    resources.report=rl.LoadSound("assets/transmission_report.wav");rl.SetSoundVolume(resources.report,0.48)
+    resources.two_taps=rl.LoadSound("assets/transmission_twotaps.wav");rl.SetSoundVolume(resources.two_taps,0.38)
     files := [Accent]cstring{.DRIP="assets/field_drip.wav",.VENT="assets/field_vent.wav",.CONTACTOR="assets/field_contactor.wav"}
     for kind in Accent {resources.accents[kind]=rl.LoadSound(files[kind])}
+    resources.growl=rl.LoadSound("assets/stalker_growl.wav");rl.SetSoundVolume(resources.growl,0.55)
+    resources.beacon=rl.LoadSound("assets/emergency_locator.wav")
     resources.dispatch_chime=rl.LoadSound("assets/dispatch_filed.wav")
     rl.SetSoundVolume(resources.dispatch_chime,0.38)
     resources.checkpoint_chime=rl.LoadSound("assets/dispatch_checkpoint.wav")
@@ -78,10 +96,16 @@ load_resources :: proc() -> Resources {
     resources.monster_jumpscare_texture = rl.LoadTexture("assets/monster_jumpscare.png")
     resources.ambience_music  = rl.LoadMusicStream("assets/annex_tone.wav")
     resources.pickup_sound    = rl.LoadSound("assets/evidence_click.wav")
-    resources.chase_music     = rl.LoadMusicStream("assets/monster_chase.wav")
+    for c in Cue {
+        if c==.QUIET {continue}
+        resources.tracks[c]=rl.LoadMusicStream(Cue_Files[c])
+        resources.tracks[c].looping=true
+    }
+    for hit in Accent_Hit {resources.hits[hit]=rl.LoadSound(Hit_Files[hit])}
     resources.scanner_success = rl.LoadSound("assets/scanner_success.wav")
     resources.scanner_fail    = rl.LoadSound("assets/scanner_fail.wav")
     resources.jumpscare_sound = rl.LoadSound("assets/monster_jumpscare.wav")
+    rl.SetSoundVolume(resources.jumpscare_sound,0.45)
     resources.distant_metal   = rl.LoadSound("assets/distant_metal.wav")
     resources.field_metal = rl.LoadSoundAlias(resources.distant_metal)
     resources.power_restore_sound = rl.LoadSound("assets/power_restore.wav")
@@ -89,13 +113,16 @@ load_resources :: proc() -> Resources {
     resources.monitor_flicker_sound = rl.LoadSound("assets/monitor_flicker.wav")
 
     resources.ambience_music.looping = true
-    resources.chase_music.looping = true
+
     rl.PlayMusicStream(resources.ambience_music)
 
     return resources
 }
 
 unload_resources :: proc(resources: ^Resources) {
+    rl.UnloadTexture(resources.shell);rl.UnloadTexture(resources.signal_plates)
+    for m in Scanner_Mode {rl.UnloadSound(resources.desk_notes[m]);rl.UnloadSound(resources.motor_notes[m])}
+    rl.UnloadMusicStream(resources.undertone);rl.UnloadSound(resources.report);rl.UnloadSound(resources.two_taps)
     rl.UnloadTexture(resources.architecture)
     rl.UnloadTexture(resources.reader_art)
     rl.UnloadTexture(resources.officer_walk)
@@ -105,6 +132,7 @@ unload_resources :: proc(resources: ^Resources) {
     for sound in resources.accents {rl.UnloadSound(sound)}
     rl.UnloadSound(resources.dispatch_chime)
     rl.UnloadSound(resources.checkpoint_chime)
+    rl.UnloadSound(resources.growl);rl.UnloadSound(resources.beacon)
     rl.UnloadFont(resources.body)
     rl.UnloadTexture(resources.materials)
     rl.UnloadTexture(resources.actors);rl.UnloadTexture(resources.film);rl.UnloadTexture(resources.fixtures)
@@ -117,7 +145,8 @@ unload_resources :: proc(resources: ^Resources) {
     rl.UnloadTexture(resources.monster_jumpscare_texture)
     rl.UnloadMusicStream(resources.ambience_music)
     rl.UnloadSound(resources.pickup_sound)
-    rl.UnloadMusicStream(resources.chase_music)
+    for c in Cue {if c!=.QUIET {rl.UnloadMusicStream(resources.tracks[c])}}
+    for hit in Accent_Hit {rl.UnloadSound(resources.hits[hit])}
     rl.UnloadSound(resources.scanner_success)
     rl.UnloadSound(resources.scanner_fail)
     rl.UnloadSound(resources.jumpscare_sound)
@@ -128,22 +157,3 @@ unload_resources :: proc(resources: ^Resources) {
     rl.UnloadSound(resources.monitor_flicker_sound)
 }
 
-update_sound_mix :: proc(g:^Game){
-    r:=g.resources
-    rain:=g.room==.ENTRANCE || g.state==.TITLE || g.state==.ENDING
-    if rain {
-        if !rl.IsMusicStreamPlaying(r.weather){rl.PlayMusicStream(r.weather)}
-        rl.UpdateMusicStream(r.weather);rl.SetMusicVolume(r.weather,g.tuning.ambient_volume*0.72)
-    } else if rl.IsMusicStreamPlaying(r.weather){rl.StopMusicStream(r.weather)}
-    vol:=g.tuning.ambient_volume
-    if !g.case_transmitted && (g.room==.BATHROOM || g.room==.ARCHIVE || g.room==.FINAL_AREA) {vol*=0.44}
-    if g.hatch.open {vol=0}
-    if modal_active(g) || g.state!=.PLAYING || guidance_threat(g) {stop_room_accents(g)}
-    if g.player_hidden || modal_active(g) {vol*=0.35}
-    if g.enemy.state==.ALERT || g.enemy.state==.CHASE {vol*=0.4}
-    rl.SetMusicVolume(r.ambience_music,vol)
-    chase:=g.tuning.chase_volume
-    if modal_active(g) || g.reduced_fx || g.player_hidden {chase*=0.28}
-    if g.hatch.open {chase=0}
-    rl.SetMusicVolume(r.chase_music,chase)
-}

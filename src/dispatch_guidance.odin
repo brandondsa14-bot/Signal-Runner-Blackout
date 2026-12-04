@@ -20,18 +20,24 @@ Dispatch :: struct {
     mode:Guidance,
     route:Field_Route,
     filed:bit_set[Lead],
-    receipt:cstring,
+    receipt:cstring, receipt_lead,current:Lead, new_lead:f32,
     pending, checkpoint_pending, receipt_checkpoint:bool,
     time:f32,
 }
 cycle_guidance :: proc(g:^Game) {
     g.dispatch.mode=Guidance((int(g.dispatch.mode)+1)%3)
     g.dispatch.route.valid=false
+    if !g.bearing.custom {
+        if g.dispatch.mode==.IMMERSIVE {g.bearing.pref=.OFF} else {g.bearing.pref=.ALWAYS}
+        g.bearing.shown=0
+    }
 }
 case_chapter :: proc(g:^Game)->cstring {
-    if g.case_transmitted {return "III   RETURN TO DISPATCH"}
-    if g.has_experiment_log {return "III   SECURE THE EVIDENCE"}
-    if g.security_keycard {return "II   ACCOUNT FOR THE FOUR"}
+    if g.case_transmitted {return "VI   LAST ESCAPE"}
+    if g.has_experiment_log {return "V   THE MIRROR"}
+    if inventory_has(g,.HANDSET) || g.has_personal_effects {return "IV   THE CALLER"}
+    if g.security_keycard {return "III   THE MISSING"}
+    if g.room!=.ENTRANCE || g.explored_rooms[int(Room_ID.RECEPTION)] {return "II   BELOW ST. MERCY"}
     return "I   TRACE THE CALL"
 }
 filed_people :: proc(g:^Game)->int {
@@ -45,6 +51,11 @@ dispatch_receipt :: proc(l:Lead)->cstring {
     case .POWER:return "Reception power restored"
     case .INDUCTION:return "Scanner commissioned"
     case .ROUTER:return "Security keycard issued"
+    case .SECURITY_DOOR:return "Staff entrance unlocked"
+    case .ARCHIVE_DOOR:return "Records entrance unlocked"
+    case .LOCK_BUS:return "Cell locks released"
+    case .TAPE:return "Calibration recording filed"
+    case .BAG:return "Cell 04 belongings recovered"
     case .INTAKE:return "Four intake sheets filed"
     case .COATING:return "Detention code recovered"
     case .WASH_BADGE:return "M-04 badge recovered"
@@ -55,6 +66,7 @@ dispatch_receipt :: proc(l:Lead)->cstring {
     case .MATEO:return "Mateo Ruiz identified"
     case .RELAY:return "Relay 3 online"
     case .LOG:return "C-17 record filed"
+    case .COUNTER:return "C-17 carrier released"
     case .RELEASE:return "Packet transmitted / evacuate"
     }
     return ""
@@ -101,7 +113,7 @@ locate_dispatch_target :: proc(g:^Game, s:Lead)->int {
         case .NODE_B:kind=.CONTAINMENT_NODE_B
         case .NODE_C:kind=.CONTAINMENT_NODE_C
         case .LOG:kind=.EXPERIMENT_LOG
-        case .DECRYPT,.RELEASE:kind=.FINAL_TERMINAL
+        case .DECRYPT,.COUNTER,.RELEASE:kind=.FINAL_TERMINAL
         }
     }
     for i in 0..<g.entity_count {
@@ -153,7 +165,7 @@ build_approaches :: proc(r:^Field_Route,p:^Entity,goal:rl.Rectangle,radius:f32) 
 
 update_field_route :: proc(g:^Game,s:Lead) {
     r:=&g.dispatch.route
-    if g.dispatch.mode==.IMMERSIVE || g.player_index<0 || modal_active(g) || g.player_hidden {r.valid=false;return}
+    if (!g.exit_run.live && g.bearing.pref==.OFF && g.bearing.shown<=0) || g.link.phase!=.IDLE || g.player_index<0 || modal_active(g) || g.player_hidden {r.valid=false;return}
     target:=locate_dispatch_target(g,s)
     if target<0 {r.valid=false;return}
     p:=&g.entities[g.player_index]
@@ -223,11 +235,16 @@ update_dispatch :: proc(g:^Game,dt:f32) {
     for s in Lead {
         if s in d.filed || !lead_done(g,s) {continue}
         d.filed+=bit_set[Lead]{s}
+        g.bearing.score=0;g.bearing.age=0;g.bearing.uses=0;g.bearing.progress_quiet=4
         label:=dispatch_receipt(s)
-        if len(string(label))>0 {d.receipt=label;d.pending=true}
+        if len(string(label))>0 {d.receipt=label;d.receipt_lead=s;d.pending=true}
     }
-    update_field_route(g,active_lead(g))
-    if modal_active(g) || g.player_hidden {return}
+    lead:=active_lead(g)
+    if lead!=d.current {d.current=lead;d.new_lead=2.6}
+    update_field_route(g,lead)
+    update_bearing(g,dt)
+    if modal_active(g) || g.player_hidden || guidance_threat(g) {return}
+    d.new_lead=max(0,d.new_lead-dt)
     d.time=max(0,d.time-dt)
     if d.pending || d.checkpoint_pending {
         d.receipt_checkpoint=d.checkpoint_pending

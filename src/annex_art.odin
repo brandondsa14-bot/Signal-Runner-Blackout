@@ -45,11 +45,12 @@ draw_room_landmark :: proc(g:^Game){
 }
 draw_stalker_sprite :: proc(g:^Game){
  e:=&g.enemy
+ if link_evasion(g) {draw_shell_actor(g);return}
  rate:f32=2
  #partial switch e.state {case .CHASE:rate=9;case .PATROL,.INVESTIGATE,.SEARCH:rate=4;case .ALERT,.SUSPICIOUS:rate=6;case:}
  x,y:=e.position.x,e.position.y
  rl.DrawEllipse(i32(x+19),i32(y+49),18,5,{10,18,21,145})
- draw_actor(g,5,int(g.world_time*rate)%4,{x-2,y-6,45,61},e.velocity.x<0)
+ draw_actor(g,5,int(g.world_time*rate)%4,{x-4,y-10,45,61},e.velocity.x<0)
  if e.state==.SUSPICIOUS||e.state==.ALERT{rl.DrawText("!",i32(x+19),i32(y-14),17,AMBER)}
 }
 render_dispatch_title :: proc(g:^Game){
@@ -65,6 +66,7 @@ render_dispatch_title :: proc(g:^Game){
  rl.DrawText(rl.TextFormat("LEFT / RIGHT    Difficulty: %s",field_difficulty(g.casework.difficulty)),66,551,17,AMBER)
  label:cstring="Full";if g.reduced_fx {label="Reduced"}
  rl.DrawText(rl.TextFormat("G    Route guidance: %s",GUIDANCE_NAME[g.dispatch.mode]),66,585,16,MINT)
+ rl.DrawText(rl.TextFormat("J    Objective marker: %s",MARKER_NAMES[g.bearing.pref]),66,615,15,SLATE)
  rl.DrawText(rl.TextFormat("V    Horror effects: %s",label),528,585,15,SLATE)
  notes:=[Difficulty]cstring{.FIELD="Standard pursuit and search.",.STORY="Slower pursuit. All puzzles and encounters retained.",.NIGHT="Faster pursuit. Break sight early."}
  rl.DrawText(notes[g.casework.difficulty],528,554,16,SLATE)

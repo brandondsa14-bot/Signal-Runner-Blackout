@@ -1,6 +1,7 @@
 package main
 
 import rl "vendor:raylib"
+import gl "vendor:raylib/rlgl"
 
 room_name :: proc(room: Room_ID) -> cstring {
     switch room {
@@ -66,7 +67,9 @@ render_playing :: proc(game: ^Game) {
     draw_incident_traces(game)
     draw_level_entities(game)
     draw_field_contact(game)
+    draw_field_memory(game)
     draw_room_landmark(game)
+    draw_blackout(game)
     draw_field_route(game)
     if !game.player_hidden && game.player_index>=0 {draw_player_texture(game,game.entities[game.player_index].position)}
 
@@ -79,6 +82,8 @@ render_playing :: proc(game: ^Game) {
     }
 
     draw_atmosphere(game)
+    draw_detection(game)
+    draw_link_world(game)
 
     if game.scanner_pulse_timer > 0 && game.player_index >= 0 {
         p := game.entities[game.player_index].position
@@ -93,14 +98,29 @@ render_playing :: proc(game: ^Game) {
 draw_playing_interface :: proc(game: ^Game) {
     if game.casework.page!=.NONE {draw_desk(game);return}
     if game.player_hidden && !modal_active(game) {draw_locker_view(game);return}
+    if link_evasion(game) && !modal_active(game) {draw_link_hud(game);return}
     draw_interaction_prompt(game)
+    if game.exit_run.live && !modal_active(game) {
+        panel_type(game,"WASD / ARROWS    Run          E    Door or visitor call box          M    Map          ESC    Pause",24,613,16,PAPER)
+        if game.enemy.cross_room_pending {panel_type(game,"Footsteps behind the door",805,613,16,AMBER)}
+        else {panel_type(game,"Voss can hear the handset",805,613,16,AMBER)}
+        return
+    }
     draw_hud(game)
+    draw_pocket_note(game)
+    draw_bearing_badge(game)
     draw_dispatch_receipt(game)
     draw_receiver_echo(game)
     draw_hint_notification(game)
 
-    if game.message_timer > 0 {
+    if game.message_timer > 0 && !modal_active(game) {
+        // Keep the officer and the approach to an interactable in view.
+        gl.PushMatrix()
+        if game.player_index>=0 && game.entities[game.player_index].position.y>350 {
+            gl.Translatef(0,-310,0)
+        }
         draw_message(game)
+        gl.PopMatrix()
     }
     if game.inventory_open {
         draw_inventory_overlay(game)
@@ -117,7 +137,7 @@ draw_playing_interface :: proc(game: ^Game) {
 
     if game.enemy.active && game.enemy.state == .CHASE && !game.inventory_open && !game.objectives_open && !game.search_open && !game.item_use_open {
         rl.DrawRectangleLinesEx(rl.Rectangle{x=4, y=81, width=1092, height=555}, 4, rl.Color{150, 0, 0, 170})
-        rl.DrawText("RUN", 520, 92, 26, rl.RED)
+        // The lower pursuit strip already shows the direction. Keep the north door clear.
     }
 }
 
@@ -156,7 +176,7 @@ scanner_color :: proc(mode: Scanner_Mode) -> rl.Color {
 }
 
 draw_hud :: proc(game: ^Game) {
-    rl.DrawText("WASD / ARROWS  MOVE     E  INTERACT     Q  TARGET     I  LOG     TAB  ITEMS     M  MAP     H  LEAD     G  GUIDANCE     ESC  PAUSE", 22, 615, 12, rl.LIGHTGRAY)
+    rl.DrawText("WASD / ARROWS  MOVE     E  INTERACT     Q  TARGET     I  LOG     TAB  ITEMS     M  MAP     H  LEAD     N  NOTES     ESC  PAUSE", 22, 615, 12, rl.LIGHTGRAY)
     if game.player_hidden { rl.DrawText("HIDDEN", 930, 615, 14, rl.SKYBLUE) }
     if game.show_balance {
         draw_balance_status(game)
@@ -305,8 +325,12 @@ draw_interaction_prompt :: proc(game: ^Game) {
         entity := &game.entities[index]
         if entity.active && near_entity(game, entity) {
             #partial switch entity.kind {
+            case .DETENTION_CONSOLE:draw_prompt_with_cycle(game,"E  READ LOCK PLATE    /    F  PULSE");return
             case .SCANNER_BENCH:draw_prompt_with_cycle(game,bench_instruction(game));return
             case .PERSON_SITE:
+                if game.room==.LABORATORY && person_ready(game,.EVAN) && !game.stations.reconstructed {
+                    draw_prompt_with_cycle(game,"2 + F  READ WRIST TAPE    /    E  INSPECT COT");return
+                }
                 f:=PEOPLE[person_for_room(game.room)]
                 draw_prompt_with_cycle(game,rl.TextFormat("E  INVESTIGATE  /  %s",f.site));return
             case .TERMINAL:
@@ -335,7 +359,11 @@ draw_interaction_prompt :: proc(game: ^Game) {
                 if game.reception_power { draw_prompt_with_cycle(game, "E  INSPECT POWER PANEL") } else { draw_prompt_with_cycle(game, "E  SELECT ITEM FOR POWER PANEL") }
                 return
             case .SECURITY_CLUE: draw_prompt_with_cycle(game, "E  READ SECURITY NOTE"); return
-            case .SECURITY_CONSOLE: draw_prompt_with_cycle(game, "E  INPUT CURRENT FREQUENCY"); return
+            case .SECURITY_CONSOLE:
+                if game.security_sequence_step==4 && !game.security_keycard {draw_prompt_with_cycle(game,"E  DEPLOY THE SECURITY ROVER");return}
+                text:cstring="E  INPUT CURRENT FREQUENCY"
+                if !game.security_unlocked && game.security_sequence_step>=4 {text="E  DEPLOY SECURITY ROVER"}
+                draw_prompt_with_cycle(game,text);return
             case .ARCHIVE_RECORDS: draw_prompt_with_cycle(game, "E  INSPECT INTAKE RECORDS"); return
             case .LAB_AUDIO_LOG: draw_prompt_with_cycle(game, "E  PLAY RECORDING"); return
             case .LAB_RECEIVER_A, .LAB_RECEIVER_B, .LAB_RECEIVER_C:
@@ -349,7 +377,8 @@ draw_interaction_prompt :: proc(game: ^Game) {
             case .SCREWDRIVER_ITEM:
                 if !game.has_screwdriver { draw_prompt_with_cycle(game, "E  TAKE SCREWDRIVER"); return }
             case .MAINT_PANEL:
-                if game.maintenance_panel_open { draw_prompt_with_cycle(game, "E  INSPECT OPEN RELAY PANEL") } else { draw_prompt_with_cycle(game, "E  SELECT TOOL FOR RELAY PANEL") }
+                if game.maintenance_panel_open && !game.maintenance_online {draw_prompt_with_cycle(game,"1 + F  CALL RELAY 3    /    E  CHECK PANEL")}
+                else if game.maintenance_panel_open { draw_prompt_with_cycle(game, "E  INSPECT OPEN RELAY PANEL") } else { draw_prompt_with_cycle(game, "E  SELECT TOOL FOR RELAY PANEL") }
                 return
             case .NOISE_PIPE: draw_prompt_with_cycle(game, "E  STRIKE STEAM PIPE (DISTRACTION)"); return
             case .PROCESSING_CONSOLE: draw_prompt_with_cycle(game, "E  SUBMIT CURRENT FREQUENCY TO BRIDGE CONSOLE"); return
@@ -357,6 +386,7 @@ draw_interaction_prompt :: proc(game: ^Game) {
             case .CONTAINMENT_NODE_A, .CONTAINMENT_NODE_B, .CONTAINMENT_NODE_C: draw_prompt_with_cycle(game, "E  CALIBRATE CONTAINMENT NODE"); return
             case .EXPERIMENT_LOG: draw_prompt_with_cycle(game, "E  INSPECT C-17 ARCHIVE"); return
             case .FINAL_TERMINAL:
+                if game.final_decrypted && game.link.broken<3 {draw_prompt_with_cycle(game,"E  CONFRONT C-17 AT THE MIRROR");return}
                 if game.case_transmitted {draw_prompt_with_cycle(game,"E  CHECK DISPATCH RECEIPT");return}
                 if game.final_decrypted { draw_prompt_with_cycle(game, "E  TRANSMIT / RELEASE SURFACE SHUTTER") } else { draw_prompt_with_cycle(game, "E  INSPECT ENCRYPTED EVIDENCE MIRROR") }
                 return
@@ -372,6 +402,7 @@ draw_interaction_prompt :: proc(game: ^Game) {
         }
     }
 
+    if game.exit_run.live {return}
     // Scanner-only interactions use the same edge-distance test, but never steal E input.
     scan_index := find_nearest_scanner_prompt_target(game)
     if scan_index >= 0 {
@@ -402,10 +433,12 @@ draw_prompt :: proc(text: cstring, cycle := false) {
 draw_external_hud :: proc(game: ^Game) {
     rl.DrawRectangle(0, 0, WINDOW_WIDTH, HUD_BAND_HEIGHT, rl.Color{19, 23, 25, 255})
     rl.DrawRectangle(0, 93, WINDOW_WIDTH, 3, rl.Color{129, 104, 63, 255})
+    if game.exit_run.live {draw_escape_clock(game);return}
+    if link_evasion(game) {draw_encounter_header(game);return}
     draw_dispatch_header(game)
     if game.room == .ENTRANCE {
-        status: cstring = "1   RED SIGNAL  /  OFF"
-        if game.red_signal_on { status = "1   RED SIGNAL  /  ON" }
+        status: cstring = "1   RED  /  OFF"
+        if game.red_signal_on { status = "1   RED  /  ON" }
         rl.DrawText(status, 472, 15, 13, rl.BEIGE)
     } else {
         draw_compact_scanner_box(472, 8, "1 R", .RED, game.scanner_mode == .RED)
@@ -493,11 +526,11 @@ draw_minimap :: proc(game: ^Game) {
         rl.DrawRectangle(mx, my, mw, mh, minimap_structure_color(entity.kind))
     }
 
-    if game.dispatch.route.valid && game.dispatch.mode!=.IMMERSIVE && !modal_active(game) && !game.player_hidden {
+    if game.dispatch.route.valid && marker_visible(game) && !modal_active(game) && !game.player_hidden {
         target:=rect_center(entity_rect(&game.entities[game.dispatch.route.target]))
-        route_diamond({f32(map_x)+target.x*scale_x,f32(map_y)+target.y*scale_y},4,MINT)
-        rl.DrawText("LEAD",panel_x+11,71,10,MINT)
-        route_diamond({f32(panel_x+4),75},3,MINT)
+        route_diamond({f32(map_x)+target.x*scale_x,f32(map_y)+target.y*scale_y},4,ROUTE_BLUE)
+        rl.DrawText("LEAD",panel_x+11,71,10,ROUTE_BLUE)
+        route_diamond({f32(panel_x+4),75},3,ROUTE_BLUE)
     }
     if game.player_index >= 0 {
         player := &game.entities[game.player_index]
@@ -532,8 +565,8 @@ draw_message :: proc(game: ^Game) {
     case 3: rl.DrawText("The RED frequency shifts the surface barrier.", x, 476, 19, rl.RED)
     case 4: rl.DrawText("The visitor terminal has nothing else.", x, 476, 19, rl.GRAY)
     case 5: rl.DrawText("Locked. The terminal key should fit this door.", x, 476, 18, rl.LIGHTGRAY)
-    case 6: rl.DrawText("There's light coming through...", x, 465, 21, rl.RAYWHITE)
-    case 7: rl.DrawText("Digging... digging...", x, 465, 21, rl.RAYWHITE)
+    case 6: panel_type(game,"OFFICER  /  ST. MERCY",x,452,15,AMBER);panel_type(game,"Fresh mud under the cross. Someone moved this tonight.",x,483,20,PAPER)
+    case 7: panel_type(game,"OFFICER  /  ST. MERCY",x,452,15,AMBER);panel_type(game,"A cold draft. There is a stair under this stone.",x,483,20,PAPER)
     case 8:
         rl.DrawText("There's a hidden stairway here...", x, 458, 20, rl.RAYWHITE)
         rl.DrawText("Better take a look.", x, 493, 20, rl.RAYWHITE)
@@ -643,7 +676,7 @@ draw_message :: proc(game: ^Game) {
         rl.DrawText("for RF isolation; old service tunnels conceal the access route.", x, 493, 15, rl.GRAY)
     case 75:
         rl.DrawText("ARCHIVE ADDENDUM: Park, Ruiz, Cole and Morrison", x, 458, 17, rl.BEIGE)
-        rl.DrawText("were detained after documenting the reopened annex.", x, 493, 16, rl.GRAY)
+        rl.DrawText("were detained. Margin: east shelf coating responds to BLUE.", x, 493, 16, rl.GRAY)
     case 76:
         rl.DrawText("LAB NOTE: Voss received the prototype resonance matrix", x, 458, 16, rl.BEIGE)
         rl.DrawText("after the accident. C-17 still reacts to carrier noise.", x, 493, 16, rl.GRAY)

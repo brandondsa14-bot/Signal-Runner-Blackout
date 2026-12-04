@@ -52,9 +52,15 @@ def plan(dest, recipe):
         safe_path(dest,name).is_file() for name in ('src/case_story.odin','src/case_leads.odin'))
     resonance = marker == recipe['resonance_manifest'] or (
         safe_path(dest,'src/carrier_lock.odin').is_file() and safe_path(dest,'data/levels/bathroom.json').is_file())
-    edition = 'resonance' if resonance else 'demo' if demo else 'original'
+    dispatch = marker == recipe['dispatch_manifest'] or all(
+        safe_path(dest,name).is_file() for name in ('src/dispatch_guidance.odin','src/field_atmosphere.odin'))
+    counterphase = marker == recipe['counterphase_manifest'] or all(
+        safe_path(dest,name).is_file() for name in ('src/c17_link.odin','src/field_stations.odin'))
+    last = marker == recipe['last_manifest'] or (
+        marker is None and safe_path(dest,'src/field_radio.odin').is_file())
+    edition = 'last' if last else 'counterphase' if counterphase else 'dispatch' if dispatch else 'resonance' if resonance else 'demo' if demo else 'original'
     entries = list(recipe['files'])
-    entries.append({'path':MANIFEST, 'after':current_marker, 'original':None, 'demo':recipe['demo_manifest'], 'resonance':recipe['resonance_manifest']})
+    entries.append({'path':MANIFEST, 'after':current_marker, 'original':None, 'demo':recipe['demo_manifest'], 'resonance':recipe['resonance_manifest'], 'dispatch':recipe['dispatch_manifest'], 'counterphase':recipe['counterphase_manifest'], 'last':recipe['last_manifest']})
     for entry in entries:
         name = entry['path']
         new = safe_path(SOURCE,name).read_bytes()
@@ -71,16 +77,16 @@ def plan(dest, recipe):
         if old == new:
             continue
         before = entry[edition]
+        if before == entry['after']:
+            continue
         if old is None:
             if before is None:
                 actions.append((name,None,new,'add'))
             else:
                 conflicts.append(name+' (the existing edition has a local deletion)')
             continue
-        if digest(old) in (entry['resonance'],entry['demo'],entry['original']):
+        if digest(old) == before:
             actions.append((name,old,new,'update'))
-            continue
-        if before == entry['after']:
             continue
         payload = recipe['text_bases'].get(before)
         if not payload:

@@ -6,6 +6,7 @@ import "core:fmt"
 previous_key:rl.KeyboardKey
 frames,captures,arrivals,room_changes:int
 following_public_arrows:bool
+notebook_scene_recorded:bool
 sim_time:f64
 route_steps,route_arrivals:int
 observed:[Enemy_State]bool
@@ -20,7 +21,7 @@ frame :: proc(g:^Game,key:rl.KeyboardKey={},dt:f32=1.0/60) {
     pending:=g.enemy.cross_room_pending
     old:=g.state
     update_game(g,dt)
-    update_sound_mix(g)
+    update_sound_mix(g,dt)
     frames+=1
     sim_time+=f64(dt)
     if pending && !g.enemy.cross_room_pending && g.enemy.active {arrivals+=1}
@@ -95,7 +96,7 @@ walk_to :: proc(g:^Game,idx:int,detour:=true){
                 k:=rl.KeyboardKey.RIGHT
                 if axis==0 && diff<0 {k=.LEFT}
                 if axis==1 {if diff<0{k=.UP}else{k=.DOWN}}
-                frame(g,k,min(1.0/60,abs(diff)/g.tuning.player_speed))
+                frame(g,k,min(1.0/60,abs(diff)/movement_speed(g)))
                 if g.state==.JUMPSCARE {
                     for g.state==.JUMPSCARE {frame(g)}
                     if g.state==.GAME_OVER {tap(g,.R)}
@@ -126,7 +127,28 @@ engage :: proc(g:^Game,kind:Entity_Kind,door:=Room_ID.ENTRANCE,box:=Container_ID
     for _ in 0..<MAX_INTERACTION_CANDIDATES {if g.interaction_target_index==i {break};tap(g,.Q)}
     if recover_operator(g,room) {engage(g,kind,door,box);return}
     if i!=g.interaction_target_index {fmt.panicf("No gold target for %v in %v",kind,g.room)}
+    if kind==.SECURITY_CONSOLE && !notebook_scene_recorded && active_lead(g)==.ROUTER &&
+       g.security_clue_read && g.security_instructions_read && g.explored_rooms[int(Room_ID.RECEPTION)] &&
+       !guidance_threat(g) {
+        photo(g,"c17-field-note.png")
+        // Snapshot the case while it is walking the real route. The isolated
+        // incident checks below exercise opening and closing this page via N.
+        paused:=g^;open_note_book(&paused);photo(&paused,"c17-notebook.png")
+        notebook_scene_recorded=true
+    }
     tap(g,.E)
+    finish_scene(g)
+    if g.exit_run.live && kind==.DOOR_TRIGGER {assert(g.enemy.cross_room_pending && g.score.cue==.FLIGHT)}
+    if kind==.TERMINAL && g.casework.escaped {fmt.printfln("EVACUATION PASS | %v | %.2f active seconds",g.casework.difficulty,30-g.exit_run.left)}
+}
+finish_scene :: proc(g:^Game) {
+    for g.scene.kind!=.NONE {
+        assert(g.scene.kind!=.RETRY,"Unplanned escape failure")
+        if g.scene.clock>1.45 && g.scene.clock<1.47 {
+            photo(g,rl.TextFormat("scene-%d-%d.png",i32(g.scene.kind),i32(g.scene.subject)))
+        }
+        frame(g)
+    }
 }
 travel :: proc(g:^Game,dest:Room_ID){
     for _ in 0..<ROOM_COUNT {
@@ -162,9 +184,164 @@ pulse :: proc(g:^Game,kind:Entity_Kind,k:rl.KeyboardKey){
     walk_to(g,find_entity(g,kind));tap(g,k);tap(g,.F)
 }
 tune :: proc(g:^Game,kind:Entity_Kind,key:rl.KeyboardKey){tap(g,key);engage(g,kind)}
+play_dispatch :: proc(g:^Game,kind:Station,exercise:bool) {
+    assert(g.stations.open==kind)
+    h:=active_receiver(g)
+    for step in 0..<2 {
+        if exercise {
+            tap(g,.THREE);assert(h.entered==0)
+            if step==1 {
+                tap(g,.ESCAPE);assert(g.stations.open==.NONE)
+                if kind==.INDUCTION {engage(g,.SCANNER_BENCH)} else {pulse(g,.MAINT_PANEL,.ONE)}
+                assert(h.completed==1)
+            }
+        }
+        for h.phase==.LISTEN {frame(g)}
+        if exercise && step==0 {
+            if kind==.INDUCTION {tap(g,.THREE)}else{tap(g,.ONE)}
+            assert(h.phase==.REFUSED && h.completed==0)
+            tap(g,.R);assert(h.phase==.LISTEN)
+            for h.sounded<2 {frame(g)}
+            if kind==.INDUCTION {photo(g,"transmission-desk.png")}else{photo(g,"transmission-motor.png")}
+            for h.phase==.LISTEN {frame(g)}
+        }
+        pattern:=[2]string{"12","321"}
+        if kind==.RELAY {pattern={"3231","11323"}}
+        for n in pattern[step] {tap(g,rl.KeyboardKey(n))}
+        assert(h.completed==step+1)
+        tap(g,.ENTER)
+    }
+    assert(g.stations.open==.NONE)
+}
+drive_vent :: proc(g:^Game,exercise:bool) {
+    assert(g.stations.open==.VENT && !g.security_keycard)
+    if exercise {photo(g,"transmission-deployment.png")}
+    tap(g,.ENTER)
+    if exercise {
+        lives:=g.lives
+        for _ in 0..<4 {tap(g,.RIGHT)}
+        assert(g.stations.vent==([2]int{4,1}) && g.lives==lives)
+        tap(g,.THREE);assert(g.stations.vent_band==0)
+        saved:=g.stations.vent;tap(g,.ESCAPE);assert(g.stations.open==.NONE)
+        engage(g,.SECURITY_CONSOLE);assert(g.stations.vent==saved)
+        tap(g,.R);tap(g,.B);photo(g,"transmission-vent.png")
+    }
+    for ch in "1RRRRRRDD2RRRRUU3RRRRRR2EDDDDLLDDDDLLLLLL1UULLLLDDLLLE" {
+        key:rl.KeyboardKey
+        switch ch {case 'R':key=.RIGHT;case 'L':key=.LEFT;case 'D':key=.DOWN;case 'U':key=.UP
+        case '1':key=.ONE;case '2':key=.TWO;case '3':key=.THREE;case 'E':key=.E;case:panic("bad route")}
+        tap(g,key)
+        if ch=='E' && g.stations.rover_phase==.DRIVE {
+            assert(g.stations.cargo && !g.security_keycard && !g.security_unlocked)
+            if exercise {
+                photo(g,"transmission-cargo.png")
+                tap(g,.ESCAPE);engage(g,.SECURITY_CONSOLE)
+                tap(g,.R);assert(g.stations.cargo && !g.security_keycard);tap(g,.TWO)
+            }
+        }
+    }
+    assert(g.stations.rover_phase==.EXTRACT && !g.security_keycard)
+    tap(g,.ENTER)
+    assert(g.stations.open==.NONE && g.security_keycard && inventory_has(g,.SECURITY_KEYCARD))
+    if exercise {fmt.println("ROVER PASS | live beam, tuning restriction, exit and resume, cargo checkpoint, two-leg extraction")}
+}
+arena_walk :: proc(g:^Game,pad:rl.Vector2,dodge:bool,approach:=false) {
+    p:=&g.entities[g.player_index]
+    origin:=p.position
+    off:=rl.Vector2{origin.x-f32(int(origin.x)/16*16),origin.y-f32(int(origin.y)/16*16)}
+    start:=int(origin.y)/16*NAV_W+int(origin.x)/16
+    seen:[NAV_N]bool;first,q:[NAV_N]int
+    q[0]=start;seen[start]=true;best:=start;n:=1
+    for head:=0;head<n;head+=1 {
+        i:=q[head];pos:=nav_pos(i)+off
+        centre:=pos+(player_interaction_point(g)-origin)
+        if (dodge && !link_danger(g,centre)) ||
+            (!dodge && clear_route(g,centre,pad,false) && ((approach && rl.Vector2Distance(centre,pad)<80) || (!approach && rl.Vector2Distance(centre,pad)>15))) {best=i;break}
+        for step in ([4]int{1,-1,NAV_W,-NAV_W}) {
+            j:=i+step
+            if j<0||j>=NAV_N||seen[j]||abs(i%NAV_W-j%NAV_W)>1 {continue}
+            seen[j]=true
+            if player_collides_world_at(g,p,nav_pos(j)+off) {continue}
+            first[j]=first[i];if i==start {first[j]=step}
+            q[n]=j;n+=1
+        }
+    }
+    phase:=g.link.phase
+    key:=rl.KeyboardKey(0)
+    switch first[best] {case 1:key=.RIGHT;case -1:key=.LEFT;case NAV_W:key=.DOWN;case -NAV_W:key=.UP;case:}
+    for _ in 0..<4 {frame(g,key);if g.link.phase!=phase || g.state!=.PLAYING {break}}
+}
+finish_link :: proc(g:^Game,exercise:bool) {
+    assert(g.link.phase==.ARM);wrong:=false;replayed:=false;withdrew:=false
+    if exercise {assert(g.link.ammo==9);photo(g,"transmission-locker.png")}
+    else {assert(g.link.ammo==6)}
+    for _ in 0..<6000 {
+        assert(g.state==.PLAYING,"Failed to dodge the marked strike")
+        switch g.link.phase {
+        case .ARM:tap(g,.E)
+        case .TRANSFORM:
+            if exercise && g.link.time>1.69 && g.link.time<1.71 {photo(g,"transmission-form.png")}
+            frame(g)
+        case .RECOVER,.STAGGER:frame(g)
+        case .DOWN:
+            if near_shell(g) {
+                for _ in 0..<15 {frame(g)}
+                assert(g.link.phase==.DOWN)
+                if exercise {photo(g,"fallen.png")}
+                tap(g,.E);assert(g.link.phase==.LISTEN)
+            } else {arena_walk(g,link_eye(g),false,true)}
+        case .HUNT:arena_walk(g,link_eye(g),false)
+        case .WARN:
+            if exercise && g.link.time>1.58 && g.link.time<1.65 {photo(g,rl.TextFormat("transmission-attack%d.png",i32(g.link.broken)))}
+            arena_walk(g,link_eye(g),true)
+        case .EXPOSED:
+            if g.link.ammo==0 && g.link.load_time==0 {tap(g,.R);continue}
+            if !clear_route(g,player_interaction_point(g),link_eye(g),false) {arena_walk(g,link_eye(g),false);continue}
+            if g.link.cooldown<=0 && g.link.load_time==0 {tap(g,.SPACE)}else{frame(g)}
+        case .LISTEN:
+            if exercise && g.link.broken==2 && g.link.time>1.23 && g.link.time<1.25 {photo(g,"transmission-listen.png")}
+            frame(g)
+        case .REPLY:
+            if exercise && !wrong && g.link.broken==1 {
+                tap(g,.THREE);assert(g.link.refused && g.link.broken==1 && g.link.hits==0 && g.link.phase==.RECOVER)
+                photo(g,"rejected.png");wrong=true;continue
+            }
+            if exercise && !replayed {tap(g,.R);assert(g.link.phase==.LISTEN);replayed=true;continue}
+            if exercise && g.link.broken==1 && !withdrew {
+                tap(g,.ESCAPE);assert(g.link.phase==.IDLE && g.link.broken==1)
+                engage(g,.FINAL_TERMINAL);withdrew=true;continue
+            }
+            if exercise && g.link.broken==2 {photo(g,"c17-reply.png")}
+            answers:=[3]string{"131","2231","31232"}
+            for n in answers[g.link.broken] {tap(g,rl.KeyboardKey(n))}
+        case .RELEASED:
+            if exercise {photo(g,"transmission-release.png")}
+            tap(g,.ENTER);assert(g.link.phase==.IDLE && g.link.broken==3)
+            if exercise {fmt.println("MIRROR PASS | three attacks, approach + E, three forward replies, wrong-note combat reset, replay, withdrawal and collapse")}
+            return
+        case .IDLE:panic("Mirror link was lost")
+        }
+    }
+    fmt.panicf("Unfinished link in %v at %v, broken %v",g.link.phase,player_interaction_point(g),g.link.broken)
+}
+
 meet :: proc(g:^Game,p:Person){
-    engage(g,.PERSON_SITE);assert(g.casework.page==.PERSON && g.casework.speaking==p)
-    tap(g,.E);photo(g,rl.TextFormat("encounter_%d.png",int(p)));tap(g,.E);tap(g,.E)
+    engage(g,.PERSON_SITE)
+    if p==.EVAN {assert(!g.stations.reconstructed);tap(g,.TWO);tap(g,.F);assert(g.stations.reconstructed)}
+    assert(g.casework.page==.PERSON && g.casework.speaking==p)
+    tap(g,.E)
+    if p==.LEAH {
+        assert(g.stations.witness_choice)
+        if !following_public_arrows {
+            photo(g,"c17-witness.png")
+            for _ in 0..<3 {tap(g,.DOWN);tap(g,.E);assert(g.stations.witness_reply);tap(g,.E)}
+            tap(g,.DOWN)
+        }
+        tap(g,.E);tap(g,.E)
+    }
+    photo(g,rl.TextFormat("encounter_%d.png",int(p)));tap(g,.E)
+    if p==.LEAH && !following_public_arrows {for _ in 0..<80 {frame(g)};photo(g,"transmission-lift.png")}
+    tap(g,.E)
     assert(inventory_has(g,PEOPLE[p].reward))
 }
 show_help :: proc(g:^Game){
@@ -183,7 +360,10 @@ campaign :: proc(g:^Game){
     photo(g,"dispatch.png")
     for _ in 0..<4 {tap(g,.ENTER)}
     assert(g.state==.PLAYING)
-    tap(g,.ESCAPE);assert(g.casework.page==.PAUSE);t:=g.world_time;frame(g);assert(t==g.world_time);tap(g,.ESCAPE)
+    tap(g,.ESCAPE);assert(g.casework.page==.PAUSE);t:=g.world_time;frame(g);assert(t==g.world_time)
+    photo(g,"transmission-settings.png");tap(g,.DOWN);tap(g,.UP)
+    tap(g,.TAB);assert(g.casework.pause_tab==1);photo(g,"transmission-controls.png");tap(g,.TAB)
+    k:=g.hints_enabled;tap(g,.K);assert(g.hints_enabled!=k);tap(g,.K);tap(g,.ESCAPE)
     tap(g,.M);assert(g.casework.page==.MAP);tap(g,.M)
     tap(g,.I);tap(g,.RIGHT);tap(g,.DOWN);assert(g.casework.evidence_page==1);tap(g,.I)
     show_help(g)
@@ -192,16 +372,18 @@ campaign :: proc(g:^Game){
     assert(g.room==.RECEPTION && g.message_timer<=0)
     photo(g,"reception-arrival.png")
     engage(g,.FUSE_ITEM);engage(g,.POWER_PANEL);item(g,.CEMETERY_KEY);assert(g.item_use_open && !g.reception_power);item(g,.REPLACEMENT_FUSE)
-    pulse(g,.SCANNER_BENCH,.THREE);assert(g.casework.induction==0)
-    for k in ([3]rl.KeyboardKey{.ONE,.TWO,.THREE}){pulse(g,.SCANNER_BENCH,k)}
+    assert(g.casework.induction==0)
+    engage(g,.SCANNER_BENCH);play_dispatch(g,.INDUCTION,!following_public_arrows)
     assert(lead_done(g,.INDUCTION))
     drawer(g,.RECEPTION_DESK,.OLD_BADGE)
+    drawer(g,.RECEPTION_DESK,.EMPTY_AMMO_BOX);assert(g.link.found_rounds)
     engage(g,.OPTIONAL_NOTE)
     travel(g,.STORAGE);engage(g,.OPTIONAL_PHOTO);travel(g,.RECEPTION)
     engage(g,.DOOR_TRIGGER,.SECURITY);item(g,.EMPLOYEE_BADGE);travel(g,.SECURITY)
     drawer(g,.SECURITY_DESK,.SECURITY_ROUTER_INSTRUCTIONS);drawer(g,.SECURITY_DESK,.SECURITY_SHIFT_SEQUENCE)
     tune(g,.SECURITY_CONSOLE,.THREE);assert(g.security_sequence_step==0)
     for k in ([4]rl.KeyboardKey{.ONE,.TWO,.THREE,.TWO}){tune(g,.SECURITY_CONSOLE,k)}
+    drive_vent(g,true)
     assert(g.security_keycard)
     photo(g,"router.png")
     // Take the player-reported Lab-first branch. Ask the locked door what is missing.
@@ -233,7 +415,7 @@ campaign :: proc(g:^Game){
     engage(g,.OPTIONAL_NOTE)
     pulse(g,.DETENTION_CONSOLE,.THREE);engage(g,.CELL_KEY_ITEM);engage(g,.MISSING_EFFECTS);meet(g,.LEAH)
     travel(g,.MAINTENANCE);engage(g,.SCREWDRIVER_ITEM)
-    engage(g,.MAINT_PANEL);item(g,.SCREWDRIVER);pulse(g,.MAINT_PANEL,.ONE);meet(g,.MATEO)
+    engage(g,.MAINT_PANEL);item(g,.SCREWDRIVER);pulse(g,.MAINT_PANEL,.ONE);play_dispatch(g,.RELAY,true);meet(g,.MATEO)
     travel(g,.PROCESSING);tune(g,.PROCESSING_CONSOLE,.TWO);tune(g,.PROCESSING_CONSOLE,.THREE);engage(g,.PROCESSING_EVIDENCE);assert(g.processing_evidence)
     travel(g,.CONTAINMENT)
     tune(g,.CONTAINMENT_NODE_A,.THREE);tune(g,.CONTAINMENT_NODE_B,.TWO);tune(g,.CONTAINMENT_NODE_C,.ONE);engage(g,.EXPERIMENT_LOG)
@@ -242,8 +424,24 @@ campaign :: proc(g:^Game){
     for i in 0..<EVIDENCE_COUNT {assert(evidence_has(g,Evidence_ID(i)),"Missing exhibit on the complete route")}
     fmt.println("EVIDENCE PASS | All 12 indexed exhibits through room interactions")
     pulse(g,.FINAL_TERMINAL,.TWO);assert(g.final_decrypted);engage(g,.FINAL_TERMINAL)
+    finish_link(g,true);engage(g,.FINAL_TERMINAL)
     assert(g.case_transmitted && g.state==.PLAYING && !g.casework.escaped);assert(active_lead(g)==.SURFACE)
-    travel(g,.ENTRANCE);photo(g,"surface.png");engage(g,.TERMINAL)
+    assert(g.exit_run.live && g.exit_run.left==30 && g.score.cue==.FLIGHT && g.enemy.active)
+    assert(.LENA in g.scene.seen && .EVAN in g.scene.seen && .MATEO in g.scene.seen)
+    tap(g,.ESCAPE);remain:=g.exit_run.left
+    for _ in 0..<20 {frame(g)}
+    assert(g.exit_run.left==remain && g.score.paused);tap(g,.ESCAPE)
+    g.exit_run.left=0.04;for _ in 0..<4 {frame(g)}
+    assert(g.scene.kind==.RETRY);photo(g,"timeout.png");tap(g,.R)
+    g.respawn_protection=0;begin_jumpscare(g);assert(g.scene.kind==.RETRY && g.scene.caught)
+    tap(g,.ENTER);assert(g.exit_run.left==30 && g.link.broken==3)
+    for _ in 0..<30 {frame(g)}
+    for _ in 0..<14 {frame(g,.DOWN)}
+    for _ in 0..<14 {frame(g,.UP)}
+    photo(g,"evacuation.png")
+    starts:=g.score.starts
+    travel(g,.ENTRANCE);assert(starts==g.score.starts && g.score.cue==.FLIGHT)
+    photo(g,"surface.png");engage(g,.TERMINAL)
     assert(g.casework.escaped && g.casework.scene==.HOMECOMING)
     for v in g.explored_rooms {assert(v)}
     for p in Person {assert(inventory_has(g,PEOPLE[p].reward))}
@@ -263,17 +461,115 @@ main :: proc(){
     rl.SetRandomSeed(214)
     g:=new_game(&r,load_tuning("data/tuning_active.json"))
     assert(g.dispatch.mode==.GUIDED)
+    assert(rl.IsSoundValid(r.growl) && rl.IsSoundValid(r.beacon))
+    for c in Cue {if c!=.QUIET {assert(rl.IsMusicValid(r.tracks[c]))}}
+    for a in r.hits {assert(rl.IsSoundValid(a))}
     campaign(&g)
     guided_case(&g,.FIELD)
     guided_case(&g,.NIGHT)
     dispatch_checks(&g)
+    incident_checks(&g)
+    assert(notebook_scene_recorded)
     survival_checks(&g)
     render_sample(&g)
     room_portraits(&g)
+    path_trials(&g)
+    feedback_trials(&g)
 }
 
 // Isolated arrangements below exercise failure paths and demand exact state
 // transitions. The campaign above grants no progression flags or inventory.
+incident_checks :: proc(g:^Game) {
+    reset_progress(g);g.state=.PLAYING;g.casework.difficulty=.FIELD
+    g.security_intro_seen=true;change_room(g,.SECURITY,{461,410});g.enemy.respawn_timer=9999
+    assert(!note_known(g,.ROUTER));tap(g,.I);tap(g,.N)
+    assert(g.casework.page==.NOTES && g.note_cursor==.ROUTER)
+    tap(g,.I);assert(g.objectives_open);tap(g,.I)
+    drawer(g,.SECURITY_DESK,.SECURITY_ROUTER_INSTRUCTIONS);assert(!note_known(g,.ROUTER))
+    drawer(g,.SECURITY_DESK,.SECURITY_SHIFT_SEQUENCE);assert(note_known(g,.ROUTER))
+    walk_to(g,find_entity(g,.SECURITY_CONSOLE));frame(g)
+    near,found:=nearby_note(g);assert(found && near==.ROUTER)
+    if !notebook_scene_recorded {photo(g,"c17-field-note.png")}
+    tap(g,.N);assert(g.casework.page==.NOTES && g.note_cursor==.ROUTER)
+    if !notebook_scene_recorded {photo(g,"c17-notebook.png");notebook_scene_recorded=true}
+    tap(g,.N);tap(g,.B);photo(g,"transmission-bearing.png")
+    change_room(g,.RECEPTION,{530,410});g.reception_power=false;g.reception_power_transition=0
+    assert(note_known(g,.ROUTER) && !note_known(g,.NODES))
+    _,nearby:=nearby_note(g);assert(!nearby)
+    g.scanner_mode=.RED;g.entities[g.player_index].position={823,434}
+    _,red:=receiver_contact(g);assert(red>=3)
+    g.scanner_mode=.BLUE;_,blue:=receiver_contact(g);assert(blue==0)
+    g.scanner_mode=.RED;frame(g);assert(g.beacon_time>0)
+    engage(g,.FUSE_ITEM);engage(g,.POWER_PANEL);item(g,.REPLACEMENT_FUSE)
+    frame(g);assert(g.reception_power_transition>0 && g.reception_power_transition<1)
+    for _ in 0..<110 {frame(g)};assert(g.reception_power_transition==1)
+    reset_progress(g);g.state=.PLAYING
+    for g.bearing.pref!=.ADAPTIVE {tap(g,.J)}
+    for _ in 0..<1100 {frame(g)}
+    assert(g.bearing.shown==0 && g.bearing.age==0)
+    tap(g,.I);for _ in 0..<160 {frame(g)};assert(g.bearing.age==0);tap(g,.I)
+    // Sample repeated loops as the world updater would, without gambling on an RNG patrol.
+    t:=&g.bearing;actor:=&g.entities[g.player_index]
+    for i in 0..<818 {
+        actor.position.x=f32(270+80*((i/55)%2));g.player_moving=true
+        update_bearing(g,1.0/60)
+    }
+    assert(!marker_visible(g))
+    for i in 0..<320 {actor.position.x=f32(270+80*((i/55)%2));update_bearing(g,1.0/60);if marker_visible(g){break}}
+    assert(t.shown>6.7 && t.cooldown>34)
+    g.player_moving=false
+    for _ in 0..<425 {update_bearing(g,1.0/60)}
+    assert(!marker_visible(g) && t.cooldown>26)
+    marker_room(g,.STORAGE,true);t.age=16;t.score=7;t.cooldown=0
+    for _ in 0..<75 {update_bearing(g,1.0/60)};assert(!marker_visible(g))
+    marker_room(g,.ENTRANCE,false);g.enemy.active=true;g.enemy.state=.CHASE
+    for _ in 0..<75 {update_bearing(g,1.0/60)};assert(!marker_visible(g))
+    g.enemy.active=false
+    tap(g,.J);assert(g.bearing.pref==.OFF && !marker_visible(g))
+    tap(g,.B);assert(marker_visible(g));for _ in 0..<430 {frame(g)};assert(!marker_visible(g))
+    tap(g,.J);assert(g.bearing.pref==.ALWAYS && marker_visible(g))
+    // A door that is locked, a quiet evidence room and an unrelated jump cannot carry a pursuit.
+    g.security_intro_seen=true;change_room(g,.SECURITY,{201,457})
+    e:=&g.enemy;e.active=true;e.state=.ALERT;enemy_set_state(g,.CHASE)
+    assert(e.growl_notice>1 && e.growl_cooldown>2 && e.trail_time>2)
+    e.growl_notice=0.75;enemy_set_state(g,.CHASE);assert(e.growl_notice==0.75)
+    assert(!connected_pursuit(g,.LABORATORY)&&!connected_pursuit(g,.ARCHIVE))
+    g.hidden_stair_found=true;g.security_door_unlocked=true;assert(connected_pursuit(g,.RECEPTION))
+    e.state=.SEARCH;assert(connected_pursuit(g,.RECEPTION));e.trail_time=0;assert(!connected_pursuit(g,.RECEPTION))
+    e.state=.CHASE;change_room(g,.RECEPTION,{520,132});assert(e.cross_room_pending)
+    for _ in 0..<650 {frame(g)}
+    assert(!e.cross_room_pending && !e.active)
+    for _ in 0..<450 {frame(g)};assert(!e.active)
+    // Trigger the actual strike with a clear sightline, then verify the checkpoint and retry.
+    g.final_decrypted=true;change_room(g,.FINAL_AREA,{520,150});set_checkpoint(g,.FINAL_AREA)
+    g.link.broken=1;open_mirror_link(g);assert(g.link.phase==.ARM);tap(g,.ENTER);for link_modal(g) {frame(g)};assert(link_evasion(g))
+    // Isolated geometry checks. The complete runs use the player's normal input path.
+    g.link.phase=.EXPOSED;g.link.time=6;g.link.ammo=1;g.link.hits=0
+    e.position={522,444}
+    assert(!clear_route(g,player_interaction_point(g),link_eye(g),false))
+    tap(g,.SPACE);assert(g.link.hits==0 && g.link.ammo==0)
+    tap(g,.R);for _ in 0..<55 {frame(g)}
+    assert(g.link.ammo==6 && g.link.load_time==0)
+    e.position={455,150}
+    fire_carrier_sidearm(g,{870,164});assert(g.link.hits==0)
+    for _ in 0..<16 {frame(g)}
+    fire_carrier_sidearm(g,link_eye(g));assert(g.link.hits==1 && g.link.broken==1 && g.link.impact>0)
+    assert(g.resources.shell.width==256 && g.resources.shell.height==288 && g.resources.signal_plates.height==220)
+    for m in Scanner_Mode {assert(g.resources.motor_notes[m].frameCount>0 && g.resources.desk_notes[m].frameCount>0)}
+    assert(g.resources.report.frameCount>0 && g.resources.two_taps.frameCount>0 && g.resources.undertone.frameCount>0)
+    fmt.println("LAST TRANSMISSION PASS | cover stopped shot, empty reload, aim miss and hit, retained seal, sprite dimensions and audio handles")
+    g.lives=2;g.respawn_protection=0;e.position={455,150};g.link.phase=.WARN
+    g.link.time=0.1;g.link.marked=player_interaction_point(g)
+    for _ in 0..<15 {frame(g);if g.state==.JUMPSCARE {break}}
+    assert(g.state==.JUMPSCARE)
+    for g.state==.JUMPSCARE {frame(g)}
+    assert(g.link.broken==1 && g.lives==1 && g.room==.FINAL_AREA && g.link.phase==.IDLE)
+    assert(!g.enemy.active && g.final_decrypted)
+    open_mirror_link(g);tap(g,.ENTER);for link_modal(g) {frame(g)};tap(g,.ESCAPE);assert(g.casework.page==.PAUSE);tap(g,.X);assert(g.link.broken==1 && !g.enemy.active)
+    reset_progress(g);assert(g.link.broken==0 && !g.final_decrypted && !g.stations.reconstructed && !note_known(g,.ROUTER))
+    fmt.println("COUNTERPHASE PASS | notebook sources, red locator and power fade, 15s adaptive gate and 7s expiry, cooldown and overrides, growl transitions, connected pursuit, doorway timeout, mirror damage and seal checkpoint")
+}
+
 survival_checks :: proc(g:^Game){
     reset_progress(g);g.state=.TITLE
     g.casework.difficulty=.FIELD
@@ -317,6 +613,7 @@ survival_checks :: proc(g:^Game){
     for state in Enemy_State {assert(observed[state],"An enemy state did not run")}
     // Wait on the destination doorstep; the Stalker must wait for space.
     g.enemy.active=true;g.enemy.state=.CHASE
+    g.security_keycard=true;g.security_unlocked=true
     entry:=rl.Vector2{110,290};change_room(g,.LABORATORY,entry)
     assert(g.enemy.cross_room_pending)
     for _ in 0..<160{frame(g)}
@@ -375,12 +672,12 @@ guided_case :: proc(g:^Game,difficulty:Difficulty){
         case .STAIRS:engage(g,.GRAVE_CLUE)
         case .FUSE:engage(g,.FUSE_ITEM)
         case .POWER:engage(g,.POWER_PANEL);item(g,.REPLACEMENT_FUSE)
-        case .INDUCTION:for k in ([3]rl.KeyboardKey{.ONE,.TWO,.THREE}){pulse(g,.SCANNER_BENCH,k)}
+        case .INDUCTION:engage(g,.SCANNER_BENCH);play_dispatch(g,.INDUCTION,!following_public_arrows)
         case .BADGE:drawer(g,.RECEPTION_DESK,.OLD_BADGE)
         case .SECURITY_DOOR:engage(g,.DOOR_TRIGGER,.SECURITY);item(g,.EMPLOYEE_BADGE)
         case .MANUAL:drawer(g,.SECURITY_DESK,.SECURITY_ROUTER_INSTRUCTIONS)
         case .CARD:drawer(g,.SECURITY_DESK,.SECURITY_SHIFT_SEQUENCE)
-        case .ROUTER:for k in ([4]rl.KeyboardKey{.ONE,.TWO,.THREE,.TWO}){tune(g,.SECURITY_CONSOLE,k)}
+        case .ROUTER:for k in ([4]rl.KeyboardKey{.ONE,.TWO,.THREE,.TWO}){tune(g,.SECURITY_CONSOLE,k)};drive_vent(g,false)
         case .BRASS:drawer(g,.RECEPTION_DESK,.ARCHIVE_BRASS_KEY)
         case .ARCHIVE_DOOR:engage(g,.DOOR_TRIGGER,.ARCHIVE);item(g,.ARCHIVE_KEY)
         case .INTAKE:engage(g,.ARCHIVE_RECORDS)
@@ -404,13 +701,14 @@ guided_case :: proc(g:^Game,difficulty:Difficulty){
         case .LEAH:meet(g,.LEAH)
         case .DRIVER:engage(g,.SCREWDRIVER_ITEM)
         case .COVER:engage(g,.MAINT_PANEL);item(g,.SCREWDRIVER)
-        case .RELAY:pulse(g,.MAINT_PANEL,.ONE)
+        case .RELAY:pulse(g,.MAINT_PANEL,.ONE);play_dispatch(g,.RELAY,false)
         case .MATEO:meet(g,.MATEO)
         case .NODE_A:tune(g,.CONTAINMENT_NODE_A,.THREE)
         case .NODE_B:tune(g,.CONTAINMENT_NODE_B,.TWO)
         case .NODE_C:tune(g,.CONTAINMENT_NODE_C,.ONE)
         case .LOG:engage(g,.EXPERIMENT_LOG);tap(g,.ENTER);tap(g,.ENTER)
         case .DECRYPT:pulse(g,.FINAL_TERMINAL,.TWO)
+        case .COUNTER:engage(g,.FINAL_TERMINAL);finish_link(g,false)
         case .RELEASE:engage(g,.FINAL_TERMINAL)
         case .SURFACE:engage(g,.TERMINAL)
         }
@@ -442,7 +740,7 @@ follow_field :: proc(g:^Game,s:Lead) {
         r:=&g.dispatch.route
         if !r.valid {fmt.panicf("No walkable direction in %v for %v at %v",g.room,s,g.entities[g.player_index].position)}
         actor:=&g.entities[g.player_index]
-        if guidance_threat(g) && !r.arrived {
+        if !g.exit_run.live && guidance_threat(g) && !r.arrived {
             photo_threat:=!observed_threat_photo
             if photo_threat {photo(g,"dispatch-pursuit.png");observed_threat_photo=true}
             walk_to(g,r.target)
@@ -456,7 +754,8 @@ follow_field :: proc(g:^Game,s:Lead) {
                 if g.interaction_target_index==r.target {break};tap(g,.Q)
             }
             assert(g.interaction_target_index==r.target)
-            tap(g,.E)
+            tap(g,.E);finish_scene(g)
+            if g.exit_run.live {assert(g.enemy.cross_room_pending && g.score.cue==.FLIGHT)}
             if g.room!=next {fmt.panicf("An indicated door failed in %v for %v",g.room,s)}
             if g.state==.STORY {assert(g.casework.scene==.CONTACT);tap(g,.ENTER);tap(g,.ENTER)}
             continue
@@ -468,8 +767,8 @@ follow_field :: proc(g:^Game,s:Lead) {
         moved:=false
         for axis in ([2]int{first,1-first}) {
             d:=delta[axis];if abs(d)<0.025 {continue}
-            dt:=min(f32(1.0/60),abs(d)/g.tuning.player_speed)
-            pos:=actor.position;pos[axis]+=clamp(d,-dt*g.tuning.player_speed,dt*g.tuning.player_speed)
+            dt:=min(f32(1.0/60),abs(d)/movement_speed(g))
+            pos:=actor.position;pos[axis]+=clamp(d,-dt*movement_speed(g),dt*movement_speed(g))
             if player_collides_world_at(g,actor,pos) {continue}
             key:=rl.KeyboardKey.RIGHT
             if axis==0 && d<0 {key=.LEFT}
@@ -494,7 +793,7 @@ dispatch_checks :: proc(g:^Game) {
     }
     tap(g,.G);assert(g.dispatch.mode==.ASSISTED && g.casework.difficulty==difficulty)
     reset_progress(g);g.state=.PLAYING;g.reception_power=true
-    change_room(g,.ARCHIVE,{102,295})
+    change_room(g,.ARCHIVE,{102,295});finish_scene(g)
     g.scanner_mode=.BLUE
     object:=find_entity(g,.ARCHIVE_HIDDEN_CLUE)
     g.entities[g.player_index].position={710,185}
@@ -642,4 +941,64 @@ room_portraits :: proc(g:^Game) {
     g.reception_power=true;g.reception_power_transition=1
     photo(g,"room-reception-powered.png")
     fmt.println("ART PASS | all 12 rooms and both Reception lighting states rendered")
+}
+
+path_trial :: proc(g:^Game,a,b:rl.Vector2) {
+    start,sa:=snap_spawn(g,a,0);goal,sb:=snap_spawn(g,b,0)
+    assert(sa && sb)
+    g.enemy.position=start;g.enemy.nav.ready=false
+    for _ in 0..<1400 {
+        g.enemy.nav.retry-=1.0/60
+        v:=enemy_velocity_to_target(g,goal,153)
+        enemy_move_with_collision(g,v,1.0/60)
+        assert(!enemy_world_collides_at(g,g.enemy.position))
+        if distance_sq(g.enemy.position,goal)<1 {return}
+    }
+    fmt.panicf("Path blocked in %v at %v from %v to %v",g.room,g.enemy.position,start,goal)
+}
+path_trials :: proc(g:^Game) {
+    reset_progress(g);g.state=.PLAYING
+    g.red_signal_on=true;g.cemetery_door_open=true;g.security_unlocked=true;g.processing_bridge_extended=true
+    corners:=[4]rl.Vector2{{100,120},{956,479},{111,478},{951,120}}
+    for room in Room_ID {
+        reload_room_without_enemy_pursuit(g,room)
+        for a,i in corners {for b,j in corners {if i!=j {path_trial(g,a,b)}}}
+        if room==.DETENTION {
+            for goal in ([3]rl.Vector2{{846,102},{803,229},{958,285}}) {path_trial(g,{960,161},goal)}
+        }
+    }
+    fmt.println("PATH PASS | 144 ordered room crossings and three Cell 04 routes")
+}
+
+feedback_trials :: proc(g:^Game) {
+    reset_progress(g);g.state=.TITLE;update_sound_mix(g);assert(g.score.cue==.CALL)
+    assert(g.scene.seen=={} && !g.exit_run.live && g.exit_run.left==0)
+    g.security_intro_seen=true;g.state=.PLAYING
+    change_room(g,.SECURITY,{740,420})
+    e:=&g.enemy;e.active=true;e.position={828,295};e.state=.ALERT
+    update_sound_mix(g);assert(g.score.cue==.HUNT)
+    count:=g.score.starts
+    e.cross_room_pending=true;e.active=false;update_sound_mix(g)
+    assert(g.score.starts==count && g.score.cue==.HUNT)
+    e.cross_room_pending=false;e.active=true;e.state=.SEARCH;update_sound_mix(g)
+    assert(g.score.cue==.HUNT && g.score.starts==count)
+    e.state=.DISENGAGE
+    for _ in 0..<100 {update_sound_mix(g)}
+    assert(g.score.cue==.QUIET)
+    g.entities[g.player_index].position={320,448}
+    e.position={816,297};e.state=.PATROL
+    assert(!enemy_can_see_player(g));ring_fixture(g)
+    assert(e.state==.INVESTIGATE && g.acoustics.lure_cooldown==9)
+    e.state=.PATROL;ring_fixture(g);assert(e.state==.PATROL)
+    g.link.phase=.WARN;update_sound_mix(g);assert(g.score.cue==.MIRROR)
+    g.link.phase=.LISTEN;update_sound_mix(g);assert(g.score.level==0)
+    g.link.phase=.IDLE;g.casework.page=.PAUSE;g.casework.pause_tab=0
+    music:=g.score.music;fx:=g.score.fx
+    tap(g,.LEFT);tap(g,.A);assert(g.score.music==music-1 && g.score.fx==fx-1)
+    tap(g,.RIGHT);tap(g,.D);assert(g.score.music==music && g.score.fx==fx)
+    g.casework.page=.NONE
+    start_scene(g,.HOMECOMING);update_sound_mix(g);assert(g.score.cue==.DAWN)
+    start_scene(g,.CREDITS);update_sound_mix(g);assert(g.score.cue==.CREDITS)
+    start_scene(g,.AFTER);update_sound_mix(g);assert(g.score.cue==.RESIDUE)
+    fmt.println("FEEDBACK PASS | title, pursuit, pending, search, fade, lure cooldown, boss mute, sliders, dawn, credits, after")
 }

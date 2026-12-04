@@ -12,18 +12,35 @@ field_difficulty :: proc(d:Difficulty)->cstring {
  switch d {case .STORY:return "Story";case .FIELD:return "Field";case .NIGHT:return "Night shift"}
  return ""
 }
-modal_active :: proc(g:^Game)->bool {return g.hatch.open || g.casework.page!=.NONE || g.inventory_open || g.objectives_open || g.item_use_open || g.search_open}
+modal_active :: proc(g:^Game)->bool {return g.scene.kind!=.NONE || g.stations.open!=.NONE || link_modal(g) || g.hatch.open || g.casework.page!=.NONE || g.inventory_open || g.objectives_open || g.item_use_open || g.search_open}
 update_desk :: proc(g:^Game)->bool {
  p:=g.casework.page
  if p==.NONE{return false}
  close:=rl.IsKeyPressed(.ESCAPE)
  advance:=rl.IsKeyPressed(.ENTER)||rl.IsKeyPressed(.E)||rl.IsKeyPressed(.SPACE)
  switch p {
+ case .NOTES:
+   if close || rl.IsKeyPressed(.N) {g.casework.page=.NONE}
+   else if rl.IsKeyPressed(.I) {g.casework.page=.NONE;g.objectives_open=true}
+   else if rl.IsKeyPressed(.LEFT) {g.note_cursor=Note((int(g.note_cursor)+len(Note)-1)%len(Note))}
+   else if rl.IsKeyPressed(.RIGHT) {g.note_cursor=Note((int(g.note_cursor)+1)%len(Note))}
  case .PERSON:
+   if g.stations.witness_choice {witness_input(g,advance,close);return true}
    if advance {advance_person(g)} else if close {g.casework.page=.NONE}
  case .PAUSE:
-   if advance || close {g.casework.page=.NONE}
+   if rl.IsKeyPressed(.ENTER) || close {g.casework.page=.NONE}
+   else if rl.IsKeyPressed(.TAB){g.casework.pause_tab=1-g.casework.pause_tab}
+   else if g.casework.pause_tab==0 && rl.IsKeyPressed(.LEFT){g.score.music=max(0,g.score.music-1)}
+   else if g.casework.pause_tab==0 && rl.IsKeyPressed(.RIGHT){g.score.music=min(10,g.score.music+1)}
+   else if g.casework.pause_tab==0 && rl.IsKeyPressed(.A){g.score.fx=max(0,g.score.fx-1);mix_fx(g);rl.PlaySound(g.resources.radio_tick)}
+   else if g.casework.pause_tab==0 && rl.IsKeyPressed(.D){g.score.fx=min(10,g.score.fx+1);mix_fx(g);rl.PlaySound(g.resources.radio_tick)}
+   else if g.casework.pause_tab==0 && rl.IsKeyPressed(.UP){g.casework.pause_row=(g.casework.pause_row+3)%4}
+   else if g.casework.pause_tab==0 && rl.IsKeyPressed(.DOWN){g.casework.pause_row=(g.casework.pause_row+1)%4}
+   else if g.casework.pause_tab==0 && rl.IsKeyPressed(.SPACE){pause_choice(g,g.casework.pause_row)}
+   else if rl.IsKeyPressed(.K){pause_choice(g,3)}
    else if rl.IsKeyPressed(.G){cycle_guidance(g)}
+   else if rl.IsKeyPressed(.J){cycle_marker(g)}
+   else if rl.IsKeyPressed(.X) && link_evasion(g) {end_link(g);g.casework.page=.NONE}
    else if rl.IsKeyPressed(.V){g.reduced_fx=!g.reduced_fx}
    else if rl.IsKeyPressed(.M){g.casework.map_focus=g.room;g.casework.page=.MAP}
  case .MAP:
@@ -59,7 +76,10 @@ draw_guide :: proc(g:^Game){
  desk_frame("FIELD GUIDE   /   INVESTIGATION PAUSED",l.title)
  draw_text_wrapped(l.clue,126,190,812,19,24,PAPER,2,g.resources.body)
  labels:=[3]cstring{"DESTINATION","POINT OF INTEREST","PROCEDURE"}
- values:=[3]cstring{room_name(l.room),l.object,l.action}
+ procedure:=l.action
+ if n,has:=note_for_lead(s);has && !note_known(g,n) {procedure=FIELD_NOTES[n].source}
+ if s==.ROUTER && g.security_sequence_step==4 && !g.security_keycard {procedure="Press E at the router to resume the rover. Tune on rings. Press E at the card, then again at the freight dock marked X."}
+ values:=[3]cstring{room_name(l.room),l.object,procedure}
  for i in 0..<3 {
    y:=i32(242+i*81)
    if i<g.casework.guide_depth {rl.DrawText(labels[i],126,y,13,AMBER);draw_text_wrapped(values[i],126,y+23,800,18,22,PAPER,2,g.resources.body)}
@@ -116,7 +136,7 @@ draw_facility_map :: proc(g:^Game){
     if visited {status="VISITED"}
     _,_,accessible:=next_passage(g,room)
     if !accessible && room!=g.room {status="LOCKED";c=AMBER}
-    if has_next && next==room && g.dispatch.mode!=.IMMERSIVE {status="NEXT EXIT";c=MINT}
+    if has_next && next==room && marker_visible(g) {status="NEXT EXIT";c=MINT}
     if room==g.room {status="YOU";c=MINT}
     rl.DrawRectangle(x,y,130,38,INK);rl.DrawRectangleLines(x,y,130,38,c)
     rl.DrawText(label,x+5,y+3,13,PAPER);rl.DrawText(status,x+5,y+21,10,c)
@@ -131,20 +151,11 @@ draw_facility_map :: proc(g:^Game){
  draw_text_wrapped(rl.TextFormat("Lead  /  %s",LEADS[lead].object),126,490,810,15,18,PAPER,1,g.resources.body)
  desk_footer("M / ESC  Close       LEFT / RIGHT  Inspect visited rooms       *  Current lead")
 }
-draw_person_panel :: proc(g:^Game) {
- p:=g.casework.speaking;f:=PEOPLE[p]
- desk_frame("CASE INTERVIEW   /   SIMULATION PAUSED",f.name)
- draw_actor(g,int(p),0,{132,189,140,196})
- rl.DrawText(f.sign,166,399,17,AMBER)
- words:=[4]cstring{f.evidence,f.voice,f.finding,f.revisited}
- rl.DrawText(f.site,324,213,16,MINT)
- draw_text_wrapped(words[g.casework.speech],324,252,575,22,31,PAPER,6,g.resources.body)
- if g.casework.speech==2{rl.DrawText(item_def(f.reward).name,324,447,17,AMBER);desk_footer("E / ENTER  File encounter and take item")}else{desk_footer("E / ENTER  Continue       ESC  Return to room")}
-}
 draw_field_journal :: proc(g:^Game){
  if g.investigation_tab==1 {draw_evidence_pages(g);return}
  s:=active_lead(g);l:=LEADS[s]
- desk_frame("MARSHALL PD   /   CASE 04-17","Investigation log")
+ desk_frame("MARSHALL PD  /  CASE 04-17","Find all four. Bring survivors home.")
+ panel_type(g,rl.TextFormat("%d / 4 accounted for",i32(filed_people(g))),740,132,17,MINT)
  rl.DrawText(l.title,126,192,21,PAPER)
  rl.DrawText(room_name(l.room),126,233,14,AMBER)
  draw_text_wrapped(l.clue,126,262,795,18,23,SLATE,2,g.resources.body)
@@ -155,25 +166,18 @@ draw_field_journal :: proc(g:^Game){
    if inventory_has(g,f.reward){if p==.LEAH {state="Located alive"}else{state="Identified"}}
    rl.DrawText(state,x,416,14,SLATE)
  }
- desk_footer("I  Close       RIGHT  Evidence index       TAB  Inventory")
+ desk_footer("I  Close       RIGHT  Evidence index       N  Scanner notes       TAB  Inventory")
 }
 draw_desk :: proc(g:^Game){
  switch g.casework.page {
  case .NONE:
+ case .NOTES:draw_note_book(g)
  case .MAP:draw_facility_map(g)
  case .LOCK:draw_access(g)
  case .GUIDE:draw_guide(g)
  case .PERSON:draw_person_panel(g)
  case .PAUSE:
-   desk_frame("FIELD RADIO   /   SIMULATION PAUSED","Investigation paused")
-   rl.DrawText("WASD or arrows   Move",128,205,18,PAPER)
-   rl.DrawText("E   Interact      Q   Cycle target      1 / 2 / 3   Carrier      F   Pulse",128,248,17,PAPER)
-   rl.DrawText("I   Case log      TAB   Inventory      H   Guided lead      M   Facility map",128,290,17,PAPER)
-   fx:cstring="Full";if g.reduced_fx{fx="Reduced"}
-   rl.DrawText(rl.TextFormat("V   Effects: %s       Difficulty: %s",fx,field_difficulty(g.casework.difficulty)),128,346,17,MINT)
-   rl.DrawText(rl.TextFormat("G   Route guidance: %s",GUIDANCE_NAME[g.dispatch.mode]),128,375,17,MINT)
-   rl.DrawText("Checkpoints and case evidence last for this session.",128,404,16,SLATE)
-   desk_footer("ESC / ENTER  Resume")
+   draw_pause_radio(g)
  }
 }
 

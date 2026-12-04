@@ -21,7 +21,24 @@ CARRIER_CALLS := [?]Carrier_Call{
     {"Return channel",  {.BLUE, .RED, .BLUE, .YELLOW}},
     {"Release call",    {.YELLOW, .RED, .RED, .BLUE, .YELLOW}},
 }
-PITCHES := [Scanner_Mode]cstring{.RED="A / LOW", .BLUE="B / MID", .YELLOW="C / HIGH"}
+BENCH_CALLS := [?]Carrier_Call{{"Dial tone",{.RED,.BLUE}},{"Dispatch answers",{.YELLOW,.BLUE,.RED}}}
+RELAY_CALLS := [?]Carrier_Call{{"Motor winding",{.YELLOW,.BLUE,.YELLOW,.RED}},{"Interrupted relay",{.RED,.RED,.YELLOW,.BLUE,.YELLOW}}}
+active_receiver :: proc(g:^Game)->^Carrier_Lock {
+    if g.stations.open==.INDUCTION {return &g.stations.bench}
+    if g.stations.open==.RELAY {return &g.stations.relay}
+    return &g.hatch
+}
+receiver_calls :: proc(g:^Game)->[]Carrier_Call {
+    if g.stations.open==.INDUCTION {return BENCH_CALLS[:]}
+    if g.stations.open==.RELAY {return RELAY_CALLS[:]}
+    return CARRIER_CALLS[:]
+}
+note_onset :: proc(g:^Game,index:int)->f32 {
+    delay:=CALL_LEAD_IN+f32(index)*CALL_BEAT
+    if g.stations.open==.RELAY && index>=2 {delay+=0.38}
+    return delay
+}
+PITCHES := [Scanner_Mode]cstring{.RED="RED / LOW", .BLUE="BLUE / MID", .YELLOW="YELLOW / HIGH"}
 NOTE_LIGHT := [Scanner_Mode]rl.Color{.RED={248,133,111,255}, .BLUE={114,203,224,255}, .YELLOW={247,207,108,255}}
 CALL_LEAD_IN :: 0.60
 CALL_BEAT :: 0.67
@@ -49,13 +66,17 @@ carrier_round :: proc(h:^Carrier_Lock) -> int {
     return h.completed
 }
 play_note :: proc(g:^Game, mode:Scanner_Mode) {
-    h:=&g.hatch
+    h:=active_receiver(g)
     h.last, h.light_time = mode, CALL_LIGHT
-    rl.PlaySound(g.resources.keys[mode])
+    switch g.stations.open {
+    case .INDUCTION:rl.PlaySound(g.resources.desk_notes[mode])
+    case .RELAY:rl.PlaySound(g.resources.motor_notes[mode])
+    case .NONE,.VENT:rl.PlaySound(g.resources.keys[mode])
+    }
 }
 accept_carrier_note :: proc(g:^Game, mode:Scanner_Mode) {
-    h:=&g.hatch
-    pattern:=CARRIER_CALLS[h.completed].tones
+    h:=active_receiver(g)
+    pattern:=receiver_calls(g)[h.completed].tones
     play_note(g,mode)
     h.response[h.entered] = mode
     h.entered += 1
@@ -68,14 +89,24 @@ accept_carrier_note :: proc(g:^Game, mode:Scanner_Mode) {
     if h.entered!=len(pattern) {return}
     h.completed += 1
     h.phase, h.clock = .ACCEPTED, 0
-    if hatch_unlocked(g) {
+    if h.completed==len(receiver_calls(g)) {
         h.phase = .RELEASED
-        g.hatch.follow_up = false
+        if g.stations.open==.INDUCTION {g.casework.induction=3}
+        else if g.stations.open==.RELAY {g.maintenance_online=true}
+        else {g.hatch.follow_up=false}
         rl.PlaySound(g.resources.door_sound)
     }
     rl.PlaySound(g.resources.accepted)
 }
 leave_carrier_lock :: proc(g:^Game) {
+    if g.stations.open!=.NONE {
+        k:=g.stations.open
+        leave_station(g)
+        for m in Scanner_Mode {rl.StopSound(g.resources.desk_notes[m]);rl.StopSound(g.resources.motor_notes[m])}
+        if k==.INDUCTION && g.casework.induction==3 {show_custom_message(g,"DISPATCH LINKED / SCANNER COMMISSIONED","Red restores power. Blue reads evidence. Yellow opens locks. Find the badge in the Reception drawer.")}
+        if k==.RELAY && g.maintenance_online {show_message(g,41)}
+        return
+    }
     g.hatch.open = false
     for mode in Scanner_Mode {rl.StopSound(g.resources.keys[mode])}
     if hatch_unlocked(g) {
@@ -83,7 +114,7 @@ leave_carrier_lock :: proc(g:^Game) {
     }
 }
 update_carrier_lock :: proc(g:^Game, dt:f32) {
-    h:=&g.hatch
+    h:=active_receiver(g)
     if rl.IsKeyPressed(.ESCAPE) {leave_carrier_lock(g); return}
     h.clock += dt
     h.light_time = max(0, h.light_time-dt)
@@ -102,12 +133,12 @@ update_carrier_lock :: proc(g:^Game, dt:f32) {
     }
     switch h.phase {
     case .LISTEN:
-        pattern:=CARRIER_CALLS[h.completed].tones
-        if h.sounded<len(pattern) && h.clock>=CALL_LEAD_IN+f32(h.sounded)*CALL_BEAT {
+        pattern:=receiver_calls(g)[h.completed].tones
+        if h.sounded<len(pattern) && h.clock>=note_onset(g,h.sounded) {
             play_note(g,pattern[h.sounded])
             h.sounded+=1
         }
-        if h.clock>=CALL_LEAD_IN+f32(len(pattern))*CALL_BEAT {h.phase, h.clock = .REPLY, 0}
+        if h.clock>=note_onset(g,len(pattern)) {h.phase, h.clock = .REPLY, 0}
     case .REPLY:
         if rl.IsKeyPressed(.ONE)        {accept_carrier_note(g,.RED)}
         else if rl.IsKeyPressed(.TWO)   {accept_carrier_note(g,.BLUE)}
@@ -130,7 +161,7 @@ note_mark :: proc(x,y:i32, mode:Scanner_Mode, ink:rl.Color) {
     rl.DrawRectangle(x+6,y-18,2,19,ink)
     rl.DrawLine(x+7,y-18,x+13,y-15,ink)
 }
-draw_call_staff :: proc(h:^Carrier_Lock, label:cstring, y:i32, terminal:bool) {
+draw_call_staff :: proc(g:^Game,h:^Carrier_Lock, label:cstring, y:i32, terminal:bool) {
     const_x :: 403
     rl.DrawText(label,const_x,y,13,SLATE)
     start:=y+34
@@ -138,7 +169,7 @@ draw_call_staff :: proc(h:^Carrier_Lock, label:cstring, y:i32, terminal:bool) {
         sy:=start+i32(lane)*12
         rl.DrawLine(const_x,sy,1018,sy,{64,83,83,255})
     }
-    pattern:=CARRIER_CALLS[carrier_round(h)].tones
+    pattern:=receiver_calls(g)[carrier_round(h)].tones
     for _,i in pattern {
         cx:=i32(457+i*117)
         mode:Scanner_Mode
@@ -164,26 +195,37 @@ draw_call_staff :: proc(h:^Carrier_Lock, label:cstring, y:i32, terminal:bool) {
     }
 }
 draw_carrier_lock :: proc(g:^Game) {
-    h:=&g.hatch
+    h:=active_receiver(g)
     rl.ClearBackground({11,19,23,255})
     rl.DrawRectangle(30,26,1040,602,{19,31,34,255})
     rl.DrawRectangleLines(30,26,1040,602,{71,89,86,255})
-    rl.DrawText("RECORDS ARCHIVE    /    SERVICE INTERCOM M-04",55,49,14,AMBER)
-    panel_type(g,"Carrier authentication",53,71,36,PAPER)
-    rl.DrawText(rl.TextFormat("AUTHENTICATED   %d / 3",i32(h.completed)),812,64,15,MINT)
-    for i in 0..<3 {
+    header:cstring="RECORDS ARCHIVE    /    SERVICE INTERCOM M-04"
+    caption:cstring="M-04   /   OPERATOR BADGE VERIFIED"
+    name:cstring="Carrier authentication"
+    if g.stations.open==.INDUCTION {header="RECEPTION    /    CIVIL DEFENSE LINE";name="Call dispatch";caption="R-01  /  POLICE BAND COMMISSIONING"}
+    if g.stations.open==.RELAY {header="MAINTENANCE    /    MATEO'S SERVICE LINE";name="Isolate Relay 3";caption="R-03  /  INTERRUPTED MOTOR WINDING"}
+    rl.DrawText(header,55,49,14,AMBER)
+    panel_type(g,name,53,71,36,PAPER)
+    rl.DrawText(rl.TextFormat("ACCEPTED   %d / %d",i32(h.completed),i32(len(receiver_calls(g)))),812,64,15,MINT)
+    for i in 0..<len(receiver_calls(g)) {
         c:=rl.Color{58,75,77,255};if i<h.completed {c=MINT}
         rl.DrawRectangle(i32(814+i*69),92,60,5,c)
     }
     rl.DrawLine(54,122,1045,122,{66,84,82,255})
     // In-game illustration of the officer operating the same receiver as the player.
-    rl.DrawTexturePro(g.resources.reader_art,{0,0,f32(g.resources.reader_art.width),f32(g.resources.reader_art.height)},
-                      {55,145,302,369},{},0,rl.WHITE)
+    if g.stations.open==.NONE {
+        rl.DrawTexturePro(g.resources.reader_art,{0,0,f32(g.resources.reader_art.width),f32(g.resources.reader_art.height)},{55,145,302,369},{},0,rl.WHITE)
+    } else {
+        plate:=f32(0);if g.stations.open==.RELAY {plate=1}
+        rl.DrawTexturePro(g.resources.signal_plates,{0,plate*110,100,110},{55,145,302,332},{},0,rl.WHITE)
+        for i in 0..<3 {x:=i32(97+i*74);m:=Scanner_Mode(i);col:=SLATE;if h.last==m && h.light_time>0 {col=NOTE_LIGHT[m]}
+            rl.DrawCircle(x,422,10,col);rl.DrawText(rl.TextFormat("%d",i+1),x-4,415,14,INK)}
+    }
     rl.DrawRectangleLines(55,145,302,369,{78,93,84,255})
     rl.DrawRectangle(55,469,302,45,{8,17,21,238})
-    rl.DrawText("M-04   /   OPERATOR BADGE VERIFIED",64,485,13,MINT)
+    rl.DrawText(caption,64,485,13,MINT)
     round:=carrier_round(h)
-    rl.DrawText(rl.TextFormat("CALL %02d  /  %s",i32(round+1),CARRIER_CALLS[round].name),403,148,18,AMBER)
+    rl.DrawText(rl.TextFormat("CALL %02d  /  %s",i32(round+1),receiver_calls(g)[round].name),403,148,18,AMBER)
     status:cstring="LISTEN"; instruction:cstring="Watch the lamps. The terminal plays first."; ink:=MINT
     switch h.phase {
     case .LISTEN:
@@ -192,10 +234,13 @@ draw_carrier_lock :: proc(g:^Game) {
     case .ACCEPTED: status="CALL ACCEPTED";instruction="The next circuit is coming online."
     case .RELEASED: status="HATCH UNLOCKED";instruction="Three contacts made. The Maintenance door is open."
     }
+    if h.phase==.RELEASED && g.stations.open==.INDUCTION {status="LINE OPEN";instruction="Dispatch can hear you. Your scanner is commissioned."}
+    if h.phase==.RELEASED && g.stations.open==.RELAY {status="BUS ISOLATED";instruction="Power diverted. You can reach Mateo's service coat."}
+    if h.phase==.LISTEN && g.stations.open==.RELAY {instruction="Listen past the break in the winding. A pause needs no input."}
     rl.DrawText(status,403,181,25,ink)
     panel_type(g,instruction,403,217,18,PAPER)
-    draw_call_staff(h,"TERMINAL  /  LISTEN",264,true)
-    draw_call_staff(h,"YOUR SCANNER  /  ECHO",378,false)
+    draw_call_staff(g,h,"TERMINAL  /  LISTEN",264,true)
+    draw_call_staff(g,h,"YOUR SCANNER  /  ECHO",378,false)
     for mode in Scanner_Mode {
         i:=int(mode);x:=i32(401+i*210);c:=NOTE_LIGHT[mode]
         active:=h.last==mode && h.light_time>0
@@ -207,7 +252,7 @@ draw_carrier_lock :: proc(g:^Game) {
         rl.DrawText(PITCHES[mode],x+73,504,15,c)
     }
     rl.DrawLine(54,557,1045,557,{66,84,82,255})
-    if h.phase==.RELEASED {rl.DrawText("ENTER   Return to the hatch",56,581,17,MINT)}
+    if h.phase==.RELEASED {rl.DrawText("ENTER   Return to the room",56,581,17,MINT)}
     else if h.phase==.ACCEPTED {rl.DrawText("ENTER   Next call",56,581,16,MINT)}
     else {rl.DrawText("R   Replay current call",56,581,16,PAPER)}
     rl.DrawText("ESC   Leave receiver",403,581,16,SLATE)

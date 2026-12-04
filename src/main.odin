@@ -47,20 +47,17 @@ main :: proc() {
 
     tuning := load_tuning("data/tuning_active.json")
     rl.SetMusicVolume(resources.ambience_music, tuning.ambient_volume)
-    rl.SetMusicVolume(resources.chase_music, tuning.chase_volume)
+
 
     game := new_game(&resources, tuning)
 
     for !rl.WindowShouldClose() {
         dt := min(rl.GetFrameTime(), 1.0/20.0)
 
-        // Loaded music resources only update their stream buffers here.
-        rl.UpdateMusicStream(resources.ambience_music)
-        rl.UpdateMusicStream(resources.chase_music)
 
         // Pass 1: gameplay, puzzles, room transitions, survival and enemy AI.
         update_game(&game, dt)
-        update_sound_mix(&game)
+        update_sound_mix(&game,dt)
 
         // Pass 2: render the resulting state.
         rl.BeginTextureMode(frame)

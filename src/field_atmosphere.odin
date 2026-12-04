@@ -3,7 +3,7 @@ package main
 import rl "vendor:raylib"
 
 Accent :: enum { DRIP, VENT, CONTACTOR }
-Room_Acoustics :: struct {count:int, accent_active:bool, echo_time:f32, echo_position:rl.Vector2}
+Room_Acoustics :: struct {lure_cooldown:f32,memory_time:f32,count:int, accent_active:bool, echo_time:f32, echo_position:rl.Vector2}
 Sound_Anchor :: struct {type:Accent, position:rl.Vector2, volume:f32}
 // No fixture accent in the exterior, Archive, Storage or quiet evidence room.
 ROOM_SOUND := [Room_ID]Sound_Anchor{
@@ -27,7 +27,7 @@ positional_sound :: proc(g:^Game,sound:rl.Sound,source:rl.Vector2,reach,volume:f
     if gain<0.012 {return}
     // Body-free line of sight uses the same solid geometry as the Stalker.
     if !clear_route(g,listener,source,false) {gain*=0.68}
-    rl.SetSoundVolume(sound,gain);rl.SetSoundPan(sound,pan);rl.PlaySound(sound)
+    rl.SetSoundVolume(sound,gain*f32(g.score.fx)/10);rl.SetSoundPan(sound,pan);rl.PlaySound(sound)
 }
 stop_room_accents :: proc(g:^Game) {
     if g.acoustics.accent_active {
@@ -51,14 +51,17 @@ room_accent :: proc(g:^Game) {
     g.acoustics.accent_active=true
 }
 receiver_contact :: proc(g:^Game)->(index:int,strength:int) {
-    if g.room==.ENTRANCE || g.player_index<0 || !g.reception_power {return -1,0}
+    if g.room==.ENTRANCE || g.player_index<0 || (!g.reception_power && g.room!=.RECEPTION) {return -1,0}
     origin:=player_interaction_point(g)
     index=-1; best:=f32(282*282)
+    if g.scanner_mode==.BLUE && g.reception_power {best=495*495}
+    if g.room==.RECEPTION && !g.reception_power {best=425*425}
     for i in 0..<g.entity_count {
         e:=&g.entities[i]
         if !e.active {continue}
         carrier:=Scanner_Mode.BLUE
         #partial switch e.kind {
+        case .POWER_PANEL: if g.reception_power {continue};carrier=.RED
         case .ARCHIVE_HIDDEN_CLUE: if g.archive_code_known {continue}
         case .PERSON_SITE:
             person:=person_for_room(g.room)
@@ -130,6 +133,14 @@ dried_print :: proc(x,y:i32,right:bool) {
 draw_incident_traces :: proc(g:^Game) {
     // Floor-only evidence. All positions are between the original solid footprints.
     #partial switch g.room {
+    case .RECEPTION:
+        if g.reception_power_transition>0.65 {
+            // Four intake tracks converge at the grille. Only one comes back toward the phone.
+            for pt,i in ([6][2]i32{{420,332},{435,324},{513,331},{527,322},{588,338},{604,327}}) {
+                dried_print(pt.x,pt.y,i%2==0)
+            }
+            for i in 0..<3 {rl.DrawLine(571+i32(i*4),327,603+i32(i*4),309,{111,64,52,170})}
+        }
     case .LABORATORY:
         for pt,i in ([4][2]i32{{344,401},{323,412},{292,399},{270,410}}) {dried_print(pt.x,pt.y,i%2==0)}
         rl.DrawEllipse(244,425,16,4,{91,54,48,152})
@@ -147,10 +158,35 @@ draw_incident_traces :: proc(g:^Game) {
 }
 
 draw_field_contact :: proc(g:^Game) {
+    if !modal_active(g) && !g.player_hidden && can_ring_fixture(g) && g.enemy.active {
+        a:=ROOM_SOUND[g.room].position
+        if g.acoustics.lure_cooldown<=0 {world_tag(i32(a.x)-27,i32(a.y)-15,"L  LURE",AMBER)}
+        else {world_tag(i32(a.x)-27,i32(a.y)-15,rl.TextFormat("L  %ds",i32(g.acoustics.lure_cooldown)+1),SLATE)}
+    }
     if g.acoustics.echo_time>0 && !modal_active(g) && !g.player_hidden {
         p:=g.acoustics.echo_position
         radius:=9+int((1-g.acoustics.echo_time)*13)
         c:=MINT;c.a=u8(170*g.acoustics.echo_time)
         rl.DrawCircleLines(i32(p.x),i32(p.y),f32(radius),c)
+        from:=player_interaction_point(g)
+        for j in 1..<12 {rl.DrawCircleV(from+(p-from)*(f32(j)/12),2,c)}
     }
+}
+
+can_ring_fixture :: proc(g:^Game)->bool {
+    return g.link.phase==.IDLE && !g.case_transmitted && g.security_intro_seen && ROOM_SOUND[g.room].volume>0 && (room_allows_monster(g.room)||g.room==.RECEPTION)
+}
+ring_fixture :: proc(g:^Game) {
+    e:=&g.enemy
+    if !e.active || e.cross_room_pending || g.acoustics.lure_cooldown>0 {return}
+    if enemy_can_see_player(g) {show_custom_message(g,"He can still see you.","Break sight first, then press L.");return}
+    a:=ROOM_SOUND[g.room]
+    positional_sound(g,g.resources.accents[a.type],a.position,1250,0.7)
+    g.acoustics.lure_cooldown=9;g.acoustics.accent_active=true
+    floor,ok:=snap_spawn(g,a.position,0)
+    if ok && rl.Vector2Distance(e.position,a.position)<1.35*monster_hearing_range_for_room(g) {
+        e.last_seen=floor;e.nav.remaining=0;e.nav.retry=0
+        enemy_set_state(g,.INVESTIGATE);e.state_timer=monster_investigate_seconds_for_room(g)
+        show_custom_message(g,"He turned toward the sound.","Move quietly. The relay needs nine seconds to recharge.")
+    } else {show_custom_message(g,"No response.","That fixture is out of his hearing range.")}
 }

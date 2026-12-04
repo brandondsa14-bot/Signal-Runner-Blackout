@@ -12,7 +12,7 @@ SKIP={'PLAYER','WALL','BLOCKER','MONSTER_ENTRY','MONSTER_SPAWN','PROCESSING_BRID
 
 def collides(room,pos,enemy=False,closed=False):
     x,y=pos
-    x,y,w,h=(x+5,y+12,32,40) if enemy else (x+4,y+10,24,30)
+    x,y,w,h=(x+4,y+10,24,30)
     l,t,r,b=(76,110,1052,547) if room=='entrance' else (45,85,1055,565)
     if x<l or y<t or x+w>r or y+h>b:return True
     solids=SOLID|({'PROCESSING_BRIDGE_LOCK','SIGNAL_BARRIER','LASER_BARRIER','CEMETERY_DOOR'} if closed else set())

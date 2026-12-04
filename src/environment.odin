@@ -151,7 +151,8 @@ handle_environment_prop :: proc(game: ^Game, id: Prop_ID, position: rl.Vector2) 
         show_custom_message(game, "Router maintenance binder: 'Inputs are submitted one channel at a time.'", "The actual channel order is supposed to stay on the shift handover card.")
         game.security_instructions_read = true
     case .ARCHIVE_BOOKSHELF:
-        if stage == 0 { show_custom_message(game, "Security manuals, maintenance logs... and gardening books.", "One binder is cleaner than the shelf around it.") }
+        game.inscribed+=bit_set[Note]{.SHELF}
+        if stage == 0 { show_custom_message(game, "Security manuals, maintenance logs... and gardening books.", "One clean binder is marked: east shelf coating, BLUE evidence pulse.") }
         else { show_custom_message(game, "The clean binder was moved recently.", "The filing cabinet beside it has the same transfer-number prefix.") }
     case .ARCHIVE_TYPEWRITER:
         show_custom_message(game, "The ribbon is dry, but the last line is still legible:", "'CIVILIAN TRANSFER — DIRECTOR APPROVAL REQUIRED.'")
@@ -177,14 +178,14 @@ handle_environment_prop :: proc(game: ^Game, id: Prop_ID, position: rl.Vector2) 
     case .MAINTENANCE_VALVE:
         show_custom_message(game, "Pressure is still trapped in this line.", "The gauge needle jumps whenever the facility signal changes.")
     case .MAINTENANCE_SIGN:
-        show_custom_message(game, "RELAY 3: RED CARRIER / MANUAL COVER RELEASE REQUIRED", "So the scanner alone won't open the panel.")
+        show_custom_message(game, "RELAY 3: RED CARRIER / MANUAL COVER RELEASE REQUIRED", "Fit the flathead. Use 1 then F. Echo both calls and listen past the gap.")
     case .PROCESSING_TANK:
         show_custom_message(game, "The runoff is conductive enough to trip the old floor sensors.", "Crossing without the maintenance bridge would be suicide.")
     case .PROCESSING_MANIFEST:
         show_custom_message(game, "WASTE PROCESSING: vent pressure on BLUE; engage bridge drive on YELLOW.", "Mateo Ruiz's initials are beside the last manual override.")
         game.case_mateo_clue = true
     case .CONTAINMENT_GLASS:
-        show_custom_message(game, "The observation glass is bowed outward.", "Finger-shaped grooves are pressed into it from the other side.")
+        show_custom_message(game, "The observation glass is bowed outward.", "Finger grooves cross the isolation plate: A yellow (3), B blue (2), C red (1).")
     case .CONTAINMENT_GURNEY:
         show_custom_message(game, "The restraints were cut, not opened.", "The ID strip reads VOSS, E. — SECURITY.")
     case .STORAGE_BAG_RACK:

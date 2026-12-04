@@ -2,11 +2,27 @@
 
 A keyboard-driven, top-down horror investigation in Marshall, Nebraska. At 2:14 a.m. an unidentified caller leads a police officer to the four people who vanished near St. Mercy Cemetery. A three-band police receiver, a case log and what the missing people left behind are your tools. Play from the beginning for the story. The walkthrough contains the solutions.
 
-## Dispatch edition
+## Last Call edition
 
-For a first demonstration, choose **Story** with the title arrows, leave **Guided** selected and press **Enter**. Gold brackets identify exactly what E will do. Mint chevrons give the next walkable turn. A hollow diamond marks the relevant object or the next usable door. G cycles **Guided**, **Assisted** and **Immersive** independently of difficulty. The top strip shows the case task, its destination, filed steps and how many of the four people have been accounted for. H reveals increasingly specific help on request. In a chase, break sight around a solid and use the minimap to keep your bearings.
+**Quick start** · Extract the whole folder. Open the folder containing src, assets and data in VS Code. Run `odin check src` and `odin run src` there. Choose Story and Guided for a first play. A prebuilt Linux x86-64 executable and an Apple Silicon source launch are included.
 
-These are captures from this build. [Reception route](docs/screenshots/dispatch-reception.jpg) · [Blue receiver return](docs/screenshots/dispatch-receiver.jpg) · [Facility map](docs/screenshots/dispatch-facility-map.jpg) · [Musical reader](docs/screenshots/dispatch-reader.jpg)
+The update keeps the original game files, gold E targeting, rover, clues and room graph. It adds close-up discoveries, dual portraits, revised pursuit, eight original music cues and a timed final return. The ordinary case checkpoints last until you quit. For a clean presentation archive, use the native handoff builder below. It leaves the solution guides and source out of the player copy.
+
+Investigate a call from the St. Mercy cemetery. The scanner’s three bands can guide a rover through security lasers, recover a wrist recording and echo a damaged service line. Reception, Records and Maintenance each have a different musical exchange. At the evidence mirror you will need to use what Leah tells you about the guard.
+
+For a first play, choose **Story** and **Guided**, then press **Enter**. The opening introduces the case and the gold interaction brackets. Blue chevrons indicate a walkable direction. Press **N** to recall a discovered scanner clue, **B** to ask for a seven-second bearing, or **J** to switch the objective marker between Always on, Adaptive and Off. These settings are independent of pursuit difficulty. Checkpoints last for the current session.
+
+[Developer walkthrough with solutions](DEVELOPER_COMPLETE_WALKTHROUGH.md) · [Printable presentation card](PRESENTATION_QUICK_REFERENCE.pdf) · [Measured QA results](QA_TEST_REPORT.md) · [Design, timing and estimated grade](DEMO_ASSESSMENT.md) · [Complete file ledger](CHANGELOG.md)
+
+[Current presentation](docs/last-call/evacuation.png) · [Interview](docs/last-call/witness.png) · [Downed shell](docs/last-call/fallen.png)
+
+Earlier footage · [Settings](docs/screenshots/transmission-settings.png) · [Field controls](docs/screenshots/transmission-controls.png) · [Security rover](docs/screenshots/transmission-cargo.png) · [Maintenance](docs/screenshots/transmission-motor.png) · [Rescue](docs/screenshots/transmission-lift.png) · [Mirror](docs/screenshots/transmission-attack2.png)
+
+## Dispatch foundations
+
+For a first demonstration, choose **Story** with the title arrows, leave **Guided** selected and press **Enter**. Gold brackets identify exactly what E will do. Blue chevrons give the next walkable turn. A hollow diamond marks the relevant object or the next usable door. G cycles **Guided**, **Assisted** and **Immersive** independently of difficulty. The top strip shows the case task, its destination, filed steps and how many of the four people have been accounted for. H reveals increasingly specific help on request. In a chase, break sight around a solid and use the minimap to keep your bearings.
+
+These captures document the earlier Dispatch release. [Reception route](docs/screenshots/dispatch-reception.jpg) · [Blue receiver return](docs/screenshots/dispatch-receiver.jpg) · [Facility map](docs/screenshots/dispatch-facility-map.jpg) · [Musical reader](docs/screenshots/dispatch-reader.jpg)
 
 ## The Archive service hatch
 
@@ -54,9 +70,17 @@ Press **Enter** on the title screen. Left/Right selects **Field**, **Story** or 
 | E | Interact with the object in gold brackets. In a locker, E always leaves. |
 | Q | Cycle nearby E targets while standing still. |
 | 1 / 2 / 3 | Select red power, blue evidence or yellow access. At the cemetery, 1 toggles the surface barrier. |
-| 1 / 2 / 3 inside the Archive reader | Play A low, B middle or C high when the screen says YOUR TURN. R replays the current call. Esc leaves. Accepted calls stay filed for this case. |
+| 1 / 2 / 3 during calls | Play red low, blue middle or yellow high when the screen says YOUR TURN. R replays the current call. Esc leaves. Accepted calls stay filed for this case. |
 | F | Send a carrier pulse. The Security router, Lab receivers and Containment nodes use E to submit the selected channel. |
 | G | Guided (default), Assisted, Immersive. The pause screen also shows the selected mode. |
+| N / I then N | Open the scanner notebook. Left/Right browses sources, I returns to the log. |
+| J / B | Change the objective marker between Always on, Adaptive and Off / briefly show a direction. J works on the title and pause screens as well. |
+| Esc, then Tab | Switch between Settings and Field controls. In Settings use Up / Down then Space or press the highlighted shortcut. Enter or Esc resumes. |
+| Rover | Arrows drive, 1/2/3 tune on rings, E picks up or docks. B gives a tip. R restarts this leg and Esc leaves with progress. |
+| Mirror | Space aims at Voss and fires, click aims manually, R replenishes rounds. Esc then X withdraws. During a call R replays. Approach the fallen copy and press E. Echo the numbers in order. A wrong note wakes it and preserves broken hearts. |
+| L | Break sight, then ring a marked fixture to misdirect a nearby patrol. |
+| Esc settings | Left / Right adjusts music. A / D adjusts effects. V reduces motion. |
+| Final escape | Follow blue arrows and use E at doors and the surface call box. R or Enter retries the escape after failure. |
 | H | Open the current lead. Enter reveals destination, object, then procedure. Left steps back. |
 | M | Facility connections. Left/Right inspects a visited room's filed point of interest. |
 | I | Investigation log. Left/Right switches between lead and evidence. Up/Down pages the evidence index. |
@@ -65,11 +89,11 @@ Press **Enter** on the title screen. Left/Right selects **Field**, **Story** or 
 | Esc / V / K | Pause or resume / reduce horror effects / toggle timed nudges. Manual H stays available. |
 | F5 / F6 / F8 / F9 | Reload the active CP5 profile / show balance diagnostics / show collision geometry / export telemetry. |
 
-Search, inventory, item selection, the log, map, interviews, access readouts, field guide and pause menu freeze the simulation. A short pickup or scanner notification appears during play. Capture costs one life. R at Game Over retries the checkpoint with the case intact. Enter at Game Over returns to the title for a fresh investigation.
+Search, inventory, item selection, the log, map, interviews, access readouts, field guide and pause menu freeze the simulation. A short pickup or scanner notification appears during play. Ordinary capture costs one life. The timed return has its own retry. R at Game Over retries the checkpoint with the case intact. Enter at Game Over returns to the title for a fresh investigation.
 
 ## Merge into the existing VS Code checkout
 
-Playing the extracted folder works independently of your checkout. The merge utility recognizes the original November checkout, the professor-demo ZIP and the December Resonance ZIP. Extract this update beside your local project, for example in Downloads. Open that extracted folder in VS Code to run the preview. It previews each change and puts originals of replaced files in a sibling backup folder. If a local text edit and the update touch different lines, Git can combine them using the included common version. If edits overlap, it lists the files and stops before writing. Files outside the update stay in your checkout. Leave old patch directories and older personal assets in your own checkout if you need them for course history.
+Playing the extracted folder works independently of your checkout. The merge utility recognizes the original November checkout, the professor-demo, Resonance, Dispatch, Counterphase and Last Transmission ZIPs. Extract this update beside your local project, for example in Downloads. Open that extracted folder in VS Code to run the preview. It previews each change and puts originals of replaced files in a sibling backup folder. If a local text edit and the update touch different lines, Git can combine them using the included common version. If edits overlap, it lists the files and stops before writing. Files outside the update stay in your checkout. Leave old patch directories and older personal assets in your own checkout if you need them for course history.
 
 From the terminal in the **extracted** game folder:
 
@@ -97,3 +121,5 @@ The first command previews. The second writes the listed changes. To keep the re
 - **docs/** and **telemetry/** retain course checkpoint documentation and sample observations. Earlier documents describe earlier builds. Current player instructions are the root documents.
 
 The release is maintained in the top-level `src`. The QA harness runs in a temporary checkout and leaves normal play and existing telemetry alone. Optional verification and merge tools use Python 3. To rebake the room atlas from its editable fixture master and level JSON, install Pillow and NumPy, then run `python3 tools/bake_annex_rooms.py`. The three notes and both responses can be regenerated with `python3 tools/make_carrier_audio.py`. Playing from source uses Odin and its bundled raylib. The packaged Linux build can run without a compiler. The five new audio cues can be reproduced with `python3 tools/make_dispatch_audio.py`. To repeat the map checks run `python3 tools/validate_levels.py`. With a working graphical desktop and the Odin compiler on PATH, run `python3 tools/run_qa.py` for gameplay playback.
+
+Run `python3 tools/validate_incidents.py` for the independent rover, pitch, melody and arena checks. The new shell, receiver plates and score can be rebuilt with Python and Pillow using `python3 tools/make_transmission_assets.py`. The two new mono effects can be regenerated with `python3 tools/make_incident_audio.py`.
