@@ -123,6 +123,7 @@ write_telemetry_snapshot :: proc(game: ^Game) -> bool {
         CONTAINMENT,%.2f
         FINAL_AREA,%.2f
         STORAGE,%.2f
+        BATHROOM,%.2f
 
         objective,seconds,completed
         VISITOR_TERMINAL,%.2f,%t
@@ -160,6 +161,7 @@ write_telemetry_snapshot :: proc(game: ^Game) -> bool {
         game.telemetry.room_seconds[int(Room_ID.CONTAINMENT)],
         game.telemetry.room_seconds[int(Room_ID.FINAL_AREA)],
         game.telemetry.room_seconds[int(Room_ID.STORAGE)],
+        game.telemetry.room_seconds[int(Room_ID.BATHROOM)],
         game.telemetry.objective_seconds[int(Objective_ID.VISITOR_TERMINAL)], objective_complete(game, .VISITOR_TERMINAL),
         game.telemetry.objective_seconds[int(Objective_ID.HIDDEN_STAIRWAY)], objective_complete(game, .HIDDEN_STAIRWAY),
         game.telemetry.objective_seconds[int(Objective_ID.RECEPTION_POWER)], objective_complete(game, .RECEPTION_POWER),

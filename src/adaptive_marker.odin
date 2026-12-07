@@ -26,6 +26,11 @@ cycle_marker :: proc(g:^Game) {
     t:=&g.bearing
     t.pref=Marker_Pref((int(t.pref)+1)%len(Marker_Pref));t.custom=true
     t.shown=0;t.age=0;t.score=0;t.uses=0;t.best=0;t.count=0;t.slot=0
+    switch t.pref {
+    case .ALWAYS:setting_feedback(g,"OBJECTIVE MARKER / always on")
+    case .ADAPTIVE:setting_feedback(g,"OBJECTIVE MARKER / adaptive")
+    case .OFF:setting_feedback(g,"OBJECTIVE MARKER / off; B for a route")
+    }
 }
 marker_visible :: proc(g:^Game)->bool {return g.bearing.pref==.ALWAYS || g.bearing.shown>0}
 marker_use :: proc(g:^Game,index:int) {

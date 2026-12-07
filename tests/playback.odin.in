@@ -322,7 +322,9 @@ finish_link :: proc(g:^Game,exercise:bool) {
             frame(g)
         case .REPLY:
             if exercise && !wrong && g.link.broken==1 {
+                submissions:=g.telemetry.wrong_puzzle_submissions
                 tap(g,.THREE);assert(g.link.refused && g.link.broken==1 && g.link.hits==0 && g.link.phase==.RECOVER)
+                if g.telemetry.enabled {assert(g.telemetry.wrong_puzzle_submissions==submissions+1)}
                 photo(g,"rejected.png");wrong=true;continue
             }
             if exercise && !replayed {tap(g,.R);assert(g.link.phase==.LISTEN);replayed=true;continue}
@@ -367,11 +369,11 @@ meet :: proc(g:^Game,p:Person){
 show_help :: proc(g:^Game){
     room:=g.room
     recover_operator(g,room)
-    tap(g,.H)
-    if recover_operator(g,room) {tap(g,.H)}
-    if g.casework.page!=.GUIDE {fmt.panicf("Guide did not open in %v, state %v, page %v",g.room,g.state,g.casework.page)}
+    tap(g,.N)
+    if recover_operator(g,room) {tap(g,.N)}
+    if g.casework.page!=.NOTES {fmt.panicf("Guide did not open in %v, state %v, page %v",g.room,g.state,g.casework.page)}
     for _ in 0..<3 {tap(g,.ENTER)}
-    assert(g.casework.guide_depth==3);tap(g,.H)
+    assert(g.casework.guide_depth==3);tap(g,.N)
 }
 campaign :: proc(g:^Game){
     photo(g,"title.png")
@@ -513,7 +515,10 @@ incident_checks :: proc(g:^Game) {
     near,found:=nearby_note(g);assert(found && near==.ROUTER)
     if !notebook_scene_recorded {photo(g,"c17-field-note.png")}
     tap(g,.N);assert(g.casework.page==.NOTES && g.note_cursor==.ROUTER)
+    tap(g,.DOWN);assert(g.casework.notes_tab==1)
     if !notebook_scene_recorded {photo(g,"c17-notebook.png");notebook_scene_recorded=true}
+    tap(g,.DOWN);assert(g.casework.notes_tab==2)
+    tap(g,.UP);assert(g.casework.notes_tab==1)
     tap(g,.N);tap(g,.B);photo(g,"transmission-bearing.png")
     change_room(g,.RECEPTION,{530,410});g.reception_power=false;g.reception_power_transition=0
     assert(note_known(g,.ROUTER) && !note_known(g,.NODES))
@@ -809,11 +814,29 @@ dispatch_checks :: proc(g:^Game) {
     tap(g,.ENTER);tap(g,.ESCAPE);frame(g);assert(!g.dispatch.route.valid)
     tap(g,.ESCAPE);tap(g,.G);assert(g.dispatch.mode==.GUIDED)
     tap(g,.ESCAPE);frame(g);assert(g.dispatch.route.valid)
-    for k in ([3]rl.KeyboardKey{.TAB,.M,.H}) {
+    for k in ([3]rl.KeyboardKey{.TAB,.M,.N}) {
         tap(g,k);assert(modal_active(g) && !g.dispatch.route.valid)
         tap(g,.ESCAPE);frame(g);assert(!modal_active(g) && g.dispatch.route.valid)
     }
+    marker:=g.bearing.pref;hints:=g.hints_enabled
     tap(g,.G);assert(g.dispatch.mode==.ASSISTED && g.casework.difficulty==difficulty)
+    assert(g.bearing.pref==marker && g.hints_enabled==hints)
+    tap(g,.G);assert(g.dispatch.mode==.IMMERSIVE && g.bearing.pref==marker && g.hints_enabled==hints)
+    tap(g,.J);assert(g.dispatch.mode==.IMMERSIVE && g.hints_enabled==hints)
+    tap(g,.K);assert(g.dispatch.mode==.IMMERSIVE && g.hints_enabled!=hints)
+    tap(g,.K);for g.bearing.pref!=marker {tap(g,.J)}
+    if g.hints_enabled {
+        s:=active_lead(g);g.message_timer=0
+        g.hint_elapsed[s]=0;g.hint_stage[s]=0
+        update_hint_system(g,g.tuning.hint_interval_seconds+1)
+        assert(g.hint_stage[s]==1 && g.hint_notification_timer>0)
+    }
+    tap(g,.G);tap(g,.G);assert(g.dispatch.mode==.ASSISTED && g.bearing.pref==marker && g.hints_enabled==hints)
+    tap(g,.N);assert(g.casework.page==.NOTES && g.casework.notes_tab==0)
+    tap(g,.ENTER);assert(g.casework.guide_depth==1)
+    tap(g,.DOWN);assert(g.casework.notes_tab==1)
+    tap(g,.DOWN);assert(g.casework.notes_tab==2)
+    tap(g,.N);assert(!modal_active(g))
     reset_progress(g);g.state=.PLAYING;g.reception_power=true
     change_room(g,.ARCHIVE,{102,295});finish_scene(g)
     g.scanner_mode=.BLUE
@@ -901,7 +924,7 @@ play_relay :: proc(g:^Game,exercise_retries:bool) {
     frozen:=g.world_time;point:=g.entities[g.player_index].position;initial_lives:=g.lives
     mode:=g.scanner_mode
     guidance:=g.dispatch.mode
-    for k in ([8]rl.KeyboardKey{.ONE,.UP,.F,.M,.H,.Q,.TAB,.G}) {tap(g,k)}
+    for k in ([8]rl.KeyboardKey{.ONE,.UP,.F,.M,.N,.Q,.TAB,.G}) {tap(g,k)}
     assert(g.hatch.entered==0 && g.hatch.completed==0 && g.scanner_mode==mode && g.dispatch.mode==guidance && !g.dispatch.route.valid)
     assert(g.world_time==frozen && point==g.entities[g.player_index].position && !g.inventory_open && g.casework.page==.NONE)
     for stage in 0..<3 {

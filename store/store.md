@@ -48,16 +48,15 @@ On the title screen, use **Left/Right** to select **Field**, **Story** or **Nigh
 | 1 / 2 / 3 | Select the red (power), blue (evidence) or yellow (access) scanner band. At the cemetery, 1 toggles the surface barrier. |
 | F | Emit a scanner pulse to reveal or activate compatible objects. Use E at the Security router, Laboratory receivers and bridge; Containment nodes accept E or a nearby F pulse. |
 | L | After breaking line of sight, activate a marked fixture to distract a nearby patrol. |
-| G | Cycle Guided, Assisted and Immersive guidance. |
+| G | Cycle Guided, Assisted and Immersive written guidance, independently of objective markers and timed hints. |
 | J / B | Change objective-marker visibility / briefly reveal route direction. |
-| H | Open the current lead; Enter reveals progressively more guidance, Left steps back. |
 | M | Open the facility map; Left/Right browses visited rooms. |
 | I | Open the investigation log; Left/Right changes lead/evidence view, Up/Down pages the evidence index. |
-| N / I then N | Open the scanner notebook; Left/Right browses sources, I returns to the log. |
+| N / I then N | Open Notes; Up/Down switches lead, scanner notes and evidence. Enter/Right reveals lead details. Left steps back or browses pages; I returns to the log. |
 | Tab | Open inventory; arrows, W/S or mouse wheel select an item, E or Enter equips it. |
 | Arrows / W/S / Wheel; E / Enter; I / Esc | Navigate, confirm or close search and item-use menus. Mouse selection is also supported. |
 | Esc | Pause/resume; Tab in pause switches between Settings and Field controls. |
-| V / K | Toggle reduced horror effects / timed hints. Manual H guidance remains available. |
+| V / K | Toggle reduced horror effects / timed hints. Manual guidance remains available in Notes (N). |
 
 ### Puzzle and combat controls
 
@@ -88,7 +87,7 @@ The game is built using **Odin and raylib** and is intended for desktop play.
 | Storage | Keep the complete extracted game, including `assets/` and `data/`. Allow additional space for builds and telemetry; a minimum storage requirement has not been measured. |
 | Building from source | Full Odin distribution with `vendor:raylib`, native linker and platform development libraries. On macOS, install Xcode Command Line Tools. Python is not required to play. |
 
-The standalone Mac package still requires independent second-machine testing. No minimum FPS, hardware or cross-platform compatibility guarantee is claimed. See the [build and run instructions](../README.md) and [final QA notes](../docs/qa-final.md).
+The standalone Mac package still requires independent second-machine testing. No minimum FPS, hardware or cross-platform compatibility guarantee is claimed. See the [build and run instructions](../README.md) and [final QA notes](../docs/history/qa-final.md).
 
 ## Content note
 
@@ -105,7 +104,7 @@ Contains fictional abduction and missing-person themes, distress, depictions of 
 - **Debugging, balancing and testing:** AI helped investigate collision and progression problems, refine enemy and boss behaviour, review difficulty balance and create automated validation and playback tests. Automated results are not a substitute for independent human playtesting or platform compatibility tests.
 - **Documentation and promotional material:** AI assisted with the README, design and technical documentation, attribution, release review and this store page. ChatGPT also edited the gameplay trailer from my recorded footage, added cinematic captions and mixed existing original synthesized game audio with new synthesized horror effects; no AI-generated gameplay footage was substituted for the recordings.
 
-See [ATTRIBUTION.md](../ATTRIBUTION.md) and the [asset inventory](../docs/assets.csv) for further credits, asset provenance and outstanding rights checks. AI assistance does not establish third-party redistribution permission.
+See [ATTRIBUTION.md](../ATTRIBUTION.md) and the [asset inventory](../docs/history/assets.csv) for further credits, asset provenance and outstanding rights checks. AI assistance does not establish third-party redistribution permission.
 
 ## Gameplay trailer
 

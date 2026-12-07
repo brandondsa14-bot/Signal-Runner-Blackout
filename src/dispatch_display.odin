@@ -35,7 +35,7 @@ draw_field_route :: proc(g:^Game) {
             if distance>=49 {field_arrow(foot+direction*47,direction,4)}
         }
     }
-    if r.arrived || g.dispatch.mode==.ASSISTED || e.kind==.DOOR_TRIGGER {
+    if r.arrived || e.kind==.DOOR_TRIGGER || marker_visible(g) {
         anchor:=rl.Vector2{e.position.x+e.size.x*0.5,clamp(e.position.y-8,115,532)}
         route_diamond(anchor,7,INK);route_diamond(anchor,5,ROUTE_BLUE)
         if g.dispatch.mode==.ASSISTED {
@@ -44,11 +44,13 @@ draw_field_route :: proc(g:^Game) {
             else {
                 #partial switch s {
                 case .BARRIER:verb="1  ENABLE"
-                case .COATING,.LOCK_BUS,.RELAY,.DECRYPT,.EVAN:verb="F  PULSE"
+                case .COATING,.LOCK_BUS,.RELAY,.DECRYPT:verb="F  PULSE"
+                case .EVAN:if g.stations.reconstructed {verb="E  INSPECT"} else {verb="F  PULSE"}
                 case .INDUCTION:verb="E  CALL DISPATCH"
                 case .BADGE,.BRASS,.MANUAL,.CARD,.WASH_BADGE:verb="E  SEARCH"
                 case .SECURITY_DOOR,.ARCHIVE_DOOR,.ECHO:verb="E  READER"
-                case .ROUTER,.A,.B,.C,.NODE_A,.NODE_B,.NODE_C:verb="E  TUNE"
+                case .ROUTER,.A,.B,.C:verb="E  TUNE"
+                case .NODE_A,.NODE_B,.NODE_C:verb="F / E  LINK"
                 case:verb="E  INSPECT"
                 }
             }
@@ -62,47 +64,44 @@ draw_field_route :: proc(g:^Game) {
     }
 }
 
+// Fit the actual body font to a bounded line instead of cutting off words.
+objective_line :: proc(g:^Game,words:cstring,x,y,width,size:i32,c:rl.Color) {
+    px:=size
+    for px>10 && rl.MeasureTextEx(g.resources.body,words,f32(px),0).x>f32(width) {px-=1}
+    panel_type(g,words,x,y,px,c)
+}
 draw_dispatch_header :: proc(g:^Game) {
     s:=active_lead(g);l:=LEADS[s]
+    threat:=guidance_threat(g)
+    accent:=MINT
+    if threat {accent=AMBER}
+    rl.DrawRectangle(8,4,450,86,{9,16,19,255})
+    rl.DrawRectangleLines(8,4,450,86,{64,88,91,255})
+    rl.DrawRectangle(8,4,3,86,accent)
+    label:cstring="CURRENT OBJECTIVE"
+    if threat {label="PURSUIT / BREAK SIGHT"}
+    else if g.dispatch.new_lead>0 {
+        label="OBJECTIVE UPDATE"
+        glow:=rl.Color{43,78,73,u8(220*clamp(g.dispatch.new_lead/0.7,0,1))}
+        rl.DrawRectangle(11,5,445,15,glow)
+    }
+    objective_line(g,label,17,6,170,11,accent)
     mission:cstring="FIND THE FOUR"
     if filed_people(g)==4 {mission="PROTECT THE PROOF"}
     if g.case_transmitted {mission="MEET LEAH"}
-    panel_type(g,rl.TextFormat("%s   /   %s",mission,case_chapter(g)),16,5,15,AMBER)
-    if g.dispatch.new_lead>0 && !guidance_threat(g) {
-        rl.DrawRectangle(9,25,446,23,{37,62,62,255});rl.DrawRectangle(8,25,3,23,MINT)
-    }
-    draw_text_wrapped(l.title,16,28,443,19,20,PAPER,1,g.resources.body)
-    {
-        route:=l.object
-        if g.room==l.room {
-            #partial switch s {
-            case .INDUCTION:route="E   Call dispatch at the west bench"
-            case .EVAN:route="2 then F   Read the wrist tape at the southwest cot"
-            case .RELAY:route="1 RED then F   /   Northeast panel"
-            case .NODE_A,.NODE_B,.NODE_C:
-                if !note_known(g,.NODES) {route="Check the tank glass for colours. F links a node."}
-            case .COUNTER:route="E   Open the mirror locker and confront Voss"
-            case .RELEASE:route="E   Send the evidence from the centre mirror"
-            case .ROUTER:if g.security_sequence_step==4 {route="E   Resume the rover at the central router"}
-            }
-        }
-        if g.room!=l.room {
-            to,side,ok:=next_passage(g,l.room)
-            if ok {route=rl.TextFormat("Take %s exit to %s",side,room_name(to))}
-            else {route="Check the door reader or open H for the missing requirement."}
-        }
-        draw_text_wrapped(route,16,51,437,15,16,MINT,1,g.resources.body)
-        draw_text_wrapped(lead_reason(s),16,71,437,13,15,SLATE,1,g.resources.body)
-    }
+    objective_line(g,rl.TextFormat("%s / %s",mission,case_chapter(g)),190,6,259,11,AMBER)
+    objective_line(g,l.title,17,22,432,22,rl.WHITE)
+    objective_line(g,lead_direction(g,s),17,49,432,15,PAPER)
+    objective_line(g,lead_instruction(g,s),17,69,432,15,MINT)
     count:=0
     for objective in Lead {if lead_done(g,objective) {count+=1}}
     rl.DrawText(rl.TextFormat("CASE  %d / %d     PEOPLE  %d / 4",i32(count),i32(len(Lead)),i32(filed_people(g))),632,78,11,PAPER)
 }
 draw_dispatch_receipt :: proc(g:^Game) {
-    if g.dispatch.time<=0 || modal_active(g) || g.player_hidden || guidance_threat(g) {return}
+    if g.dispatch.time<=0 || modal_active(g) || g.player_hidden || guidance_threat(g) || g.dispatch.settings_time>0 {return}
     // The spare band between the door sill and the controls is outside the walkable floor.
     rl.DrawRectangle(16,568,294,41,INK)
-    label:cstring="DISPATCH  /  FILED"
+    label:cstring="OBJECTIVE  /  COMPLETED"
     ribbon:=MINT
     #partial switch g.dispatch.receipt_lead {
     case .LENA,.MATEO,.EVAN:label="CASE FILE   /   IDENTIFICATION";ribbon=AMBER
@@ -113,7 +112,7 @@ draw_dispatch_receipt :: proc(g:^Game) {
     if g.dispatch.receipt_checkpoint && g.dispatch.receipt=="Recovery point updated" {label="DISPATCH  /  CHECKPOINT"}
     rl.DrawRectangle(16,568,3,41,ribbon)
     rl.DrawText(label,26,573,11,ribbon)
-    draw_text_wrapped(g.dispatch.receipt,26,588,276,14,17,PAPER,1,g.resources.body)
+    objective_line(g,g.dispatch.receipt,26,588,276,14,PAPER)
 }
 
 lead_reason :: proc(s:Lead)->cstring {

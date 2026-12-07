@@ -10,9 +10,27 @@ radio_key :: proc(g:^Game,k:cstring,x,y,w:i32,active:bool) {
     width:=rl.MeasureTextEx(g.resources.body,k,16,0).x
     panel_type(g,k,x+(w-i32(width))/2,y+4,16,fg)
 }
+setting_feedback :: proc(g:^Game,label:cstring) {
+    g.dispatch.settings_label=label;g.dispatch.settings_time=3.2
+    rl.PlaySound(g.resources.radio_tick)
+}
+cycle_horror :: proc(g:^Game) {
+    g.reduced_fx=!g.reduced_fx
+    mix_fx(g)
+    if g.reduced_fx {stop_room_accents(g)}
+    if g.reduced_fx {setting_feedback(g,"REDUCED / less shake, flashes and loud accents")}
+    else {setting_feedback(g,"FULL / original horror intensity")}
+}
+draw_settings_feedback :: proc(g:^Game) {
+    if g.dispatch.settings_time<=0 || modal_active(g) || guidance_threat(g) || g.player_hidden {return}
+    rl.DrawRectangle(16,568,294,41,INK);rl.DrawRectangle(16,568,3,41,MINT)
+    rl.DrawText("FIELD RADIO / SETTING CHANGED",26,573,11,MINT)
+    objective_line(g,g.dispatch.settings_label,26,588,276,14,PAPER)
+}
 pause_choice :: proc(g:^Game,i:int) {
-    switch i {case 0:cycle_guidance(g);case 1:cycle_marker(g);case 2:g.reduced_fx=!g.reduced_fx
-    case 3:g.hints_enabled=!g.hints_enabled;g.hint_notification_timer=0}
+    switch i {case 0:cycle_guidance(g);case 1:cycle_marker(g);case 2:cycle_horror(g)
+    case 3:g.hints_enabled=!g.hints_enabled;g.hint_notification_timer=0
+        if g.hints_enabled {setting_feedback(g,"TIMED HINTS / on")} else {setting_feedback(g,"TIMED HINTS / off")}}
 }
 draw_pause_radio :: proc(g:^Game) {
     rl.DrawRectangle(40,45,1020,508,INK);rl.DrawRectangleLines(40,45,1020,508,SLATE)
@@ -28,12 +46,17 @@ draw_pause_radio :: proc(g:^Game) {
         fx:cstring="Full";if g.reduced_fx {fx="Reduced"}
         hints:cstring="On";if !g.hints_enabled {hints="Off"}
         modes:=[4]cstring{GUIDANCE_NAME[g.dispatch.mode],MARKER_NAMES[g.bearing.pref],fx,hints}
-        help:=[4]cstring{"How much direction the radio gives.","When the path appears on the floor.","Reduce flashes and loud accents.","Offer a clue after a quiet stretch."}
+        direction:cstring="Names targets; shows essential controls."
+        if g.dispatch.mode==.ASSISTED {direction="Exact locations and extra directions."}
+        else if g.dispatch.mode==.IMMERSIVE {direction="Goals and controls; explore independently."}
+        horror:cstring="Original flashes, shake and loud accents."
+        if g.reduced_fx {horror="Less motion, flashes and horror accents."}
+        help:=[4]cstring{direction,"Independent floor arrows / markers.",horror,"Timed clues; independent of route guidance."}
         for label,i in labels {
             y:=i32(198+i*52);selected:=i==g.casework.pause_row
             if selected {rl.DrawRectangle(65,y-5,969,52,{40,59,63,255});rl.DrawRectangle(65,y-5,4,52,MINT)}
             radio_key(g,hot[i],83,y+4,39,selected);panel_type(g,label,141,y+4,20,PAPER)
-            panel_type(g,modes[i],430,y+6,18,MINT);panel_type(g,help[i],626,y+8,16,SLATE)
+            panel_type(g,modes[i],430,y+6,18,MINT);draw_text_wrapped(help[i],626,y+4,399,15,17,SLATE,2,g.resources.body)
         }
         panel_type(g,rl.TextFormat("Music    %d%%",i32(g.score.music*10)),142,419,18,PAPER)
         panel_type(g,"Left / Right",300,420,16,MINT)
@@ -41,15 +64,15 @@ draw_pause_radio :: proc(g:^Game) {
         panel_type(g,"A / D",746,420,16,MINT)
         panel_type(g,"Up / Down   Select       Space   Change       Esc / Enter   Resume",79,477,17,PAPER)
     } else {
-        keys:=[14]cstring{"WASD","E","Q","1 2 3","F","B","H","I","Tab","M","N","R","Space","Esc"}
-        actions:=[14]cstring{"Move (or arrow keys)","Use the gold-bracketed target","Cycle nearby targets","Select carrier / play a note","Send a scanner pulse","Show the route for 7 seconds","Reveal one clue at a time","Read case file / evidence","Open carried items in a room","Inspect the facility map","Read recovered scanner notes","Replay call / reload in combat","Fire during mirror encounter","Resume or leave a puzzle"}
+        keys:=[14]cstring{"WASD","E","Q","1 2 3","F","B","N","I","Tab","M","Up/Down","R","Space","Esc"}
+        actions:=[14]cstring{"Move (or arrow keys)","Use the gold-bracketed target","Cycle nearby targets","Select carrier / play a note","Send a scanner pulse","Show the route for 7 seconds","Open notes; Enter reveals a clue","Read case file / evidence","Open carried items in a room","Inspect the facility map","Switch notebook sections","Replay call / reload in combat","Fire during mirror encounter","Resume or leave a puzzle"}
         for k,i in keys {col:=i/7;row:=i%7;x:=i32(76+col*480);y:=i32(199+row*39)
             if i==0 || i==3 {
                 letters:=[4]cstring{"W","A","S","D"};n:=4
                 if i==3 {letters={"1","2","3",""};n=3}
                 for j in 0..<n {radio_key(g,letters[j],x+i32(j*27),y,24,false)}
-            } else {radio_key(g,k,x,y,73,k=="B")}
-            panel_type(g,actions[i],x+117,y+4,17,PAPER)}
+            } else {radio_key(g,k,x,y,105,k=="B")}
+            objective_line(g,actions[i],x+117,y+4,345,17,PAPER)}
         panel_type(g,"L     Ring a marked fixture to draw Voss away after breaking sight.",79,463,16,MINT)
         panel_type(g,"Tab   Settings       Esc / Enter   Resume",79,490,17,SLATE)
     }

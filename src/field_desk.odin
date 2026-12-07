@@ -22,8 +22,22 @@ update_desk :: proc(g:^Game)->bool {
  case .NOTES:
    if close || rl.IsKeyPressed(.N) {g.casework.page=.NONE}
    else if rl.IsKeyPressed(.I) {g.casework.page=.NONE;g.objectives_open=true}
-   else if rl.IsKeyPressed(.LEFT) {g.note_cursor=Note((int(g.note_cursor)+len(Note)-1)%len(Note))}
-   else if rl.IsKeyPressed(.RIGHT) {g.note_cursor=Note((int(g.note_cursor)+1)%len(Note))}
+   else if rl.IsKeyPressed(.UP) {g.casework.notes_tab=(g.casework.notes_tab+2)%3}
+   else if rl.IsKeyPressed(.DOWN) {g.casework.notes_tab=(g.casework.notes_tab+1)%3}
+   else if g.casework.notes_tab==0 {
+       if advance || rl.IsKeyPressed(.RIGHT) {
+           if g.casework.guide_depth<3 {
+               g.casework.guide_depth+=1
+               if !g.casework.notes_hint_recorded {telemetry_record_hint(g);g.casework.notes_hint_recorded=true}
+           }
+       } else if rl.IsKeyPressed(.LEFT) {g.casework.guide_depth=max(0,g.casework.guide_depth-1)}
+   } else if g.casework.notes_tab==1 {
+       if rl.IsKeyPressed(.LEFT) {g.note_cursor=Note((int(g.note_cursor)+len(Note)-1)%len(Note))}
+       else if rl.IsKeyPressed(.RIGHT) {g.note_cursor=Note((int(g.note_cursor)+1)%len(Note))}
+   } else {
+       if rl.IsKeyPressed(.LEFT) {g.casework.notes_evidence_page=max(0,g.casework.notes_evidence_page-1)}
+       else if rl.IsKeyPressed(.RIGHT) {g.casework.notes_evidence_page=min(2,g.casework.notes_evidence_page+1)}
+   }
  case .PERSON:
    if g.stations.witness_choice {witness_input(g,advance,close);return true}
    if advance {advance_person(g)} else if close {g.casework.page=.NONE}
@@ -41,7 +55,7 @@ update_desk :: proc(g:^Game)->bool {
    else if rl.IsKeyPressed(.G){cycle_guidance(g)}
    else if rl.IsKeyPressed(.J){cycle_marker(g)}
    else if rl.IsKeyPressed(.X) && link_evasion(g) {end_link(g);g.casework.page=.NONE}
-   else if rl.IsKeyPressed(.V){g.reduced_fx=!g.reduced_fx}
+   else if rl.IsKeyPressed(.V){cycle_horror(g)}
    else if rl.IsKeyPressed(.M){g.casework.map_focus=g.room;g.casework.page=.MAP}
  case .MAP:
    if close||rl.IsKeyPressed(.M)||advance{g.casework.page=.NONE}
@@ -50,10 +64,6 @@ update_desk :: proc(g:^Game)->bool {
        for unused in 0..<ROOM_COUNT {g.casework.map_focus=Room_ID((int(g.casework.map_focus)+delta+ROOM_COUNT)%ROOM_COUNT)
            if g.explored_rooms[int(g.casework.map_focus)] {break}}
    }
- case .GUIDE:
-   if close||rl.IsKeyPressed(.H)||rl.IsKeyPressed(.I){g.casework.page=.NONE}
-   else if advance||rl.IsKeyPressed(.RIGHT){g.casework.guide_depth=min(3,g.casework.guide_depth+1)}
-   else if rl.IsKeyPressed(.LEFT){g.casework.guide_depth=max(0,g.casework.guide_depth-1)}
  case .LOCK:
    if close||advance {g.casework.page=.NONE}
    else if rl.IsKeyPressed(.M){g.casework.map_focus=g.room;g.casework.page=.MAP}
@@ -72,20 +82,19 @@ desk_frame :: proc(eyebrow,title:cstring){
 }
 desk_footer :: proc(s:cstring){rl.DrawText(s,126,527,14,SLATE)}
 draw_guide :: proc(g:^Game){
- s:=active_lead(g); l:=LEADS[s]
- desk_frame("FIELD GUIDE   /   INVESTIGATION PAUSED",l.title)
- draw_text_wrapped(l.clue,126,190,812,19,24,PAPER,2,g.resources.body)
+ s:=active_lead(g);l:=LEADS[s]
+ desk_frame("MARSHALL PD / NOTES / CURRENT LEAD",l.title)
+ draw_text_wrapped(l.clue,126,215,812,18,21,PAPER,2,g.resources.body)
  labels:=[3]cstring{"DESTINATION","POINT OF INTEREST","PROCEDURE"}
  procedure:=l.action
  if n,has:=note_for_lead(s);has && !note_known(g,n) {procedure=FIELD_NOTES[n].source}
  if s==.ROUTER && g.security_sequence_step==4 && !g.security_keycard {procedure="Press E at the router to resume the rover. Tune on rings. Press E at the card, then again at the freight dock marked X."}
  values:=[3]cstring{room_name(l.room),l.object,procedure}
  for i in 0..<3 {
-   y:=i32(242+i*81)
-   if i<g.casework.guide_depth {rl.DrawText(labels[i],126,y,13,AMBER);draw_text_wrapped(values[i],126,y+23,800,18,22,PAPER,2,g.resources.body)}
+   y:=i32(269+i*75)
+   if i<g.casework.guide_depth {rl.DrawText(labels[i],126,y,13,AMBER);draw_text_wrapped(values[i],126,y+18,820,17,20,PAPER,3,g.resources.body)}
  }
- if g.casework.guide_depth<3 {desk_footer("ENTER  Reveal one more detail       LEFT  Previous       H / ESC  Close")}
- else {desk_footer("All details shown       LEFT  Previous       H / ESC  Close")}
+ desk_footer("ENTER / RIGHT Reveal clue     LEFT Previous     I Log     N / ESC Close")
 }
 draw_access :: proc(g:^Game){
  desk_frame("ACCESS READER   /   INVESTIGATION PAUSED",room_name(g.casework.lock))
@@ -166,7 +175,7 @@ draw_field_journal :: proc(g:^Game){
    if inventory_has(g,f.reward){if p==.LEAH {state="Located alive"}else{state="Identified"}}
    rl.DrawText(state,x,416,14,SLATE)
  }
- desk_footer("I  Close       RIGHT  Evidence index       N  Scanner notes       TAB  Inventory")
+ desk_footer("I  Close       RIGHT  Evidence index       N  Notes       TAB  Inventory")
 }
 draw_desk :: proc(g:^Game){
  switch g.casework.page {
@@ -174,7 +183,6 @@ draw_desk :: proc(g:^Game){
  case .NOTES:draw_note_book(g)
  case .MAP:draw_facility_map(g)
  case .LOCK:draw_access(g)
- case .GUIDE:draw_guide(g)
  case .PERSON:draw_person_panel(g)
  case .PAUSE:
    draw_pause_radio(g)

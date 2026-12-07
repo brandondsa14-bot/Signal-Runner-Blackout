@@ -2,9 +2,9 @@
 
 ## Evidence available
 
-Read CP5_BASELINE_ASSESSMENT.md, CP5_BALANCING_REPORT.md, CP5_PLAYTEST_PROTOCOL.md and CP5_DEMO_SCRIPT.md alongside data/tuning_before.json and data/tuning_after.json. The active file matches AFTER byte for byte. No separate CP6, SQ5 or SQ6 report was found. Bring any originals from your course submissions. Earlier author notes identify Brandon and Abirami and describe the harder pursuit as difficult to keep up with. Confirm attribution, date, build and individual observations. Earlier builds had different enemy terminology. Do not attribute this to the final mirror or claim those players approved Storm.
+Read [CP5_BASELINE_ASSESSMENT.md](history/CP5_BASELINE_ASSESSMENT.md), [CP5_BALANCING_REPORT.md](history/CP5_BALANCING_REPORT.md), [CP5_PLAYTEST_PROTOCOL.md](history/CP5_PLAYTEST_PROTOCOL.md) and [CP5_DEMO_SCRIPT.md](history/CP5_DEMO_SCRIPT.md) alongside data/tuning_before.json and data/tuning_after.json. The active file matches AFTER byte for byte. No separate CP6, SQ5 or SQ6 report was found. Bring any originals from your course submissions. Earlier author notes identify Brandon and Abirami and describe the harder pursuit as difficult to keep up with. Confirm attribution, date, build and individual observations. Earlier builds had different enemy terminology. Do not attribute this to the final mirror or claim those players approved Storm.
 
-The supplied telemetry/latest_after.csv (archived as CP5-after.csv) records 133.94 session seconds, three encounters, three captures, zero escapes and three checkpoint retries in Investigation. This is one snapshot labelled manual_keyboard_mac, without a tester ID or a matched BEFORE file. It suggests investigating how players break sight. It cannot establish a success rate for the campaign. F9 may replace the live snapshot, so keep a copy.
+The supplied telemetry/latest_after.csv (archived as [CP5-after.csv](history/CP5-after.csv)) records 133.94 session seconds, three encounters, three captures, zero escapes and three checkpoint retries in Investigation. This is one snapshot labelled manual_keyboard_mac, without a tester ID or a matched BEFORE file. It suggests investigating how players break sight. It cannot establish a success rate for the campaign. F9 may replace the live snapshot, so keep a copy.
 
 ## Intended difficulty
 
@@ -23,7 +23,7 @@ Start gently enough to discover E and the scanner, raise pressure while searchin
 | Intro / investigation |1 / 1|0.75 / 0.88|Teach before heavy pursuit|
 | Rising / peak / resolution |1 / 1 / 1|1 / 1.12 / 1.06|Keep midgame, peak at Containment, taper after|
 
-Player speed stays 155. The separate Storm change raises mark caps from 3/4/5/6/8 to 8/11/14/17/20 with 1/2/2/3/4 pulses. Automated follow-up in playback.txt checks all stages and sampled exit paths. Human reaction and readability remain open.
+Player speed stays 155. The separate Storm change raises mark caps from 3/4/5/6/8 to 8/11/14/17/20 with 1/2/2/3/4 pulses. Automated follow-up in [playback.txt](history/playback.txt) checks all stages and sampled exit paths. Human reaction and readability remain open.
 
 ## Collect the missing evidence
 

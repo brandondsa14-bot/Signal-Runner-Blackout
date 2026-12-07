@@ -4,12 +4,12 @@ import rl "vendor:raylib"
 import "core:math"
 
 Scene :: enum { DISPATCH, CONTACT, REVELATION, HOMECOMING, CREDITS, AFTER }
-Desk_Page :: enum { NONE, PAUSE, MAP, GUIDE, LOCK, PERSON, NOTES }
+Desk_Page :: enum { NONE, PAUSE, MAP, LOCK, PERSON, NOTES }
 Difficulty :: enum { FIELD, STORY, NIGHT }
 Person :: enum { LENA, MATEO, EVAN, LEAH }
 Casework :: struct {
     interview_time:f32, pause_tab,pause_row:int, archive_seen,lift_seen,tank_seen:bool,
-    page:Desk_Page, scene:Scene, scene_time:f32, shot:int, guide_depth:int, lock:Room_ID,
+    page:Desk_Page, scene:Scene, scene_time:f32, shot:int, guide_depth,notes_tab,notes_evidence_page:int, notes_hint_recorded:bool, lock:Room_ID,
     speaking:Person, speech:int, escaped:bool, difficulty:Difficulty,
     induction:int, filing_code:bool, map_focus:Room_ID, step_time:f32, idle_lead:Lead, evidence_page:int, locker_notice:f32,
 }
@@ -83,7 +83,7 @@ SHOTS := [?]Shot{
  {0,"MARSHALL POLICE / 02:14","DISPATCH","Lena Park, reporter. Mateo Ruiz, electrician. Evan Cole, groundskeeper. Leah Morrison, EMT. Four files on your desk. Tonight the evidence line rings."},
  {1,"CHANNEL 04 / INCOMING","UNKNOWN CALLER","Officer? Under St. Mercy. The marker with the cross. Four of us came down here. Wait. That voice behind me... that's my voice."},
  {2,"COUNTY ROAD / EAST BRIDGE","DISPATCH","Second unit is stranded at the flood barrier. We've logged your location. You follow the caller ahead, with your badge and a three-band receiver."},
- {3,"ST. MERCY / VISITOR ENTRANCE","FIELD NOTE","Find all four. Bring survivors home. Walk with arrows or WASD. E inspects the gold target. Q changes targets. B shows a route. H reveals clues."},
+ {3,"ST. MERCY / VISITOR ENTRANCE","FIELD NOTE","Find all four. Bring survivors home. Walk with arrows or WASD. E inspects the gold target. Q changes targets. B shows a route. N opens Notes; Enter reveals clues."},
  {4,"SECURITY / CAMERA 03","CAMERA FEED","An empty corridor. Then a coat with a guard number. The figure turns before the camera motor moves. Two taps. The microphone is unplugged."},
  {5,"SECURITY / LOCAL AUDIO","OFFICER","He hears the scanner. Break sight behind a desk. E hides in a locker. L rings a marked fixture to draw him away. If he sees you go in, keep moving."},
  {6,"C-17 / EXPERIMENT RECORD","ARCHIVE PLAYBACK","Elias Voss. Security officer. Vale signed the order to bind a human nervous system to the annex carriers. Voss tapped twice on the glass before every test."},

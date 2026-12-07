@@ -111,6 +111,7 @@ draw_playing_interface :: proc(game: ^Game) {
     draw_pocket_note(game)
     draw_bearing_badge(game)
     draw_dispatch_receipt(game)
+    draw_settings_feedback(game)
     draw_receiver_echo(game)
     draw_hint_notification(game)
 
@@ -137,7 +138,9 @@ draw_playing_interface :: proc(game: ^Game) {
     }
 
     if game.enemy.active && game.enemy.state == .CHASE && !game.inventory_open && !game.objectives_open && !game.search_open && !game.item_use_open {
-        rl.DrawRectangleLinesEx(rl.Rectangle{x=4, y=81, width=1092, height=555}, 4, rl.Color{150, 0, 0, 170})
+        danger:=rl.Color{150,0,0,170}
+        if game.reduced_fx {danger={173,83,58,165}}
+        rl.DrawRectangleLinesEx(rl.Rectangle{x=4, y=81, width=1092, height=555}, 4, danger)
         // The lower pursuit strip already shows the direction. Keep the north door clear.
     }
 }
@@ -177,7 +180,7 @@ scanner_color :: proc(mode: Scanner_Mode) -> rl.Color {
 }
 
 draw_hud :: proc(game: ^Game) {
-    rl.DrawText("WASD / ARROWS  MOVE     E  INTERACT     Q  TARGET     I  LOG     TAB  ITEMS     M  MAP     H  LEAD     N  NOTES     ESC  PAUSE", 22, 615, 12, rl.LIGHTGRAY)
+    rl.DrawText("WASD / ARROWS  MOVE     E  INTERACT     Q  TARGET     I  LOG     TAB  ITEMS     M  MAP     N  NOTES / LEAD     ESC  PAUSE", 22, 615, 12, rl.LIGHTGRAY)
     if game.player_hidden { rl.DrawText("HIDDEN", 930, 615, 14, rl.SKYBLUE) }
     if game.show_balance {
         draw_balance_status(game)
@@ -344,7 +347,7 @@ draw_interaction_prompt :: proc(game: ^Game) {
             case .CEMETERY_DOOR:
                 if !game.cemetery_door_open { draw_prompt_with_cycle(game, "E  USE CEMETERY DOOR"); return }
             case .GRAVE_CLUE:
-                if game.hidden_stair_found { draw_prompt_with_cycle(game, "E  DESCEND HIDDEN STAIRWAY") } else { draw_prompt_with_cycle(game, "E  INSPECT GRAVESTONE") }
+                if game.hidden_stair_found { draw_prompt_with_cycle(game, "E  DESCEND HIDDEN STAIRWAY") } else { draw_prompt_with_cycle(game, rl.TextFormat("E  INSPECT GRAVESTONE  /  %d OF 3",i32(game.grave_dialogue_step))) }
                 return
             case .DOOR_TRIGGER:
                 if is_archive_reader(game,entity) && !hatch_unlocked(game) {
@@ -422,7 +425,11 @@ draw_interaction_prompt :: proc(game: ^Game) {
             case .OPTIONAL_NOTE: draw_prompt_with_cycle(game, "E  READ DOCUMENT"); return
             case .OPTIONAL_PHOTO: draw_prompt_with_cycle(game, "E  INSPECT PHOTOGRAPH"); return
             case .SEARCHABLE_CONTAINER: draw_prompt_with_cycle(game, rl.TextFormat("E  SEARCH %s", container_name(entity.container_id))); return
-            case .INSPECTABLE_PROP: draw_prompt_with_cycle(game, prop_prompt(entity.prop_id)); return
+            case .INSPECTABLE_PROP:
+                if game.room==.CONTAINMENT && game.containment_solved && game.has_experiment_log {
+                    draw_prompt_with_cycle(game,rl.TextFormat("OPTIONAL / %s",prop_prompt(entity.prop_id)));return
+                }
+                draw_prompt_with_cycle(game, prop_prompt(entity.prop_id)); return
             case .HIDE_SPOT:
                 if game.player_hidden { draw_prompt_with_cycle(game, "E  LEAVE HIDING PLACE") } else { draw_prompt_with_cycle(game, "E  HIDE") }
                 return
@@ -498,8 +505,8 @@ draw_external_hud :: proc(game: ^Game) {
         rl.DrawCircle(i32(684+15*i), 18, 5, c)
     }
     draw_equipped_item_hud(game)
-    hint: cstring = "H  FIELD GUIDE"
-    if !game.hints_enabled {hint="K  HINTS OFF"}
+    hint: cstring = "N  NOTES / LEAD"
+    if !game.hints_enabled {hint="N NOTES / K OFF"}
     rl.DrawText(hint, 755, 12, 10, rl.BEIGE)
     draw_minimap(game)
 }
@@ -648,14 +655,14 @@ draw_message :: proc(game: ^Game) {
         rl.DrawText("A RED resonance trace is pulsing across the relay.", x, 493, 17, rl.RED)
     case 41:
         rl.DrawText("RELAY 3 ONLINE.", x, 458, 21, rl.GREEN)
-        rl.DrawText("All three containment transmitters are synchronized.", x, 493, 17, rl.SKYBLUE)
-    case 42: rl.DrawText("Containment node calibrated.", x, 476, 19, rl.GREEN)
+        rl.DrawText("Relay online. Investigate the three nodes in Containment.", x, 493, 17, rl.SKYBLUE)
+    case 42: rl.DrawText(rl.TextFormat("NODE LINKED  /  %d OF 3",node_count(game)), x, 476, 19, rl.GREEN)
     case 43:
         rl.DrawText("WRONG FREQUENCY.", x, 458, 20, rl.RED)
         rl.DrawText("Progress saved. Check the tank glass for the three colours.", x, 493, 17, rl.GRAY)
     case 44:
         rl.DrawText("CONTAINMENT LOCK RELEASED.", x, 458, 20, rl.GREEN)
-        rl.DrawText("The C-17 archive drawer has opened.", x, 493, 17, rl.LIGHTGRAY)
+        rl.DrawText("All three linked. Read the C-17 log southeast of the tank.", x, 493, 17, rl.LIGHTGRAY)
     case 45:
         rl.DrawText("EVIDENCE: PROJECT RESONANCE / SUBJECT C-17", x, 458, 18, rl.GOLD)
         rl.DrawText("Former security officer Elias Voss. Neural resonance failure.", x, 493, 16, rl.LIGHTGRAY)
@@ -663,7 +670,7 @@ draw_message :: proc(game: ^Game) {
     case 47: rl.DrawText("Encryption carrier detected. BLUE frequency required.", x, 476, 18, rl.SKYBLUE)
     case 48:
         rl.DrawText("EVIDENCE MIRROR DECRYPTED.", x, 458, 20, rl.GREEN)
-        rl.DrawText("Press E to transmit the case file to Marshall PD.", x, 493, 17, rl.LIGHTGRAY)
+        rl.DrawText("Press E at the mirror to confront the carrier before transmitting.", x, 493, 17, rl.LIGHTGRAY)
     case 49:
         rl.DrawText("DOCUMENT: 'Do not transfer C-17 above ground.'", x, 458, 18, rl.BEIGE)
         rl.DrawText("Several signatures have been violently crossed out.", x, 493, 17, rl.GRAY)

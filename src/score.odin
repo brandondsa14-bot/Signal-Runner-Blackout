@@ -32,6 +32,7 @@ mix_fx :: proc(g:^Game) {
         rl.SetSoundVolume(a,0.47*k)
     }
     rl.SetSoundVolume(r.two_taps,0.38*k)
+    if g.reduced_fx {rl.SetSoundVolume(r.report,0.23*k)}
 }
 accent_hit :: proc(g:^Game,id:Accent_Hit) {
     sound:=g.resources.hits[id]
@@ -110,7 +111,9 @@ update_sound_mix :: proc(g:^Game,dt:f32=1.0/60) {
     if pause || listen {bed=0}
     s.bed+=(bed-s.bed)*min(1,dt*6)
     rl.SetMusicVolume(r.ambience_music,g.tuning.ambient_volume*s.bed*k)
-    rl.SetMusicVolume(r.undertone,0.15*s.bed*k)
+    undertone:=f32(0.15)
+    if g.reduced_fx {undertone=0.065}
+    rl.SetMusicVolume(r.undertone,undertone*s.bed*k)
     rl.UpdateMusicStream(r.ambience_music);rl.UpdateMusicStream(r.undertone)
     if g.state==.TITLE || g.room==.ENTRANCE || g.state==.ENDING {
         if !rl.IsMusicStreamPlaying(r.weather) {rl.PlayMusicStream(r.weather)}

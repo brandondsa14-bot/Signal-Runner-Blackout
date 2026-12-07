@@ -101,7 +101,7 @@ draw_receiver_echo :: proc(g:^Game) {
         rl.DrawText(rl.TextFormat("Footsteps %s",side),26,592,11,PAPER)
         return
     }
-    if g.dispatch.time>0 {return}
+    if g.dispatch.time>0 || g.dispatch.settings_time>0 {return}
     i,strength:=receiver_contact(g)
     if i<0 {return}
     rl.DrawRectangle(16,568,294,41,INK)

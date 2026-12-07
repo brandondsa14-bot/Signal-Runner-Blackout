@@ -7,10 +7,9 @@ scanner_mode_label :: proc(mode:Scanner_Mode)->cstring {return scanner_mode_name
 update_hint_system :: proc(g:^Game,dt:f32){
     lead:=active_lead(g)
     if g.casework.idle_lead!=lead {g.hint_notification_timer=0;g.casework.idle_lead=lead}
-    if g.dispatch.mode==.IMMERSIVE || !g.hints_enabled || modal_active(g) || g.message_timer>0 || g.enemy.state==.CHASE || g.player_hidden {return}
+    if !g.hints_enabled || modal_active(g) || g.message_timer>0 || g.enemy.state==.CHASE || g.player_hidden {return}
     g.hint_elapsed[lead]+=dt
     interval:=g.tuning.hint_interval_seconds
-    if g.dispatch.mode==.ASSISTED {interval=min(interval, f32(25))}
     if g.hint_elapsed[lead]>=interval {
         g.hint_elapsed[lead]=0
         g.hint_stage[lead]=min(3,g.hint_stage[lead]+1)
@@ -19,7 +18,7 @@ update_hint_system :: proc(g:^Game,dt:f32){
     }
 }
 draw_hint_notification :: proc(g:^Game){
-    if g.dispatch.mode==.IMMERSIVE || guidance_threat(g) || g.hint_notification_timer<=0 || !g.hints_enabled || modal_active(g){return}
+    if guidance_threat(g) || g.hint_notification_timer<=0 || !g.hints_enabled || modal_active(g){return}
     s:=active_lead(g); l:=LEADS[s];hint:=l.clue
     if g.hint_stage[s]==2 {hint=room_name(l.room)}
     if g.hint_stage[s]>=3 {hint=l.object}

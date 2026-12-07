@@ -185,7 +185,7 @@ handle_environment_prop :: proc(game: ^Game, id: Prop_ID, position: rl.Vector2) 
         show_custom_message(game, "WASTE PROCESSING: vent pressure on BLUE; engage bridge drive on YELLOW.", "Mateo Ruiz's initials are beside the last manual override.")
         game.case_mateo_clue = true
     case .CONTAINMENT_GLASS:
-        show_custom_message(game, "The observation glass is bowed outward.", "Finger grooves cross the isolation plate: A yellow (3), B blue (2), C red (1).")
+        show_custom_message(game, "C-17 protocol: link all three nodes to open the archive.", "A yellow (3), B blue (2), C red (1). Select a band, then F or E. Any order.")
     case .CONTAINMENT_GURNEY:
         show_custom_message(game, "The restraints were cut, not opened.", "The ID strip reads VOSS, E. — SECURITY.")
     case .STORAGE_BAG_RACK:

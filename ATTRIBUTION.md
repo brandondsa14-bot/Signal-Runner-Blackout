@@ -1,6 +1,6 @@
 # Final distribution review
 
-See the per-file inventory in docs/assets.csv (assets.csv in the playable ZIP). Hashes identify files, not ownership. Script references indicate a matching filename, not independent proof of authorship. Preserve the supplied font notice. [DejaVu](https://dejavu-fonts.github.io/) · [Odin](https://github.com/odin-lang/Odin) · [raylib](https://github.com/raysan5/raylib). Verify applicable dependency notices before distributing a binary.
+See the per-file inventory in docs/history/assets.csv (assets.csv in the playable ZIP). Hashes identify files, not ownership. Script references indicate a matching filename, not independent proof of authorship. Preserve the supplied font notice. [DejaVu](https://dejavu-fonts.github.io/) · [Odin](https://github.com/odin-lang/Odin) · [raylib](https://github.com/raysan5/raylib). Verify applicable dependency notices before distributing a binary.
 
 **Hold from public distribution.** docs/history/ATTRIBUTION-checkpoints.md identifies ambience.mp3 as derived from Danganronpa and pickup.mp3 as a Puppet Combo effect. No original links, exact creators or redistribution grants were provided. Both remain only in the original private archive. This package also omits the superseded monster_chase.wav. Neither is referenced by the active Odin source. The portable builder omits them. Check Git history and older releases separately. Confirm provenance of inherited WAVs, image masters and any modifications with the author. Historical screenshot captions refer to the builds in which they were captured.
 

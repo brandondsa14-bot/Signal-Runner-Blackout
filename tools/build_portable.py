@@ -46,11 +46,11 @@ def main():
                     if source.is_file():
                         zipped.write(source, f"{prefix}/{source.relative_to(ROOT).as_posix()}")
             start = "Double-click Play.command in Finder." if system == "Darwin" else "Run ./play.sh in this folder."
-            zipped.write(ROOT / "docs" / "assets.csv", f"{prefix}/assets.csv")
+            zipped.write(ROOT / "docs" / "history" / "assets.csv", f"{prefix}/assets.csv")
             zipped.writestr(f"{prefix}/START-HERE.txt",
                             f"Signal Runner: Blackout\n\nExtract the whole folder. {start}\n"
                             "Select Story for slower pursuit. Guided is the default. Press Enter to start.\n"
-                            "Move with arrows. E acts on the gold target. Q changes that target. H opens a lead.\n")
+                            "Move with arrows. E acts on the gold target. Q changes that target. N opens Notes and the current lead.\n")
         with ZipFile(artifact) as check:
             if check.testzip() is not None:
                 raise SystemExit("The handoff archive could not be verified.")

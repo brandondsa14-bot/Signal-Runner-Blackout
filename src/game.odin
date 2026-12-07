@@ -438,7 +438,7 @@ update_game :: proc(game: ^Game, dt: f32) {
 update_title :: proc(game:^Game){
     if rl.IsKeyPressed(.J) {cycle_marker(game)}
     if rl.IsKeyPressed(.G) {cycle_guidance(game)}
-    if rl.IsKeyPressed(.V){game.reduced_fx=!game.reduced_fx}
+    if rl.IsKeyPressed(.V){cycle_horror(game)}
     if rl.IsKeyPressed(.LEFT){game.casework.difficulty=Difficulty((int(game.casework.difficulty)+2)%3)}
     if rl.IsKeyPressed(.RIGHT){game.casework.difficulty=Difficulty((int(game.casework.difficulty)+1)%3)}
     if rl.IsKeyPressed(.ENTER){reset_progress(game);start_scene(game,.DISPATCH)}
@@ -659,7 +659,6 @@ update_playing :: proc(game: ^Game, dt: f32) {
     if rl.IsKeyPressed(.N) {open_note_book(game);return}
     if rl.IsKeyPressed(.B) {game.bearing.shown=7}
     if rl.IsKeyPressed(.M) {game.casework.map_focus=game.room;game.casework.page=.MAP;return }
-    if rl.IsKeyPressed(.H) { game.casework.page=.GUIDE;game.casework.guide_depth=0;telemetry_record_hint(game);return }
     if rl.IsKeyPressed(.I) {
         game.objectives_open = true
         game.inventory_open = false
@@ -678,14 +677,13 @@ update_playing :: proc(game: ^Game, dt: f32) {
     }
 
     if rl.IsKeyPressed(.V) {
-        game.reduced_fx = !game.reduced_fx
+        cycle_horror(game)
     }
 
     if rl.IsKeyPressed(.J) {cycle_marker(game)}
     if rl.IsKeyPressed(.G) {cycle_guidance(game)}
     if rl.IsKeyPressed(.K) {
-        game.hints_enabled = !game.hints_enabled
-        game.hint_notification_timer = 0
+        pause_choice(game,3)
     }
 
     // CP5 live tuning demonstration: edit/copy data/tuning_active.json and press

@@ -170,7 +170,7 @@ advance_link_modal :: proc(g:^Game,dt:f32) {
         }
         n:=station_band();if n==0 {return}
         m:=Scanner_Mode(n-1);b.last=m;b.lamp=0.32;rl.PlaySound(g.resources.keys[m])
-        if m!=tones[b.entered] {b.entered=0;b.refused=true;b.phase=.RECOVER;b.time=0;b.hits=0;rl.PlaySound(g.resources.mismatch);return}
+        if m!=tones[b.entered] {telemetry_record_wrong_submission(g);b.entered=0;b.refused=true;b.phase=.RECOVER;b.time=0;b.hits=0;rl.PlaySound(g.resources.mismatch);return}
         b.entered+=1;b.refused=false
         if b.entered==len(tones) {
             b.broken+=1;b.time=0;rl.PlaySound(g.resources.accepted)
@@ -279,9 +279,17 @@ draw_encounter_header :: proc(g:^Game) {
     name:cstring="TRACKING    /    Keep moving"
     if b.phase==.WARN {name="DANGER    /    Leave the marks"}
     if b.phase==.EXPOSED {name="OPEN    /    SPACE to shoot the bug"}
-    if b.phase==.DOWN || b.phase==.STAGGER {name="DOWN    /    Connect with E"}
-    panel_type(g,name,590,14,20,MINT)
-    panel_type(g,"Echo the call to break a heart.",590,50,17,SLATE)
+    if b.phase==.STAGGER {name="STAGGERED / Move closer"}
+    if b.phase==.DOWN {name="DOWN / Approach + E"}
+    colour:=MINT;if b.phase==.WARN {colour=AMBER}
+    rl.DrawRectangle(578,5,511,85,{9,16,19,255});rl.DrawRectangle(578,5,4,85,colour)
+    objective_line(g,name,591,13,488,22,colour)
+    detail:cstring="Stay moving until the shell opens."
+    if b.phase==.WARN {detail="Leave the marked floor; use clear space."}
+    if b.phase==.EXPOSED {detail="SPACE fires; R reloads; avoid solid cover."}
+    if b.phase==.STAGGER {detail="Get close while the plates fold."}
+    if b.phase==.DOWN {detail="Press E in range before recovery."}
+    objective_line(g,detail,591,48,488,17,PAPER)
 }
 draw_link_keys :: proc(g:^Game,x,y:i32) {
     b:=&g.link

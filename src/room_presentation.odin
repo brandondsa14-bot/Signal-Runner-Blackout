@@ -100,7 +100,13 @@ room_instruments :: proc(g:^Game) {
         draw_containment_node(520,430,g.containment_node_b,.BLUE,"B")
         draw_containment_node(860,320,g.containment_node_c,.RED,"C")
         world_tag(522,368,"C-17",AMBER)
-        world_tag(440,133,rl.TextFormat("NODES  %d/3   /   ANY ORDER",node_count(g)),MINT)
+        if !g.containment_solved {
+            world_tag(388,133,rl.TextFormat("LINK 3 NODES  /  %d/3  /  ANY ORDER",node_count(g)),MINT)
+        } else if !g.has_experiment_log {
+            world_tag(388,133,"NODES LINKED / READ C-17 ARCHIVE",MINT)
+        } else if passage_open(g,.CONTAINMENT,.FINAL_AREA) {
+            world_tag(388,133,"ARCHIVE FILED / SOUTH EXIT READY",MINT)
+        } else {world_tag(388,133,"ARCHIVE FILED / CHECK CASE REQUIREMENTS",MINT)}
         focus:=pulse_node_index(g)
         for i in 0..<g.entity_count {
             e:=&g.entities[i]
@@ -167,8 +173,9 @@ draw_active_lighting :: proc(g:^Game) {
     if g.case_transmitted || g.room==.DETENTION || g.room==.CONTAINMENT || g.room==.RECEPTION && !g.reception_power {c={240,99,70,255}}
     if g.exit_run.live && g.exit_run.left>20 {c=AMBER}
     for lx,i in lights[g.room] {
-        a:f32=27
+        a:f32=38 // Reduced: steady, brighter landmarks without pulsing.
         if !g.reduced_fx {
+            a=27
             a+=5*math.sin(g.world_time*2.2+f32(i))
             if g.case_transmitted {a+=12*(1+math.sin(g.world_time*2.8));if g.exit_run.live && g.exit_run.left<=10 {a+=24}}
             if g.room==.RECEPTION && g.reception_power_flicker>0 {a+=12*math.sin(g.world_time*16)}

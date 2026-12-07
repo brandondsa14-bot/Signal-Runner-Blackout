@@ -89,22 +89,58 @@ draw_pocket_note :: proc(g:^Game) {
     draw_text_wrapped(words,85,615,671,15,17,PAPER,1,g.resources.body)
     rl.DrawText("N  NOTES",780,618,11,AMBER)
 }
-draw_note_book :: proc(g:^Game) {
-    desk_frame("MARSHALL PD    /    SCANNER NOTEBOOK","Recovered field notes")
-    n:=g.note_cursor;entry:=FIELD_NOTES[n]
-    rl.DrawText(rl.TextFormat("%02d / %02d",i32(n)+1,i32(len(Note))),126,190,15,SLATE)
-    rl.DrawText(entry.title,126,241,25,PAPER)
-    if note_known(g,n) {
-        rl.DrawText("FILED IN THIS CASE",126,302,15,MINT)
-        draw_text_wrapped(entry.record,126,343,807,22,29,PAPER,4,g.resources.body)
-    } else {
-        rl.DrawText("SOURCE STILL OUTSTANDING",126,302,15,AMBER)
-        draw_text_wrapped(entry.source,126,343,807,22,29,PAPER,4,g.resources.body)
+draw_notes_tabs :: proc(g:^Game) {
+    tabs:=[3]cstring{"CURRENT LEAD","SCANNER NOTES","FILED EVIDENCE"}
+    for tab,i in tabs {
+        x:=i32(126+i*230);c:=SLATE
+        if i==g.casework.notes_tab {rl.DrawRectangle(x,177,216,28,{42,66,67,255});c=MINT}
+        panel_type(g,tab,x+8,184,13,c)
     }
-    desk_footer("LEFT / RIGHT   Browse sources       I   Investigation log       N / ESC   Close")
+    panel_type(g,"UP / DOWN  Section",822,185,13,SLATE)
+}
+draw_note_book :: proc(g:^Game) {
+    if g.casework.notes_tab==0 {draw_guide(g);draw_notes_tabs(g);return}
+    if g.casework.notes_tab==2 {
+        desk_frame("MARSHALL PD / NOTES / EVIDENCE","Recovered exhibits")
+        for i in 0..<4 {
+            id:=Evidence_ID(g.casework.notes_evidence_page*4+i)
+            y:=i32(217+73*i)
+            if !evidence_has(g,id) {panel_type(g,"Unfiled exhibit",126,y,14,SLATE);continue}
+            d:=evidence_def(id);kind:cstring="OPTIONAL"
+            if d.mandatory {kind="CASE REQUIRED"}
+            objective_line(g,d.title,126,y,630,18,PAPER)
+            panel_type(g,kind,785,y+3,12,MINT)
+            draw_text_wrapped(d.summary,126,y+22,825,14,15,SLATE,3,g.resources.body)
+        }
+        draw_notes_tabs(g)
+        desk_footer(rl.TextFormat("LEFT / RIGHT Page %d of 3     I Log     N / ESC Close",i32(g.casework.notes_evidence_page+1)))
+        return
+    }
+    desk_frame("MARSHALL PD / NOTES / SCANNER","Recovered field notes")
+    n:=g.note_cursor;entry:=FIELD_NOTES[n]
+    rl.DrawText(rl.TextFormat("%02d / %02d",i32(n)+1,i32(len(Note))),126,220,15,SLATE)
+    known:=note_known(g,n)
+    related:=false
+    if active,ok:=note_for_lead(active_lead(g));ok && active==n {related=true}
+    if nearby,ok:=nearby_note(g);ok && nearby==n {related=true}
+    title:=entry.title
+    if !known && !related {title="Unfiled note"}
+    rl.DrawText(title,126,257,25,PAPER)
+    if known {
+        rl.DrawText("FILED IN THIS CASE",126,310,15,MINT)
+        draw_text_wrapped(entry.record,126,350,807,22,29,PAPER,4,g.resources.body)
+    } else {
+        rl.DrawText("SOURCE STILL OUTSTANDING",126,310,15,AMBER)
+        source:cstring="Discover more of the investigation to unlock this note."
+        if related {source=entry.source}
+        draw_text_wrapped(source,126,350,807,22,29,PAPER,4,g.resources.body)
+    }
+    draw_notes_tabs(g)
+    desk_footer("LEFT / RIGHT Browse sources     I Log     N / ESC Close")
 }
 open_note_book :: proc(g:^Game) {
     if n,ok:=nearby_note(g);ok {g.note_cursor=n}
     else if n,ok:=note_for_lead(active_lead(g));ok {g.note_cursor=n}
+    g.casework.notes_tab=0;g.casework.guide_depth=0;g.casework.notes_hint_recorded=false
     g.objectives_open=false;g.casework.page=.NOTES
 }

@@ -23,13 +23,21 @@ Dispatch :: struct {
     receipt:cstring, receipt_lead,current:Lead, new_lead:f32,
     pending, checkpoint_pending, receipt_checkpoint:bool,
     time:f32,
+    initialized:bool,
+    arrived_leads, notified_leads:bit_set[Lead],
+    step:int,
+    update_pending:bool,
+    settings_time:f32,
+    settings_label:cstring,
 }
 cycle_guidance :: proc(g:^Game) {
     g.dispatch.mode=Guidance((int(g.dispatch.mode)+1)%3)
     g.dispatch.route.valid=false
-    if !g.bearing.custom {
-        if g.dispatch.mode==.IMMERSIVE {g.bearing.pref=.OFF} else {g.bearing.pref=.ALWAYS}
-        g.bearing.shown=0
+    // G only controls written guidance; J owns marker preference and K owns hints.
+    switch g.dispatch.mode {
+    case .GUIDED:setting_feedback(g,"GUIDED / targets and controls")
+    case .ASSISTED:setting_feedback(g,"ASSISTED / exact directions and controls")
+    case .IMMERSIVE:setting_feedback(g,"IMMERSIVE / goals and essential controls")
     }
 }
 case_chapter :: proc(g:^Game)->cstring {
@@ -69,7 +77,7 @@ dispatch_receipt :: proc(l:Lead)->cstring {
     case .COUNTER:return "C-17 carrier released"
     case .RELEASE:return "Packet transmitted / evacuate"
     }
-    return ""
+    return LEADS[l].title
 }
 locate_dispatch_target :: proc(g:^Game, s:Lead)->int {
     kind:Entity_Kind
@@ -240,17 +248,40 @@ update_dispatch :: proc(g:^Game,dt:f32) {
         if len(string(label))>0 {d.receipt=label;d.receipt_lead=s;d.pending=true}
     }
     lead:=active_lead(g)
-    if lead!=d.current {d.current=lead;d.new_lead=2.6}
+    step:=0
+    #partial switch lead {
+    case .SHAFT:step=g.grave_dialogue_step
+    case .INDUCTION:step=g.casework.induction
+    case .ROUTER:step=g.security_sequence_step
+    case .NODE_A,.NODE_B,.NODE_C:step=int(node_count(g))
+    case:
+    }
+    if !d.initialized || lead!=d.current {
+        d.initialized=true;d.current=lead;d.step=step
+        if lead not_in d.notified_leads {
+            d.notified_leads+=bit_set[Lead]{lead};d.new_lead=3.2;d.update_pending=true
+        } else {d.new_lead=0;d.update_pending=false}
+    } else if step!=d.step {
+        if step>d.step {d.new_lead=3.2}
+        d.step=step
+    }
+    if g.room==LEADS[lead].room && lead not_in d.arrived_leads {
+        d.arrived_leads+=bit_set[Lead]{lead};d.new_lead=3.2;d.update_pending=true
+    }
     update_field_route(g,lead)
     update_bearing(g,dt)
-    if modal_active(g) || g.player_hidden || guidance_threat(g) {return}
+    if modal_active(g) || g.player_hidden || guidance_threat(g) || link_evasion(g) || g.exit_run.live {return}
+    d.settings_time=max(0,d.settings_time-dt)
     d.new_lead=max(0,d.new_lead-dt)
-    d.time=max(0,d.time-dt)
+    if d.settings_time<=0 {d.time=max(0,d.time-dt)}
     if d.pending || d.checkpoint_pending {
         d.receipt_checkpoint=d.checkpoint_pending
         if !d.pending {d.receipt="Recovery point updated"}
         d.pending=false;d.checkpoint_pending=false;d.time=3.2
         if d.receipt_checkpoint {rl.PlaySound(g.resources.checkpoint_chime)}
         else {rl.PlaySound(g.resources.dispatch_chime)}
+        d.update_pending=false
+    } else if d.update_pending {
+        d.update_pending=false;rl.PlaySound(g.resources.dispatch_chime)
     }
 }

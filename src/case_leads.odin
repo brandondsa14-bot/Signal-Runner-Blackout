@@ -11,47 +11,47 @@ Lead :: enum {
 }
 Lead_Note :: struct {room: Room_ID, title, object, clue, action: cstring}
 LEADS := [Lead]Lead_Note{
- .TERMINAL={.ENTRANCE,"Trace the cemetery call","Visitor terminal / upper left","A green screen glows inside the gatehouse.","Move with WASD or arrows. Approach the green terminal and press E."},
- .BARRIER={.ENTRANCE,"Cross the gatehouse","Red partition / lower gap","A single carrier stripe runs through the barrier.","Press 1 to enable RED. Walk through the lower gap in the partition."},
- .GATE={.ENTRANCE,"Open the cemetery gate","Iron gate / right edge of gatehouse","The terminal key bears the gatekeeper's crest.","Approach the right-hand gate. Press E when its brackets appear."},
- .SHAFT={.ENTRANCE,"Investigate the caller's marker","Cross-marked grave / far right","One stone has fresh earth at its base.","Walk east onto the grass. Inspect the marked grave three times with E."},
- .STAIRS={.ENTRANCE,"Follow the buried signal","Stair under the grave","Warm air rises from the opening.","Press E at the opened grave to descend to Reception."},
- .FUSE={.RECEPTION,"Bring the lights back","Loose ceramic fuse / southeast floor","A fuse has rolled out of the dark power cabinet.","Take the small striped 20A fuse beside the southeast power panel with E. Q changes targets."},
- .POWER={.RECEPTION,"Bring the lights back","Power panel / southeast","The empty socket is stamped 20A.","Press E at the power panel, choose 20A Ceramic Fuse with the arrows and confirm with Enter."},
- .INDUCTION={.RECEPTION,"Commission the police scanner","Carrier bench / west wall","Dispatch can trace a live receiver. The bench plays a test call first.","Press E at the west bench. Listen to each call, then echo its lit keys from left to right. R replays."},
- .BADGE={.RECEPTION,"Get staff access","Reception desk drawer / centre","The staff clerk signed out, but left the drawer unlocked.","E at Reception Desk Drawer. Choose Reception staff ID, press Enter to take it. I closes."},
- .SECURITY_DOOR={.RECEPTION,"Reach the night-shift station","Staff door / north wall","Its reader carries the same crest as the clerk's badge.","E at the north door. Select Old Employee ID Badge and Enter. E again to enter."},
- .MANUAL={.SECURITY,"Learn the three carriers","Security officer desk / west","The router has four sockets. The operator kept instructions at the desk.","E at Security Officer Desk. Inspect Frequency Router instructions with Enter."},
- .CARD={.SECURITY,"Find the night-shift order","Handover card / west desk drawer","Harrow underlined four verbs in his handover.","Open the same desk. Inspect Night-shift handover card with Enter. I closes."},
- .ROUTER={.SECURITY,"Release the security keycard","Frequency router / centre","The handover tells you which carrier to transmit in each slot.","At the router, tap 1 E, 2 E, 3 E, 2 E. Then pilot the rover to CARD. Take it with E and return to DOCK via the freight shutter."},
- .BRASS={.RECEPTION,"Get into Records","Rusted brass key / Reception desk drawer","Security unlocked the reader, but Records still uses a physical key.","At the central Reception desk, take Rusted brass key with Enter. Keep it for the east Records door."},
- .ARCHIVE_DOOR={.RECEPTION,"Get into Records","Archive door / east wall","The archive key fits the second lock.","At the east door press E, select Rusted Brass Archive Key and Enter. E again to enter."},
- .INTAKE={.ARCHIVE,"Identify the four civilian intakes","Intake index / centre desk","Four carbon copies remain in the file tray.","Approach the desk in the middle of Records. Press E on the intake records."},
- .COATING={.ARCHIVE,"Recover the Detention access code","Eastern records shelf / upper right","Erased numbers in the east stacks reflect the evidence carrier.","At the rightmost bookcase press 2 for BLUE, then F. Code 731 is stored automatically."},
+ .TERMINAL={.ENTRANCE,"Investigate the visitor terminal","Visitor terminal / upper left","A green screen glows inside the gatehouse.","Move with WASD or arrows. Approach the green terminal and press E."},
+ .BARRIER={.ENTRANCE,"Open the red barrier","Red partition / lower gap","A single carrier stripe runs through the barrier.","Press 1 to enable RED. Walk through the lower gap in the partition."},
+ .GATE={.ENTRANCE,"Unlock the cemetery gate","Iron gate / right edge of gatehouse","The terminal key bears the gatekeeper's crest.","Approach the right-hand gate. Press E when its brackets appear."},
+ .SHAFT={.ENTRANCE,"Investigate the marked grave","Cross-marked grave / far right","One stone has fresh earth at its base.","Walk east onto the grass. Inspect the marked grave three times with E."},
+ .STAIRS={.ENTRANCE,"Descend into the facility","Stair under the grave","Warm air rises from the opening.","Press E at the opened grave to descend to Reception."},
+ .FUSE={.RECEPTION,"Collect the replacement fuse","Loose ceramic fuse / southeast floor","A fuse has rolled out of the dark power cabinet.","Take the small striped 20A fuse beside the southeast power panel with E. Q changes targets."},
+ .POWER={.RECEPTION,"Restore Reception power","Power panel / southeast","The empty socket is stamped 20A.","Press E at the power panel, choose 20A Ceramic Fuse with the arrows and confirm with Enter."},
+ .INDUCTION={.RECEPTION,"Activate the police scanner","Carrier bench / west wall","Dispatch can trace a live receiver. The bench plays a test call first.","Press E at the west bench. Listen to each call, then echo its lit keys from left to right. R replays."},
+ .BADGE={.RECEPTION,"Collect the staff ID","Reception desk drawer / centre","The staff clerk signed out, but left the drawer unlocked.","E at Reception Desk Drawer. Choose Reception staff ID, press Enter to take it. I closes."},
+ .SECURITY_DOOR={.RECEPTION,"Unlock the Security entrance","Staff door / north wall","Its reader carries the same crest as the clerk's badge.","E at the north door. Select Old Employee ID Badge and Enter. E again to enter."},
+ .MANUAL={.SECURITY,"Read the router instructions","Security officer desk / west","The router has four sockets. The operator kept instructions at the desk.","E at Security Officer Desk. Inspect Frequency Router instructions with Enter."},
+ .CARD={.SECURITY,"Read the night-shift handover","Handover card / west desk drawer","Harrow underlined four verbs in his handover.","Open the same desk. Inspect Night-shift handover card with Enter. I closes."},
+ .ROUTER={.SECURITY,"Recover the Security keycard","Frequency router / centre","The handover tells you which carrier to transmit in each slot.","At the router, tap 1 E, 2 E, 3 E, 2 E. Then pilot the rover to CARD. Take it with E and return to DOCK via the freight shutter."},
+ .BRASS={.RECEPTION,"Collect the Archive key","Rusted brass key / Reception desk drawer","Security unlocked the reader, but Records still uses a physical key.","At the central Reception desk, take Rusted brass key with Enter. Keep it for the east Records door."},
+ .ARCHIVE_DOOR={.RECEPTION,"Unlock the Records Archive","Archive door / east wall","The archive key fits the second lock.","At the east door press E, select Rusted Brass Archive Key and Enter. E again to enter."},
+ .INTAKE={.ARCHIVE,"Read the four intake records","Intake index / centre desk","Four carbon copies remain in the file tray.","Approach the desk in the middle of Records. Press E on the intake records."},
+ .COATING={.ARCHIVE,"Recover the Detention code","Eastern records shelf / upper right","Erased numbers in the east stacks reflect the evidence carrier.","At the rightmost bookcase press 2 for BLUE, then F. Code 731 is stored automatically."},
  .LENA={.ARCHIVE,"Locate Lena Park","Service shaft / northeast end of the stacks","Lena's transfer tag names a shaft beside the erased shelf.","With the files and shelf code recovered, press E at the woman's camera by the east shaft."},
-.WASH_BADGE={.BATHROOM,"Recover the relay operator's badge","Lost property / east mirror cabinet","The Archive hatch carries a staff note: M-04 turned in to the bathroom, through the north door.","In the Staff Bathroom, search LOST PROPERTY above the cracked east basin with E. Take Old Security Badge M-04 with Enter, then close with I."},
- .ECHO={.ARCHIVE,"Authenticate the Maintenance hatch","M-04 reader / south service door","A badge identifies the operator. The intercom then asks the scanner to answer three calls.","E at the south door. Present Old Security Badge M-04. Watch each call, then echo its pitches with 1, 2 and 3. R repeats it. There is no time limit."},
-  .TAPE={.LABORATORY,"Trace the groundskeeper's transfer","Calibration recording / northwest","The recorder has three tracks, one for each labelled receiver.","Enter Medical Laboratory from Security's east door. Press E on the northwest recording."},
- .A={.LABORATORY,"Align the laboratory receivers","Receiver A / left","The recording calls for the evidence carrier first.","Stand beside A. Select 2 BLUE and press E to tune A."},
- .B={.LABORATORY,"Align the laboratory receivers","Receiver B / centre","The middle station measures the power feed.","Stand beside B. Select 1 RED and press E to tune B."},
- .C={.LABORATORY,"Align the laboratory receivers","Receiver C / right","The last station authenticates the response.","Stand beside C. Select 3 YELLOW and press E to tune C."},
+.WASH_BADGE={.BATHROOM,"Recover the M-04 badge","Lost property / east mirror cabinet","The Archive hatch carries a staff note: M-04 turned in to the bathroom, through the north door.","In the Staff Bathroom, search LOST PROPERTY above the cracked east basin with E. Take Old Security Badge M-04 with Enter, then close with I."},
+ .ECHO={.ARCHIVE,"Unlock the Maintenance hatch","M-04 reader / south service door","A badge identifies the operator. The intercom then asks the scanner to answer three calls.","E at the south door. Present Old Security Badge M-04. Watch each call, then echo its pitches with 1, 2 and 3. R repeats it. There is no time limit."},
+  .TAPE={.LABORATORY,"Play the calibration recording","Calibration recording / northwest","The recorder has three tracks, one for each labelled receiver.","Enter Medical Laboratory from Security's east door. Press E on the northwest recording."},
+ .A={.LABORATORY,"Calibrate receiver A","Receiver A / left","The recording calls for the evidence carrier first.","Stand beside A. Select 2 BLUE and press E to tune A."},
+ .B={.LABORATORY,"Calibrate receiver B","Receiver B / centre","The middle station measures the power feed.","Stand beside B. Select 1 RED and press E to tune B."},
+ .C={.LABORATORY,"Calibrate receiver C","Receiver C / right","The last station authenticates the response.","Stand beside C. Select 3 YELLOW and press E to tune C."},
  .EVAN={.LABORATORY,"Identify the observation patient","Observation cot / lower left","The groundskeeper's cap and an isolation cartridge lie on the cot.","After playing the recording and aligning A, B and C, select 2 and press F at the cot. Read Evan's recovered wrist recording."},
- .LOCK_BUS={.DETENTION,"Open the Observation wing","Cell-lock bus / southwest","The code and security card authorize a lock-carrier pulse.","Enter the Lab's south door. At the southwest control box select 3 YELLOW and press F."},
- .CELL_KEY={.DETENTION,"Recover the mechanical override","Cell key / north-centre aisle","The electronic release unlatched the key rack.","Press E on the numbered key between the upper cells."},
- .BAG={.DETENTION,"Identify Cell 04's occupant","Cell 04 belongings / southeast","A matching number is stitched into the evidence bag.","Press E on the Cell 04 belongings in the southeast. The bag holds the Maintenance Badge."},
- .LEAH={.DETENTION,"Find the caller alive","Observation recess / east side","A voice finishes the transmission from the gate. The seal matches the transfer.","With Lena's seal and the Cell 04 belongings, press E at the EMT. Ask about the call, then reassure her and arrange the lift."},
- .DRIVER={.MAINTENANCE,"Restore the service circuit","Flathead / northwest tool bench","A service sketch shows a removable relay cover.","Exit Detention west. Press E on the flathead screwdriver on the northwest bench."},
- .COVER={.MAINTENANCE,"Expose Relay 3","Relay panel / northeast bench","The service cover has two flathead screws.","Press E at Relay Panel 3. Select Flathead Screwdriver, then Enter."},
- .RELAY={.MAINTENANCE,"Restore the service circuit","Open Relay 3 / northeast bench","The breaker responds to the power carrier.","Select 1 and press F at the open panel. Echo both motor calls. A pause needs no key."},
- .MATEO={.MAINTENANCE,"Find Mateo Ruiz","Relay service recess / east aisle","The restored inspection light falls on a striped work coat.","Press E beside Mateo in the east service recess. Recover his insulated bridge."},
- .NODE_A={.CONTAINMENT,"Isolate the C-17 archive","Node A / west of the tank","The node's faceplate identifies an access circuit.","Enter Maintenance's south door. At the left node select 3 YELLOW and press E."},
- .NODE_B={.CONTAINMENT,"Isolate the C-17 archive","Node B / below the tank","The lower node is the archive carrier.","At the node below the tank select 2 BLUE and press E."},
- .NODE_C={.CONTAINMENT,"Isolate the C-17 archive","Node C / east of the tank","The last node feeds the power bus.","At the right node select 1 RED and press E."},
- .LOG={.CONTAINMENT,"Identify the Clay Stalker","C-17 archive / southeast","The tank archive lets you read the original guard's name.","When all three nodes light, press E at the southeast C-17 log."},
- .DECRYPT={.FINAL_AREA,"Preserve Vale's orders","Evidence mirror / centre","The same carrier that recovered the erased code can read the mirror.","Go south from Containment. Beside the central mirror select 2 BLUE and press F."},
+ .LOCK_BUS={.DETENTION,"Release the cell locks","Cell-lock bus / southwest","The code and security card authorize a lock-carrier pulse.","Enter the Lab's south door. At the southwest control box select 3 YELLOW and press F."},
+ .CELL_KEY={.DETENTION,"Collect the cell key","Cell key / north-centre aisle","The electronic release unlatched the key rack.","Press E on the numbered key between the upper cells."},
+ .BAG={.DETENTION,"Recover Cell 04 belongings","Cell 04 belongings / southeast","A matching number is stitched into the evidence bag.","Press E on the Cell 04 belongings in the southeast. The bag holds the Maintenance Badge."},
+ .LEAH={.DETENTION,"Locate the surviving caller","Observation recess / east side","A voice finishes the transmission from the gate. The seal matches the transfer.","With Lena's seal and the Cell 04 belongings, press E at the EMT. Ask about the call, then reassure her and arrange the lift."},
+ .DRIVER={.MAINTENANCE,"Collect the flathead screwdriver","Flathead / northwest tool bench","A service sketch shows a removable relay cover.","Exit Detention west. Press E on the flathead screwdriver on the northwest bench."},
+ .COVER={.MAINTENANCE,"Remove the Relay 3 cover","Relay panel / northeast bench","The service cover has two flathead screws.","Press E at Relay Panel 3. Select Flathead Screwdriver, then Enter."},
+ .RELAY={.MAINTENANCE,"Restore Relay 3","Open Relay 3 / northeast bench","The breaker responds to the power carrier.","Select 1 and press F at the open panel. Echo both motor calls. A pause needs no key."},
+ .MATEO={.MAINTENANCE,"Locate Mateo Ruiz","Relay service recess / east aisle","The restored inspection light falls on a striped work coat.","Press E beside Mateo in the east service recess. Recover his insulated bridge."},
+ .NODE_A={.CONTAINMENT,"Link the containment nodes","Node A / west of the tank","The node's faceplate identifies an access circuit.","Enter Maintenance's south door. At the left node select 3 YELLOW and press E."},
+ .NODE_B={.CONTAINMENT,"Link the containment nodes","Node B / below the tank","The lower node is the archive carrier.","At the node below the tank select 2 BLUE and press E."},
+ .NODE_C={.CONTAINMENT,"Link the containment nodes","Node C / east of the tank","The last node feeds the power bus.","At the right node select 1 RED and press E."},
+ .LOG={.CONTAINMENT,"Read the C-17 experiment log","C-17 archive / southeast","The tank archive lets you read the original guard's name.","When all three nodes light, press E at the southeast C-17 log."},
+ .DECRYPT={.FINAL_AREA,"Decrypt the evidence mirror","Evidence mirror / centre","The same carrier that recovered the erased code can read the mirror.","Go south from Containment. Beside the central mirror select 2 BLUE and press F."},
  .COUNTER={.FINAL_AREA,"Break the C-17 carrier link","Decrypted evidence mirror / centre","Voss answers the line. The mirror can reflect his carrier back.","E opens the guard locker. Evade the marks, land shots with Space once the shell opens, then approach and press E. Echo the lamps. A wrong note wakes the shell."},
- .RELEASE={.FINAL_AREA,"Transmit and open the emergency shutter","Evidence mirror / centre","Leah's handset is paired with dispatch. A transmission powers the release.","Press E on the decrypted mirror. The evidence is sent and the surface return begins."},
- .SURFACE={.ENTRANCE,"Reach Leah at the surface call box","Visitor terminal / west gatehouse","Follow the illuminated exit bars uphill. Leah is on the lift circuit.","Follow M's marked route to Reception's south stair. Cross west through the iron gate and lower partition. Press E at the visitor terminal."},
+ .RELEASE={.FINAL_AREA,"Transmit the evidence","Evidence mirror / centre","Leah's handset is paired with dispatch. A transmission powers the release.","Press E on the decrypted mirror. The evidence is sent and the surface return begins."},
+ .SURFACE={.ENTRANCE,"Return to the visitor call box","Visitor terminal / west gatehouse","Follow the illuminated exit bars uphill. Leah is on the lift circuit.","Follow M's marked route to Reception's south stair. Cross west through the iron gate and lower partition. Press E at the visitor terminal."},
 }
 lead_done :: proc(g:^Game, s:Lead)->bool {
  switch s {
@@ -206,3 +206,119 @@ lead_location :: proc(g:^Game,s:Lead)->cstring {
  return l.object
 }
 
+
+// Presentation only: the canonical progression is still active_lead/lead_done.
+// Returned strings are consumed immediately by the renderer, never stored.
+lead_instruction :: proc(g:^Game,s:Lead)->cstring {
+    if g.room!=LEADS[s].room {
+        if g.room==.STORAGE || g.room==.PROCESSING {return "Optional area. [E] Exit when ready."}
+        if g.dispatch.mode==.ASSISTED {return "[E] Use doors; [N] for missing requirements."}
+        return "[E] Use doors to reach the objective room."
+    }
+    switch s {
+    case .TERMINAL:return "[E] Read the green terminal."
+    case .BARRIER:return "[1] Enable RED; cross the lower gap."
+    case .GATE:return "[E] Use the cemetery key."
+    case .SHAFT:return rl.TextFormat("[E] Inspect the stone (%d/3).",i32(g.grave_dialogue_step))
+    case .STAIRS:return "[E] Descend the opened stair."
+    case .FUSE:return "[E] Pick up the striped 20A fuse."
+    case .POWER:return "[E] Open panel; select fuse; Enter."
+    case .INDUCTION:return "[E] Call Dispatch; echo the lamps."
+    case .BADGE:return "[E] Search drawer; take ID with Enter."
+    case .SECURITY_DOOR:return "[E] Present staff ID; [E] enter."
+    case .MANUAL:return "[E] Search desk; Enter to read."
+    case .CARD:return "[E] Search desk; read handover."
+    case .ROUTER:
+        if g.security_sequence_step==4 {return "[E] Deploy rover; recover card and dock."}
+        return rl.TextFormat("[1-3] Select; [E] submit (%d/4).",i32(g.security_sequence_step))
+    case .BRASS:return "[E] Search drawer; take key with Enter."
+    case .ARCHIVE_DOOR:return "[E] Present brass key; [E] enter."
+    case .INTAKE:return "[E] Inspect intake records."
+    case .COATING:return "[2] BLUE then [F] scan shelf."
+    case .LENA:return "[E] Inspect the camera by the shaft."
+    case .WASH_BADGE:return "[E] Search cabinet; take M-04."
+    case .ECHO:return "[E] Present M-04; echo the calls."
+    case .TAPE:return "[E] Listen to the recording."
+    case .A,.B,.C:
+        if g.lab_audio_log && g.dispatch.mode==.ASSISTED {
+            if s==.A {return "[2] BLUE then [E] tune receiver A."}
+            if s==.B {return "[1] RED then [E] tune receiver B."}
+            return "[3] YELLOW then [E] tune receiver C."
+        }
+        return "Use recording; [1-3] select; [E] tune."
+    case .EVAN:
+        if g.stations.reconstructed {return "[E] Investigate the observation cot."}
+        return "[2] BLUE then [F] read wrist tape."
+    case .LOCK_BUS:return "[3] YELLOW then [F] release locks."
+    case .CELL_KEY:return "[E] Pick up the numbered cell key."
+    case .BAG:return "[E] Examine the evidence bag."
+    case .LEAH:return "[E] Speak to the witness; arrange rescue."
+    case .DRIVER:return "[E] Collect the screwdriver."
+    case .COVER:return "[E] Open panel; select screwdriver."
+    case .RELAY:return "[1] RED then [F]; echo both calls."
+    case .MATEO:return "[E] Investigate the service recess."
+    case .NODE_A,.NODE_B,.NODE_C:
+        if g.dispatch.mode==.ASSISTED && note_known(g,.NODES) {
+            key:cstring="3 YELLOW";if s==.NODE_B {key="2 BLUE"};if s==.NODE_C {key="1 RED"}
+            return rl.TextFormat("[%s] then [F/E] link (%d/3).",key,node_count(g))
+        }
+        return rl.TextFormat("[1-3] Select; [F] or [E] link (%d/3).",node_count(g))
+    case .LOG:return "All nodes linked. [E] Read the log."
+    case .DECRYPT:return "[2] BLUE then [F] decrypt mirror."
+    case .COUNTER:return "[E] Open the mirror link."
+    case .RELEASE:return "[E] Send the evidence to Dispatch."
+    case .SURFACE:return "[E] Contact Dispatch at the call box."
+    }
+    return ""
+}
+
+lead_direction :: proc(g:^Game,s:Lead)->cstring {
+    l:=LEADS[s]
+    if g.room!=l.room {
+        if g.dispatch.mode==.IMMERSIVE {return room_name(l.room)}
+        if to,side,ok:=next_passage(g,l.room);ok {return rl.TextFormat("%s exit > %s",side,room_name(to))}
+        return "Check the door reader for requirements."
+    }
+    if s==.NODE_A || s==.NODE_B || s==.NODE_C {
+        if !note_known(g,.NODES) {return "Inspect the tank glass for the protocol."}
+        if g.dispatch.mode==.ASSISTED {return l.object}
+        return "Three nodes around the tank; any order."
+    }
+    if g.dispatch.mode==.IMMERSIVE {return room_name(l.room)}
+    if g.dispatch.mode==.ASSISTED {return l.object}
+    // Guided names a recognizable landmark; Assisted adds the precise location
+    // from the same lead and labels the route's destination when markers are on.
+    #partial switch s {
+    case .TERMINAL:return "Green screen inside the gatehouse"
+    case .BARRIER:return "Striped partition / lower passage"
+    case .GATE:return "Iron gate leading out to the graves"
+    case .SHAFT:return "Cross-marked grave / east lawn"
+    case .STAIRS:return "Opened grave stairway"
+    case .FUSE,.POWER:return "Power cabinet and loose fuse / southeast"
+    case .INDUCTION:return "West wall workbench / carrier bench"
+    case .BADGE,.BRASS:return "Reception desk drawer"
+    case .SECURITY_DOOR:return "Staff entrance to Security"
+    case .MANUAL,.CARD:return "Security officer's desk"
+    case .ROUTER:return "Central router / read the handover"
+    case .ARCHIVE_DOOR:return "Records Archive entrance"
+    case .INTAKE:return "Intake records on the central desk"
+    case .COATING:return "Erased shelf in the east stacks"
+    case .LENA:return "Camera beside the service shaft"
+    case .WASH_BADGE:return "Lost property cabinet in the bathroom"
+    case .ECHO:return "M-04 service hatch / south door"
+    case .TAPE:return "Laboratory calibration recorder"
+    case .A,.B,.C:return "Labelled receivers beside the lab equipment"
+    case .EVAN:return "Observation cot / southwest"
+    case .LOCK_BUS:return "Cell-lock control box / southwest"
+    case .CELL_KEY:return "Numbered key in the upper cell aisle"
+    case .BAG:return "Cell 04 evidence bag"
+    case .LEAH:return "Observation recess near the lift"
+    case .DRIVER:return "Maintenance tool bench"
+    case .COVER,.RELAY:return "Relay 3 / northeast bench"
+    case .MATEO:return "Service recess beside the relay"
+    case .LOG:return "C-17 archive / southeast of tank"
+    case .DECRYPT,.COUNTER,.RELEASE:return "Central evidence mirror"
+    case .SURFACE:return "Visitor call box at the cemetery gate"
+    case:return l.object
+    }
+}

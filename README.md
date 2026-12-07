@@ -37,29 +37,29 @@ Press **Enter** on the title screen. Left/Right selects **Field**, **Story** or 
 | 1 / 2 / 3 | Select red power, blue evidence or yellow access. At the cemetery, 1 toggles the surface barrier. |
 | 1 / 2 / 3 during calls | Play red low, blue middle or yellow high when the screen says YOUR TURN. R replays the current call. Esc leaves. Accepted calls stay filed for this case. |
 | F | Send a carrier pulse. Use E on the Security router, Lab receivers and bridge. In Containment, use F near a node or E on its gold brackets, in any order. |
-| G | Guided (default), Assisted, Immersive. The pause screen also shows the selected mode. |
-| N / I then N | Open the scanner notebook. Left/Right browses sources, I returns to the log. |
+| G | Guided (default), Assisted (extra target detail), Immersive (goals and essential controls). Independent of J and K. |
+| N / I then N | Open Notes. Up/Down switches lead, scanner notes and evidence; Enter/Right reveals a lead detail; Left steps back or browses pages. I returns to the log. |
 | J / B | Change the objective marker between Always on, Adaptive and Off / briefly show a direction. J works on the title and pause screens as well. |
 | Esc, then Tab | Switch between Settings and Field controls. In Settings use Up / Down then Space or press the highlighted shortcut. Enter or Esc resumes. |
 | Rover | Arrows drive, 1/2/3 tune on rings, E picks up or docks. B gives a tip. R restarts this leg and Esc leaves with progress. |
 | Mirror | Space aims at Voss and fires, click aims manually, R replenishes rounds. Esc then X withdraws. During a call R replays. Fire during the mint ring. Approach the fallen copy and press E within five seconds or repeat the current plate. Echo the numbers in order. A wrong note wakes it and preserves broken hearts. |
 | L | Break sight, then ring a marked fixture to misdirect a nearby patrol. |
-| Esc settings | Left / Right adjusts music. A / D adjusts effects. V reduces motion. |
+| Esc settings | Left / Right adjusts music. A / D adjusts effects. V reduces flashes, shake and nonessential horror audio. |
 | Final escape | Follow blue arrows and use E at doors and the surface call box. R or Enter retries the escape after failure. |
-| H | Open the current lead. Enter reveals destination, object, then procedure. Left steps back. |
 | M | Facility connections. Left/Right inspects a visited room's filed point of interest. |
 | I | Investigation log. Left/Right switches between lead and evidence. Up/Down pages the evidence index. |
 | Tab | Inventory. Arrows/W/S or wheel selects. E or Enter equips. |
 | Arrows/W/S or wheel, E or Enter, I or Esc | Select, confirm and leave a drawer or item-use menu. Mouse selection also works. |
-| Esc / V / K | Pause or resume / reduce horror effects / toggle timed nudges. Manual H stays available. |
+| Esc / V / K | Pause or resume / reduce horror effects / toggle timed nudges. Manual clues stay available in N Notes. |
 | F5 / F6 / F8 / F9 | Reload the active CP5 profile / show balance diagnostics / show collision geometry / export telemetry. |
 
-Search, inventory, item selection, the log, map, interviews, access readouts, field guide and pause menu freeze the simulation. A short pickup or scanner notification appears during play. Ordinary capture costs one life. The timed return has its own retry. R at Game Over retries the checkpoint with the case intact. Enter at Game Over returns to the title for a fresh investigation.
+Search, inventory, item selection, the log, map, interviews, access readouts, Notes and pause menu freeze the simulation. A short pickup or scanner notification appears during play. Ordinary capture costs one life. The timed return has its own retry. R at Game Over retries the checkpoint with the case intact. Enter at Game Over returns to the title for a fresh investigation.
 
 ## Project guide
 
-- [Design](docs/gdd.md) · [Architecture](docs/architecture.svg) · [Postmortem](docs/postmortem.md)
-- [Playtesting](docs/playtest.md) · [CP5 comparison](docs/CP5_BALANCING_REPORT.md) · [QA and limitations](docs/qa-final.md)
+- [Game Design Document](docs/gdd.md) · [Architecture diagram](docs/architecture.svg)
+- [Playtest notes (before/after values)](docs/playtest.md) · [Postmortem](docs/postmortem.md)
+- [CP5 comparison](docs/history/CP5_BALANCING_REPORT.md) · [QA and limitations](docs/history/qa-final.md)
 - [Store and screenshots](store/store.md) · [Credits and AI disclosure](ATTRIBUTION.md)
 
-The game code is in src, shipped media in assets and room definitions in data/levels. The game reads data/tuning_active.json. The other profiles preserve balance evidence. Historical checkpoint notes describe prior versions. F9 writes under telemetry and can overwrite earlier snapshots. A preserved baseline snapshot is in [docs](docs/CP5-after.csv).
+The game code is in src, shipped media in assets and room definitions in data/levels. The game reads data/tuning_active.json. The other profiles preserve balance evidence. Historical checkpoint notes describe prior versions. F9 writes under telemetry and can overwrite earlier snapshots. A preserved baseline snapshot is in [docs](docs/history/CP5-after.csv).

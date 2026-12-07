@@ -301,7 +301,7 @@ Challenge has two independently adjustable dimensions: threat difficulty and inv
 
 The actual cross-room delay also depends on the room balance calculation. The final encounter's post-knockdown interaction window is five seconds on all three difficulties. Story retains the puzzles, narrative and final encounter rather than removing the main content.
 
-The assistance modes are **Guided** (default), **Assisted** (more explicit prompts and more frequent hints) and **Immersive** (less automatic guidance). Objective-marker preferences can be adjusted separately. Manual lead help remains available.
+The assistance modes are **Guided** (default), **Assisted** (more explicit prompts and target detail) and **Immersive** (goals and essential controls). Objective markers and timed hints are independent settings. Manual lead help remains available in Notes.
 
 ### Encounter pressure over time
 
@@ -315,7 +315,7 @@ The CP5 balancing work replaces a flat encounter-pressure scale with a room-depe
 | Peak Tension | Containment | 1.00 | 1.12 |
 | Resolution | Final Investigation | 1.00 | 1.06 |
 
-These are configuration multipliers, not direct difficulty scores or player success rates. Individual difficulty and encounter state modify the actual runtime behaviour. The complete numeric comparison belongs in [playtest notes](playtest.md) and the [CP5 report](CP5_BALANCING_REPORT.md).
+These are configuration multipliers, not direct difficulty scores or player success rates. Individual difficulty and encounter state modify the actual runtime behaviour. The complete numeric comparison belongs in [playtest notes](playtest.md) and the [CP5 report](history/CP5_BALANCING_REPORT.md).
 
 ### Comfort and accessibility
 
@@ -343,7 +343,7 @@ The full context-dependent control reference is maintained in the [README](../RE
 | --- | --- |
 | Movement and interaction | WASD / arrows, `E` interact, `Q` cycle target, `Tab` inventory |
 | Signal and puzzles | `1` / `2` / `3` select band or play notes; `F` pulse; `E` device-specific submission; `R` replay a call |
-| Investigation and navigation | `I` log, `N` notebook, `M` map, `H` staged hint, `B` direction, `J` marker mode, `G` assistance |
+| Investigation and navigation | `I` log, `N` notebook and staged hints, `M` map, `B` direction, `J` marker mode, `G` assistance |
 | Survival and combat | `E` hide or exit locker; `L` misdirect; `Space` fire during the mirror opening, mouse optional; `R` replenish rounds in combat |
 | Presentation and recovery | `Esc` pause/skip as appropriate, `V` reduced effects, `K` timed hints; `Enter` advance captions, retry or begin depending on context |
 
@@ -367,7 +367,7 @@ Sound has two complementary responsibilities: creating dread and communicating c
 
 The final exploration score, **After Hours**, is a synthesized 48-second loop that continues across room transitions. It ducks for overlays and fades under special music, pause or listening sequences before returning to exploration. Separate cues accompany the hunt, mirror, evacuation and ending. The recurring two taps connect narrative and sound design, culminating in the post-credits sequence.
 
-This direction describes implemented cues and intended mix behaviour. It does not substitute for listening to the complete game on the intended presentation hardware. The [asset attribution](../ATTRIBUTION.md) records asset provenance and AI assistance; the [release review](Release-review.md) records the audio changes and remaining validation needs.
+This direction describes implemented cues and intended mix behaviour. It does not substitute for listening to the complete game on the intended presentation hardware. The [asset attribution](../ATTRIBUTION.md) records asset provenance and AI assistance; the [release review](history/Release-review.md) records the audio changes and remaining validation needs.
 
 ## 13. Creative influences
 
@@ -421,7 +421,7 @@ The supplied QA and release-review records document twelve active rooms, twenty-
 
 ### Remaining design validation
 
-The release should be evaluated with unfamiliar players who can complete the first investigation without coaching, identify the correct scanner action, recover from pursuit, interpret late boss patterns and explain the case's outcome. First-run duration, hesitation, captures, retries and comprehension should be recorded. Configuration comparisons and actual human measurements should remain separate. The [playtest notes](playtest.md), [QA report](qa-final.md), [release review](Release-review.md) and [postmortem](postmortem.md) contain the detailed evidence and limitations.
+The release should be evaluated with unfamiliar players who can complete the first investigation without coaching, identify the correct scanner action, recover from pursuit, interpret late boss patterns and explain the case's outcome. First-run duration, hesitation, captures, retries and comprehension should be recorded. Configuration comparisons and actual human measurements should remain separate. The [playtest notes](playtest.md), [QA report](history/qa-final.md), [release review](history/Release-review.md) and [postmortem](postmortem.md) contain the detailed evidence and limitations.
 
 ## 16. Scope, risk and production freeze
 
@@ -462,11 +462,11 @@ The success criterion is not the number of mechanics or rooms. It is whether a p
 | --- | --- |
 | [Historical GDD](history/gdd-cp1.md) | Original concept, checkpoint scope and later addenda; retained as development history. |
 | [Architecture diagram](architecture.svg) | System relationships and frame flow. |
-| [Playtest notes](playtest.md) and [CP5 balancing report](CP5_BALANCING_REPORT.md) | Configuration comparisons, recorded observations and validation plan. |
-| [QA report](qa-final.md) and [release review](Release-review.md) | Test results, release changes and limitations. |
+| [Playtest notes](playtest.md) and [CP5 balancing report](history/CP5_BALANCING_REPORT.md) | Configuration comparisons, recorded observations and validation plan. |
+| [QA report](history/qa-final.md) and [release review](history/Release-review.md) | Test results, release changes and limitations. |
 | [Postmortem](postmortem.md) | Developer reflection, successes, setbacks and lessons. |
 | [README](../README.md) | Build, launch and full control reference. |
-| [Attribution](../ATTRIBUTION.md) and [asset inventory](assets.csv) | AI use, asset sources and license records. |
+| [Attribution](../ATTRIBUTION.md) and [asset inventory](history/assets.csv) | AI use, asset sources and license records. |
 | [Store Kit](../store/store.md) | Public-facing description, screenshots and trailer. |
 
 
