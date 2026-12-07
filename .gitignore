@@ -2,16 +2,11 @@
 src.bin
 *.bin
 
+# Local outputs and legacy audio pending rights confirmation
 __pycache__/
-
 *.pyc
-
 /Signal-Runner-*.zip
-
 /telemetry/latest_*.csv
-
 /assets/ambience.mp3
-
 /assets/pickup.mp3
-
 /SignalRunner

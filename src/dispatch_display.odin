@@ -78,7 +78,9 @@ draw_dispatch_header :: proc(g:^Game) {
             #partial switch s {
             case .INDUCTION:route="E   Call dispatch at the west bench"
             case .EVAN:route="2 then F   Read the wrist tape at the southwest cot"
-            case .RELAY:route="1 then F   Wake the northeast service line"
+            case .RELAY:route="1 RED then F   /   Northeast panel"
+            case .NODE_A,.NODE_B,.NODE_C:
+                if !note_known(g,.NODES) {route="Check the tank glass for colours. F links a node."}
             case .COUNTER:route="E   Open the mirror locker and confront Voss"
             case .RELEASE:route="E   Send the evidence from the centre mirror"
             case .ROUTER:if g.security_sequence_step==4 {route="E   Resume the rover at the central router"}

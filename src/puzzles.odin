@@ -299,26 +299,45 @@ calibrate_processing_console :: proc(game: ^Game) {
     }
 }
 
-calibrate_containment_node :: proc(game: ^Game, kind: Entity_Kind) {
-    expected: Scanner_Mode = .RED
-    solved := false
-
-    #partial switch kind {
-    case .CONTAINMENT_NODE_A:
-        expected = .YELLOW
-        solved = game.containment_node_a
-    case .CONTAINMENT_NODE_B:
-        expected = .BLUE
-        solved = game.containment_node_b
-    case .CONTAINMENT_NODE_C:
-        expected = .RED
-        solved = game.containment_node_c
-    case:
-        return
+node_info :: proc(g:^Game, k:Entity_Kind)->(Scanner_Mode,bool,cstring,cstring) {
+    #partial switch k {
+    case .CONTAINMENT_NODE_A:return .YELLOW,g.containment_node_a,"A","3 YELLOW"
+    case .CONTAINMENT_NODE_B:return .BLUE,g.containment_node_b,"B","2 BLUE"
+    case .CONTAINMENT_NODE_C:return .RED,g.containment_node_c,"C","1 RED"
     }
+    return .RED,false,"",""
+}
 
+node_count :: proc(g:^Game)->i32 {
+    return i32(g.containment_node_a)+i32(g.containment_node_b)+i32(g.containment_node_c)
+}
+
+// F has an independent target. A document, locker or door can still own E.
+pulse_node_index :: proc(g:^Game)->int {
+    best:=-1
+    // The HUD and F share this target. A linked node is only a fallback.
+    limit:=g.tuning.scanner_range*g.tuning.scanner_range
+    distance:=limit
+    best_done:=false
+    for i in 0..<g.entity_count {
+        e:=&g.entities[i]
+        if !e.active {continue}
+        _,done,letter,_:=node_info(g,e.kind)
+        if letter=="" {continue}
+        d:=interaction_distance_sq(g,e)
+        if d>limit {continue}
+        if best<0 || (best_done && !done) || (best_done==done && d<distance) {
+            best=i;distance=d;best_done=done
+        }
+    }
+    return best
+}
+
+calibrate_containment_node :: proc(game: ^Game, kind: Entity_Kind) {
+    expected,solved,letter,_:=node_info(game,kind)
+    if letter=="" {return}
     if solved {
-        show_message(game, 42)
+        show_custom_message(game,"Already linked. This node stays active.","Check the other nodes or read the archive once all three are lit.")
         return
     }
 
@@ -356,6 +375,12 @@ handle_scanner_pulse :: proc(game: ^Game) {
     rl.PlaySound(game.resources.carrier[game.scanner_mode])
     rl.PlaySound(game.resources.keys[game.scanner_mode])
     handled := false
+    if game.room==.CONTAINMENT {
+        if i:=pulse_node_index(game); i>=0 {
+            calibrate_containment_node(game,game.entities[i].kind)
+            return
+        }
+    }
     returned:=record_field_echo(game)
 
     // Scanner noise is useful but dangerous: active monsters can investigate the pulse.
@@ -397,7 +422,13 @@ handle_scanner_pulse :: proc(game: ^Game) {
 
         case .DETENTION_CONSOLE:
             handled = true
-            if game.scanner_mode == .YELLOW && game.archive_code_known && game.security_keycard {
+            if game.detention_locks_bypassed {
+                show_custom_message(game,"Cell-lock bus already released.","No further pulse needed.")
+            } else if !game.archive_code_known {
+                show_custom_message(game,"Missing archive code.","Scan the coated shelf in Records Archive.")
+            } else if !game.security_keycard {
+                show_custom_message(game,"Security clearance missing.","Return to Security Control for the keycard.")
+            } else if game.scanner_mode == .YELLOW {
                 game.detention_locks_bypassed = true
                 show_message(game, 34)
                 rl.PlaySound(game.resources.scanner_success)
@@ -421,7 +452,7 @@ handle_scanner_pulse :: proc(game: ^Game) {
                 }
             } else {
                 telemetry_record_wrong_submission(game)
-                show_message(game, 43)
+                show_custom_message(game,"R3 needs the red carrier.","Press 1, then F beside the exposed panel.")
                 rl.PlaySound(game.resources.scanner_fail)
             }
 
@@ -450,6 +481,14 @@ handle_scanner_pulse :: proc(game: ^Game) {
         }
     }
 
+    if game.room==.CONTAINMENT && !game.containment_solved && !handled {
+        show_custom_message(game,"Out of range. Approach a circular node.","A, B and C accept any order. Read the tank glass for colours.")
+        return
+    }
+    if !handled && !returned && (game.room==.SECURITY || game.room==.LABORATORY || game.room==.PROCESSING) {
+        show_custom_message(game,"No pulse response. Consoles use E.","Choose 1, 2 or 3. Approach the control and press E on its gold brackets.")
+        return
+    }
     if !handled && !returned {
         show_message(game, 60)
     }

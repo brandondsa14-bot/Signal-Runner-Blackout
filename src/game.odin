@@ -798,7 +798,7 @@ update_playing :: proc(game: ^Game, dt: f32) {
         game.debug_collision = !game.debug_collision
     }
 
-    if rl.IsKeyPressed(.E) {
+    if rl.IsKeyPressed(.E) && !(game.room==.CONTAINMENT && rl.IsKeyPressed(.F) && !game.exit_run.live) {
         old_room := game.room
         i := game.interaction_target_index
         if i >= 0 && i < game.entity_count {

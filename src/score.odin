@@ -15,7 +15,7 @@ Hit_Files := [Accent_Hit]cstring{
     .BELL="assets/lastcall_bell.wav",.ARC="assets/lastcall_arc.wav",
     .TICK="assets/lastcall_tick.wav",.RUPTURE="assets/lastcall_rupture.wav",
 }
-Score :: struct {cue:Cue,level,bed:f32,music,fx,starts:int,paused:bool}
+Score :: struct {cue:Cue,level,bed,explore:f32,music,fx,starts:int,paused:bool}
 mix_fx :: proc(g:^Game) {
     k:=f32(g.score.fx)/10;r:=g.resources
     for m in Scanner_Mode {
@@ -93,6 +93,17 @@ update_sound_mix :: proc(g:^Game,dt:f32=1.0/60) {
         rl.SetMusicVolume(track,s.level*k)
         if !pause {rl.UpdateMusicStream(track)}
     }
+    // Keep the playhead running between rooms, even under special cues.
+    target:=f32(0)
+    if g.state==.PLAYING && next==.QUIET && !pause && !listen && g.scene.kind!=.SITE {
+        target=0.17
+        if modal_active(g) {target=0.045}
+    }
+    fade:=f32(1.6)
+    if target<s.explore {fade=9}
+    s.explore+=(target-s.explore)*min(1,dt*fade)
+    rl.SetMusicVolume(r.exploration,s.explore*k)
+    rl.UpdateMusicStream(r.exploration)
     bed:=f32(1)
     if s.cue!=.QUIET {bed=0.35}
     if modal_active(g) {bed*=0.42}

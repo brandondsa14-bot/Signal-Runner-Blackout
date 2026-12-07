@@ -15,8 +15,8 @@ FIELD_NOTES := [Note]Note_Entry{
  .DETENTION={"Cell-lock bus","Code 731 is on file. Use 3 YELLOW + F at the southwest cell-lock bus.","Read the coated shelf in Records and the label on the cell-lock bus."},
  .RELAY={"Relay 3 service","Fit the flathead. 1 RED + F wakes Relay 3. Echo past the pause.","Read the Relay 3 placard beside the northeast panel."},
  .BRIDGE={"West-bank bridge","2 BLUE + E vents the line. Then 3 YELLOW + E engages the bridge.","Inspect the east-bank manifest in Waste Processing."},
- .NODES={"Tank isolation plate","West A: 3 YELLOW    South B: 2 BLUE    East C: 1 RED. E submits.","Examine the observation glass at the Containment tank."},
- .MIRROR={"Evidence mirror","2 BLUE + F decrypts. E opens the carrier link. Get close and press E when it falls. Echo all five calls.","Read C-17 in Containment and examine the mirror."},
+ .NODES={"Tank isolation plate","West A: 3 YELLOW    South B: 2 BLUE    East C: 1 RED. F or E in any order.","Examine the observation glass at the Containment tank."},
+ .MIRROR={"Evidence mirror","2 BLUE + F decrypts. E opens the carrier link. SPACE fires on mint. Get close and press E within 5s. Echo all five calls.","Read C-17 in Containment and examine the mirror."},
 }
 note_known :: proc(g:^Game,n:Note)->bool {
     switch n {

@@ -160,6 +160,7 @@ draw_incident_traces :: proc(g:^Game) {
 draw_field_contact :: proc(g:^Game) {
     if !modal_active(g) && !g.player_hidden && can_ring_fixture(g) && g.enemy.active {
         a:=ROOM_SOUND[g.room].position
+        if g.room==.MAINTENANCE || g.room==.CONTAINMENT {a.x+=119}
         if g.acoustics.lure_cooldown<=0 {world_tag(i32(a.x)-27,i32(a.y)-15,"L  LURE",AMBER)}
         else {world_tag(i32(a.x)-27,i32(a.y)-15,rl.TextFormat("L  %ds",i32(g.acoustics.lure_cooldown)+1),SLATE)}
     }

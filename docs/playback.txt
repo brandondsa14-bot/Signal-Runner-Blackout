@@ -1,3 +1,14 @@
+odin version dev-2026-11-nightly:9a69916
+Rover proof: 369 reachable position/band/cargo states, all can extract. All three bands necessary.
+Shortest safe command sequence: 1RRRRRRDD2RRRRUU3RRRRRR2EDDDDLLDDDDLLLLLL1UULLLLDDLLLE
+ARENA PASS | three solid cover pieces, both side aisles, inner lanes and crossovers
+MELODY PASS | twelve distinct calls across three stations and the boss ['132', '2123', '31123', '12', '321', '3231', '11323', '131', '2231', '31232', '123321', '3132213']
+PITCH PASS | relay_note_a.wav [146.84, 220.01, 329.65]
+PITCH PASS | transmission_desk1.wav [146.83, 220.02, 329.63]
+PITCH PASS | transmission_motor1.wav [146.83, 220.0, 329.63]
+MAP PASS | 12 rooms | 24 directed arrivals | 102 reachable interactions | 44 clear Stalker markers
+Rover proof: 369 reachable position/band/cargo states, all can extract. All three bands necessary.
+Shortest safe command sequence: 1RRRRRRDD2RRRRUU3RRRRRR2EDDDDLLDDDDLLLLLL1UULLLLDDLLLE
 socket(): Operation not permitted
 socket(): Operation not permitted
 [CP5] Loaded balance profile AFTER from data/tuning_active.json
@@ -28,7 +39,7 @@ COUNTERPHASE PASS | notebook sources, red locator and power fade, 15s adaptive g
 [CP5] Telemetry snapshot written: telemetry/latest_after.csv
 RELAY PASS | 3/4/5 light-only patterns, current-round retry and replay, modal isolation, exit/resume, both doors, checkpoint and new case
 SURVIVAL PASS | all eight FSM states | office & router geometry | witnessed and concealed hiding | delayed arrival | capture, retry & CP5 controls
-RENDER SAMPLE | 240 update/draw frames | median 6.32 ms | p95 14.72 ms
+RENDER SAMPLE | 240 update/draw frames | median 6.26 ms | p95 20.94 ms
 ART PASS | all 12 rooms and both Reception lighting states rendered
 PATH PASS | 144 ordered room crossings and three Cell 04 routes
 FEEDBACK PASS | title, pursuit, pending, search, fade, lure cooldown, boss mute, sliders, dawn, credits, after

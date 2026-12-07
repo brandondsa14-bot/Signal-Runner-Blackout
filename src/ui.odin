@@ -319,14 +319,19 @@ draw_interaction_prompt :: proc(game: ^Game) {
         scan := find_nearest_scanner_prompt_target(game)
         if scan >= 0 {
             draw_target_brackets(&game.entities[scan], rl.SKYBLUE)
-            rl.DrawText("F  SCAN SHELF COATING", 830, 633, 10, rl.SKYBLUE)
+            rl.DrawText("2 BLUE THEN F  SCAN SHELF", 830, 633, 10, rl.SKYBLUE)
         }
     }
     if index >= 0 && index < game.entity_count {
         entity := &game.entities[index]
         if entity.active && near_entity(game, entity) {
             #partial switch entity.kind {
-            case .DETENTION_CONSOLE:draw_prompt_with_cycle(game,"E  READ LOCK PLATE    /    F  PULSE");return
+            case .DETENTION_CONSOLE:
+                prompt:cstring="E  READ LOCK PLATE    /    3 YELLOW THEN F"
+                if game.detention_locks_bypassed {prompt="BUS RELEASED   /   E  READ LOCK PLATE"}
+                else if !game.archive_code_known {prompt="E  READ LOCK PLATE   /   NEED ARCHIVE CODE"}
+                else if !game.security_keycard {prompt="E  READ LOCK PLATE   /   NEED SECURITY CARD"}
+                draw_prompt_with_cycle(game,prompt);return
             case .SCANNER_BENCH:draw_prompt_with_cycle(game,bench_instruction(game));return
             case .PERSON_SITE:
                 if game.room==.LABORATORY && person_ready(game,.EVAN) && !game.stations.reconstructed {
@@ -351,18 +356,22 @@ draw_interaction_prompt :: proc(game: ^Game) {
                 }
                 action: cstring = "LOCKED"
                 if can_enter_room(game, entity.target_room) { action = "ENTER" }
-                else if entity_requires_item_selection(game, entity) { action = "EXAMINE LOCK" }
+                else if entity_requires_item_selection(game, entity) {
+                    action="EXAMINE LOCK"
+                    if entity.target_room==.SECURITY {action="SELECT EMPLOYEE BADGE"}
+                    if entity.target_room==.ARCHIVE {action="SELECT BRASS ARCHIVE KEY"}
+                }
                 draw_prompt_with_cycle(game, rl.TextFormat("E  %s  /  %s", action, room_name(entity.target_room)))
                 return
             case .FUSE_ITEM:
                 if !game.reception_fuse_collected { draw_prompt_with_cycle(game, "E  TAKE 20A CERAMIC FUSE"); return }
             case .POWER_PANEL:
-                if game.reception_power { draw_prompt_with_cycle(game, "E  INSPECT POWER PANEL") } else { draw_prompt_with_cycle(game, "E  SELECT ITEM FOR POWER PANEL") }
+                if game.reception_power { draw_prompt_with_cycle(game, "E  INSPECT POWER PANEL") } else { draw_prompt_with_cycle(game, "E  SELECT 20A CERAMIC FUSE") }
                 return
             case .SECURITY_CLUE: draw_prompt_with_cycle(game, "E  READ SECURITY NOTE"); return
             case .SECURITY_CONSOLE:
                 if game.security_sequence_step==4 && !game.security_keycard {draw_prompt_with_cycle(game,"E  DEPLOY THE SECURITY ROVER");return}
-                text:cstring="E  INPUT CURRENT FREQUENCY"
+                text:cstring="1-3 SELECT   /   E SUBMIT   /   N NOTES"
                 if !game.security_unlocked && game.security_sequence_step>=4 {text="E  DEPLOY SECURITY ROVER"}
                 draw_prompt_with_cycle(game,text);return
             case .ARCHIVE_RECORDS: draw_prompt_with_cycle(game, "E  INSPECT INTAKE RECORDS"); return
@@ -371,6 +380,13 @@ draw_interaction_prompt :: proc(game: ^Game) {
                 letter: cstring = "A"
                 if entity.kind == .LAB_RECEIVER_B { letter = "B" }
                 if entity.kind == .LAB_RECEIVER_C { letter = "C" }
+                if game.lab_audio_log {
+                    band:cstring="2 BLUE"
+                    if entity.kind==.LAB_RECEIVER_B {band="1 RED"}
+                    if entity.kind==.LAB_RECEIVER_C {band="3 YELLOW"}
+                    draw_prompt_with_cycle(game,rl.TextFormat("RECEIVER %s   /   %s THEN E",letter,band))
+                    return
+                }
                 draw_prompt_with_cycle(game, rl.TextFormat("E  TUNE RECEIVER %s  /  %s", letter, scanner_mode_label(game.scanner_mode)))
                 return
             case .CELL_KEY_ITEM: draw_prompt_with_cycle(game, "E  INSPECT CELL KEY"); return
@@ -378,18 +394,30 @@ draw_interaction_prompt :: proc(game: ^Game) {
             case .SCREWDRIVER_ITEM:
                 if !game.has_screwdriver { draw_prompt_with_cycle(game, "E  TAKE SCREWDRIVER"); return }
             case .MAINT_PANEL:
-                if game.maintenance_panel_open && !game.maintenance_online {draw_prompt_with_cycle(game,"1 + F  CALL RELAY 3    /    E  CHECK PANEL")}
-                else if game.maintenance_panel_open { draw_prompt_with_cycle(game, "E  INSPECT OPEN RELAY PANEL") } else { draw_prompt_with_cycle(game, "E  SELECT TOOL FOR RELAY PANEL") }
+                if game.maintenance_panel_open && !game.maintenance_online {draw_prompt_with_cycle(game,"1 RED THEN F  CALL R3    /    E  CHECK PANEL")}
+                else if game.maintenance_panel_open { draw_prompt_with_cycle(game, "E  INSPECT OPEN RELAY PANEL") } else { draw_prompt_with_cycle(game, "E  SELECT FLATHEAD SCREWDRIVER") }
                 return
             case .NOISE_PIPE: draw_prompt_with_cycle(game, "E  STRIKE STEAM PIPE (DISTRACTION)"); return
-            case .PROCESSING_CONSOLE: draw_prompt_with_cycle(game, "E  SUBMIT CURRENT FREQUENCY TO BRIDGE CONSOLE"); return
+            case .PROCESSING_CONSOLE:
+                if game.processing_bridge_extended {draw_prompt_with_cycle(game,"BRIDGE EXTENDED")}
+                else if note_known(game,.BRIDGE) {
+                    if game.processing_console_step==0 {draw_prompt_with_cycle(game,"2 BLUE THEN E   /   VENT LINE")}
+                    else {draw_prompt_with_cycle(game,"3 YELLOW THEN E   /   EXTEND BRIDGE")}
+                } else {draw_prompt_with_cycle(game,"1-3 SELECT   /   E SUBMIT TO BRIDGE   /   N NOTES")}
+                return
             case .PROCESSING_EVIDENCE: draw_prompt_with_cycle(game, "E  RECOVER SEALED INCIDENT REPORT"); return
-            case .CONTAINMENT_NODE_A, .CONTAINMENT_NODE_B, .CONTAINMENT_NODE_C: draw_prompt_with_cycle(game, "E  CALIBRATE CONTAINMENT NODE"); return
+            case .CONTAINMENT_NODE_A, .CONTAINMENT_NODE_B, .CONTAINMENT_NODE_C:
+                _,done,id,key:=node_info(game,entity.kind)
+                if done {draw_prompt_with_cycle(game,rl.TextFormat("NODE %s LINKED   /   %d OF 3",id,node_count(game)))}
+                else if note_known(game,.NODES) || game.dispatch.mode==.ASSISTED {
+                    draw_prompt_with_cycle(game,rl.TextFormat("NODE %s   /   %s THEN F OR E",id,key))
+                } else {draw_prompt_with_cycle(game,rl.TextFormat("NODE %s   /   1-3 SELECT   F OR E LINK   /   CHECK TANK GLASS",id))}
+                return
             case .EXPERIMENT_LOG: draw_prompt_with_cycle(game, "E  INSPECT C-17 ARCHIVE"); return
             case .FINAL_TERMINAL:
                 if game.final_decrypted && game.link.broken<len(LINK_CALLS) {draw_prompt_with_cycle(game,"E  CONFRONT C-17 AT THE MIRROR");return}
                 if game.case_transmitted {draw_prompt_with_cycle(game,"E  CHECK DISPATCH RECEIPT");return}
-                if game.final_decrypted { draw_prompt_with_cycle(game, "E  TRANSMIT / RELEASE SURFACE SHUTTER") } else { draw_prompt_with_cycle(game, "E  INSPECT ENCRYPTED EVIDENCE MIRROR") }
+                if game.final_decrypted { draw_prompt_with_cycle(game, "E  TRANSMIT / RELEASE SURFACE SHUTTER") } else { draw_prompt_with_cycle(game, "E  INSPECT MIRROR   /   2 BLUE THEN F TO DECRYPT") }
                 return
             case .OPTIONAL_NOTE: draw_prompt_with_cycle(game, "E  READ DOCUMENT"); return
             case .OPTIONAL_PHOTO: draw_prompt_with_cycle(game, "E  INSPECT PHOTOGRAPH"); return
@@ -411,10 +439,10 @@ draw_interaction_prompt :: proc(game: ^Game) {
         draw_target_brackets(entity, rl.SKYBLUE)
         #partial switch entity.kind {
         case .SCANNER_BENCH:draw_prompt(bench_instruction(game))
-        case .ARCHIVE_HIDDEN_CLUE: draw_prompt("F  SCAN SUSPICIOUS COATING")
-        case .DETENTION_CONSOLE:   draw_prompt("F  SCAN CELL-LOCK BUS")
-        case .MAINT_PANEL:         draw_prompt("F  SCAN OPEN RELAY PANEL")
-        case .FINAL_TERMINAL:      draw_prompt("F  SCAN ENCRYPTED EVIDENCE MIRROR")
+        case .ARCHIVE_HIDDEN_CLUE: draw_prompt("2 BLUE THEN F  SCAN COATING")
+        case .DETENTION_CONSOLE:   draw_prompt("3 YELLOW THEN F  SCAN CELL-LOCK BUS")
+        case .MAINT_PANEL:         draw_prompt("1 RED THEN F  CALL R3")
+        case .FINAL_TERMINAL:      draw_prompt("2 BLUE THEN F  DECRYPT MIRROR")
         case:
         }
     }
@@ -624,7 +652,7 @@ draw_message :: proc(game: ^Game) {
     case 42: rl.DrawText("Containment node calibrated.", x, 476, 19, rl.GREEN)
     case 43:
         rl.DrawText("WRONG FREQUENCY.", x, 458, 20, rl.RED)
-        rl.DrawText("Something moved behind the containment glass.", x, 493, 17, rl.GRAY)
+        rl.DrawText("Progress saved. Check the tank glass for the three colours.", x, 493, 17, rl.GRAY)
     case 44:
         rl.DrawText("CONTAINMENT LOCK RELEASED.", x, 458, 20, rl.GREEN)
         rl.DrawText("The C-17 archive drawer has opened.", x, 493, 17, rl.LIGHTGRAY)

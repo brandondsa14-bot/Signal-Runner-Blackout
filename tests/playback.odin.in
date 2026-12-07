@@ -496,6 +496,7 @@ main :: proc(){
     path_trials(&g)
     feedback_trials(&g)
     wave_trials(&g)
+    polish_trials(&g)
 }
 
 // Isolated arrangements below exercise failure paths and demand exact state
@@ -1062,4 +1063,92 @@ wave_trials :: proc(g:^Game) {
         }
     }
     fmt.printfln("WAVES PASS | %d warnings, %d trimmed, no empty attacks",total,trimmed)
+}
+
+// Exercise all independent node orders, including repeats and bad carriers.
+polish_trials :: proc(g:^Game) {
+    assert(rl.IsMusicValid(g.resources.exploration))
+    kinds:=[3]Entity_Kind{.CONTAINMENT_NODE_A,.CONTAINMENT_NODE_B,.CONTAINMENT_NODE_C}
+    bands:=[3]Scanner_Mode{.YELLOW,.BLUE,.RED}
+    for order in ([6][3]int{{0,1,2},{0,2,1},{1,0,2},{1,2,0},{2,0,1},{2,1,0}}) {
+        reset_progress(g);g.state=.PLAYING
+        reload_room_without_enemy_pursuit(g,.CONTAINMENT)
+        player:=&g.entities[g.player_index]
+        player.position={520,135}
+        handle_scanner_pulse(g);assert(node_count(g)==0)
+        for n,step in order {
+            e:=&g.entities[find_entity(g,kinds[n])]
+            player.position=e.position+rl.Vector2{13,9}
+            for band in Scanner_Mode {
+                if band==bands[n] {continue}
+                g.scanner_mode=band;handle_scanner_pulse(g)
+                assert(node_count(g)==i32(step))
+            }
+            g.scanner_mode=bands[n];handle_scanner_pulse(g)
+            assert(node_count(g)==i32(step+1))
+            handle_scanner_pulse(g)
+            assert(node_count(g)==i32(step+1))
+        }
+        assert(g.containment_solved)
+    }
+    reset_progress(g);g.state=.PLAYING
+    reload_room_without_enemy_pursuit(g,.CONTAINMENT)
+    g.enemy.active=false;g.enemy.respawn_timer=9999
+    g.entities[g.player_index].position={530,498}
+    tap(g,.TWO);tap(g,.F)
+    assert(g.room==.CONTAINMENT && g.containment_node_b && node_count(g)==1)
+    tap(g,.THREE);assert(g.containment_node_b)
+    for side in ([2]int{0,2}) {
+        reset_progress(g);g.state=.PLAYING
+        reload_room_without_enemy_pursuit(g,.CONTAINMENT)
+        p:=&g.entities[g.player_index]
+        p.position={354,382}
+        if side==2 {p.position.x=712}
+        assert(pulse_node_index(g)==find_entity(g,kinds[side]))
+        g.scanner_mode=bands[side];handle_scanner_pulse(g)
+        assert(node_count(g)==1 && pulse_node_index(g)==find_entity(g,kinds[1]))
+        g.scanner_mode=.BLUE;handle_scanner_pulse(g)
+        assert(g.containment_node_b && node_count(g)==2)
+    }
+    fmt.println("NODE PASS | 6 orders, wrong bands, repeats, out-of-range and both overlaps")
+    reset_progress(g);g.state=.PLAYING
+    reload_room_without_enemy_pursuit(g,.DETENTION)
+    g.entities[g.player_index].position={199,449}
+    g.scanner_mode=.YELLOW
+    handle_scanner_pulse(g);assert(!g.detention_locks_bypassed)
+    g.archive_code_known=true
+    handle_scanner_pulse(g);assert(!g.detention_locks_bypassed)
+    g.security_keycard=true;g.scanner_mode=.RED
+    handle_scanner_pulse(g);assert(!g.detention_locks_bypassed)
+    g.scanner_mode=.YELLOW;handle_scanner_pulse(g);assert(g.detention_locks_bypassed)
+    g.scanner_mode=.RED;handle_scanner_pulse(g);assert(g.detention_locks_bypassed)
+    fmt.println("BUS PASS | prerequisites, wrong carrier, unlock and repeat")
+    for d in Difficulty {
+        reset_progress(g);g.state=.PLAYING;g.casework.difficulty=d
+        reload_room_without_enemy_pursuit(g,.FINAL_AREA)
+        g.enemy.active=true;g.enemy.position={470,150}
+        g.entities[g.player_index].position={800,150}
+        for plate in 0..<5 {
+            for hz in ([4]int{30,60,120,144}) {
+                g.link={phase=.STAGGER,broken=plate,time=0.01,hits=LINK_HITS[plate]}
+                update_link_world(g,0.02)
+                assert(g.link.phase==.DOWN && g.link.time==5)
+                for _ in 0..<(5*hz-1) {update_link_world(g,1.0/f32(hz))}
+                assert(g.link.phase==.DOWN)
+                update_link_world(g,1.0/f32(hz))
+                assert(g.link.phase==.HUNT && g.link.hits==0 && g.link.broken==plate)
+            }
+        }
+    }
+    fmt.println("RECOVERY PASS | 5 plates x 3 difficulty settings at 30/60/120/144 Hz")
+    reset_progress(g);g.state=.PLAYING;reload_room_without_enemy_pursuit(g,.RECEPTION)
+    for _ in 0..<180 {update_sound_mix(g)}
+    assert(g.score.explore>0.14)
+    g.link.phase=.WARN
+    for _ in 0..<45 {update_sound_mix(g)}
+    assert(g.score.explore<0.001)
+    g.link.phase=.IDLE
+    for _ in 0..<180 {update_sound_mix(g)}
+    assert(g.score.explore>0.14)
+    fmt.println("EXPLORATION PASS | stream loaded, duck and return")
 }

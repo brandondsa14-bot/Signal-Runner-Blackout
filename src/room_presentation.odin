@@ -55,17 +55,22 @@ room_instruments :: proc(g:^Game) {
         for i in 0..<3{
             x:=i32(300+i*225)
             draw_receiver_status(x,165,solved[i],modes[i])
-            world_tag(x+11,145,letters[i],PAPER)
+            if solved[i] {world_tag(x-2,145,"LINKED",MINT)}
+            else if g.lab_audio_log {
+                labels:=[3]cstring{"A  2 BLUE > E","B  1 RED > E","C  3 YELLOW > E"}
+                world_tag(x-19,145,labels[i],NOTE_LIGHT[modes[i]])
+            } else {world_tag(x+11,145,letters[i],PAPER)}
         }
     case .DETENTION:
         reed_panel(175,430,125,65)
         label:cstring="CELL LOCK BUS";ink:=AMBER
         if g.detention_locks_bypassed {label="BUS RELEASED";ink=MINT}
+        else if g.archive_code_known && g.security_keycard {label="3 YELLOW > F";ink=NOTE_LIGHT[.YELLOW]}
         world_tag(183,448,label,ink)
     case .MAINTENANCE:
         reed_panel(789,168,99,62)
         label:cstring="R3 / SEALED";ink:=AMBER
-        if g.maintenance_panel_open {label="R3 / EXPOSED"}
+        if g.maintenance_panel_open {label="R3  1 RED > F";ink=NOTE_LIGHT[.RED]}
         if g.maintenance_online {label="R3 / ONLINE";ink=MINT}
         world_tag(796,187,label,ink)
         rl.DrawRectangle(545,436,25,53,{88,102,97,255});rl.DrawCircle(558,448,13,{118,101,77,255})
@@ -83,13 +88,32 @@ room_instruments :: proc(g:^Game) {
             for y:i32=280;y<368;y+=13{rl.DrawLine(444,y,651,y-2,{65,96,79,255})}
             world_tag(501,309,"RETRACTED",NOTE_LIGHT[.RED])
         }
-        reed_panel(780,255,110,70);world_tag(788,264,"BRIDGE DRIVE",SLATE)
+        reed_panel(780,255,110,70)
+        if g.processing_bridge_extended {world_tag(788,264,"EXTENDED",MINT)}
+        else if note_known(g,.BRIDGE) {
+            if g.processing_console_step==0 {world_tag(788,264,"2 BLUE > E",NOTE_LIGHT[.BLUE])}
+            else {world_tag(788,264,"3 YELLOW > E",NOTE_LIGHT[.YELLOW])}
+        } else {world_tag(788,264,"BRIDGE DRIVE",SLATE)}
         service_lights(795,293,i32(g.processing_console_step),2)
     case .CONTAINMENT:
         draw_containment_node(180,320,g.containment_node_a,.YELLOW,"A")
         draw_containment_node(520,430,g.containment_node_b,.BLUE,"B")
         draw_containment_node(860,320,g.containment_node_c,.RED,"C")
         world_tag(522,368,"C-17",AMBER)
+        world_tag(440,133,rl.TextFormat("NODES  %d/3   /   ANY ORDER",node_count(g)),MINT)
+        focus:=pulse_node_index(g)
+        for i in 0..<g.entity_count {
+            e:=&g.entities[i]
+            mode,done,id,key:=node_info(g,e.kind)
+            if id=="" || !e.active {continue}
+            x,y:=i32(e.position.x),i32(e.position.y)
+            if done {world_tag(x+2,y+59,"LINKED",MINT)}
+            else if i==focus && !g.exit_run.live {
+                if note_known(g,.NODES) || g.dispatch.mode==.ASSISTED {
+                    world_tag(x-10,y+59,rl.TextFormat("%s > F",key),scanner_color(mode))
+                } else {world_tag(x,y+59,"F  LINK",PAPER)}
+            }
+        }
     case .FINAL_AREA:
         s:cstring="ENCRYPTED";c:=NOTE_LIGHT[.BLUE]
         if g.final_decrypted {s,c="CHANNEL OPEN",MINT}

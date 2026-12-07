@@ -192,10 +192,10 @@ item_use_context :: proc(game: ^Game) -> cstring {
     if index < 0 || index >= game.entity_count { return "Choose an item to try." }
     entity := &game.entities[index]
     if entity.kind == .POWER_PANEL { return "The 20A fuse socket is empty. I need the correct replacement." }
-    if entity.kind == .MAINT_PANEL { return "The relay cover is screwed shut. I need a suitable tool." }
+    if entity.kind == .MAINT_PANEL { return "The relay cover is screwed shut. Use the flathead screwdriver." }
     if is_archive_reader(game, entity) { return "The M-04 reader expects the old security badge found in the staff bathroom. The badge starts the tone test." }
     if entity.kind == .DOOR_TRIGGER && entity.target_room == .SECURITY { return "The reader has power. It expects a facility employee badge." }
-    if entity.kind == .DOOR_TRIGGER && entity.target_room == .ARCHIVE { return "Electronic authorization passed. The door still has a physical keyway." }
+    if entity.kind == .DOOR_TRIGGER && entity.target_room == .ARCHIVE { return "Electronic authorization passed. Use the brass archive key." }
     return "Choose an item to try."
 }
 
@@ -205,7 +205,7 @@ draw_item_use_overlay :: proc(game: ^Game) {
     rl.DrawText("SELECT ITEM", 170, 118, 24, rl.Color{204, 190, 160, 255})
     draw_modal_exit_hint("EXIT")
     draw_text_wrapped(item_use_context(game), 170, 151, 620, 11, 14, rl.LIGHTGRAY, 2)
-    rl.DrawText("Wrong items are never consumed.", 170, 181, 10, rl.GRAY)
+    rl.DrawText("Scroll or use arrows to select. E tries the item. Wrong items are kept.", 170, 181, 10, rl.GRAY)
 
     count := inventory_count(game)
     if count <= 0 {

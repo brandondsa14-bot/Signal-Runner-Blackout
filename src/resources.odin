@@ -6,7 +6,7 @@ Resources :: struct {
     body:rl.Font,
     shell,signal_plates:rl.Texture2D,
     desk_notes,motor_notes:[Scanner_Mode]rl.Sound,
-    undertone:rl.Music,
+    undertone,exploration:rl.Music,
     report,two_taps:rl.Sound,
     accents:[Accent]rl.Sound,
     dispatch_chime,checkpoint_chime,growl,beacon:rl.Sound,
@@ -43,6 +43,10 @@ load_resources :: proc() -> Resources {
         resources.motor_notes[m]=rl.LoadSound(rl.TextFormat("assets/transmission_motor%d.wav",i32(m)+1))
         rl.SetSoundVolume(resources.desk_notes[m],0.59);rl.SetSoundVolume(resources.motor_notes[m],0.59)
     }
+    resources.exploration=rl.LoadMusicStream("assets/after_hours.wav")
+    resources.exploration.looping=true
+    rl.SetMusicVolume(resources.exploration,0)
+    rl.PlayMusicStream(resources.exploration)
     resources.undertone=rl.LoadMusicStream("assets/transmission_undertone.wav")
     resources.undertone.looping=true;rl.SetMusicVolume(resources.undertone,0);rl.PlayMusicStream(resources.undertone)
     resources.report=rl.LoadSound("assets/transmission_report.wav");rl.SetSoundVolume(resources.report,0.48)
@@ -122,6 +126,7 @@ load_resources :: proc() -> Resources {
 unload_resources :: proc(resources: ^Resources) {
     rl.UnloadTexture(resources.shell);rl.UnloadTexture(resources.signal_plates)
     for m in Scanner_Mode {rl.UnloadSound(resources.desk_notes[m]);rl.UnloadSound(resources.motor_notes[m])}
+    rl.UnloadMusicStream(resources.exploration)
     rl.UnloadMusicStream(resources.undertone);rl.UnloadSound(resources.report);rl.UnloadSound(resources.two_taps)
     rl.UnloadTexture(resources.architecture)
     rl.UnloadTexture(resources.reader_art)

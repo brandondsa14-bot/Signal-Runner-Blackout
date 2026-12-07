@@ -1,7 +1,5 @@
 file,SHA256,source or evidence,redistribution review
-assets/.gitkeep,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
 assets/DejaVuSans.ttf,57f73e11f51999432bf7ab22ce55b6f945d5eca1bf824404cfa9ec2e3718c84e,https://dejavu-fonts.github.io/,Keep assets/licenses/DejaVu-font.txt
-assets/ambience.mp3,08fe902e9334e65453daf25015c37e7fb018c0ff64478889b1d34288e9dfd1da,Danganronpa,HOLD • no permission supplied
 assets/annex_fixtures.png,3df2956b2d6cd8cef0ea6e1a24c6a0ad5ba4b284cd976943c884026b929ab4c6,make_release_art.py,Confirm project ownership and upstream terms
 assets/annex_materials.png,6ca764dedb7ff130f1da017d0fdc952fc5cfc16c5af7bd4bbb0d577b82297789,make_release_art.py,Confirm project ownership and upstream terms
 assets/annex_rooms.png,008ea59b6f64c4f36e0454e2e54f477649ab2a0a9d41396efdc4b6bf5166c471,bake_annex_rooms.py,Confirm project ownership and upstream terms
@@ -39,11 +37,9 @@ assets/lastcall_tick.wav,62d0f13d0f315ab1a3607b5ab11a351b44ecbbde581329501434a22
 assets/licenses/DejaVu-font.txt,63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9,https://dejavu-fonts.github.io/,Keep assets/licenses/DejaVu-font.txt
 assets/locker_beat.wav,70c2ab5312ade37981599821e7f521627584b7344bc34e7aa97a2162dee4683b,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
 assets/monitor_flicker.wav,01331b1776925872bcf662f27f0126b30c5679908e5e071869662d102e84db73,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
-assets/monster_chase.wav,eb0352d2c4fb8aa9a39fef9e267cdc3c0eec00d0647275f96976ce422667f6b2,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
 assets/monster_jumpscare.png,d5cda16eda0f5cb0794a0da508fd36ea9450d7463c4d2c7abcbd08872cbffde8,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
 assets/monster_jumpscare.wav,bc5d3480c893d527bb076860e5f1e4050c30927aac7f5b8d1ca71c20f0beeca7,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
 assets/officer_walk.png,b468c560457cc767d7e0c29b6f0dd59b062ce4f8a852bc58bf295918984cc47e,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
-assets/pickup.mp3,ced54a04108ecf3047e7bfc643ceaeab1e9a7ceb3437f76981faca39161096e0,Puppet Combo pickup,HOLD • no permission supplied
 assets/player_police.png,6164430a7b30cf3ffb2fe6cbd4d1929747b56ef27008b813bd89e4d2c693d49f,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
 assets/player_portrait.png,e3745f26ecf4cb4fe9059f0f3248ac60d17988d5bfd0c94dad356a26b64d49db,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
 assets/plumbing.wav,56c375b74c98af4d4487481c2f609b90e0e8fc1aa3a5e4d18f0f7f6bdb81ea0e,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
@@ -71,3 +67,4 @@ assets/transmission_report.wav,52e283e31d54b4d64281433a7480b06357a18f603a3e3b066
 assets/transmission_twotaps.wav,4813b79453415e5d514f9bf1f2722b22b4631ae3a3513595c28b307fe2dbb003,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
 assets/transmission_undertone.wav,f3866e0c2392eaf838eb022396fecbab130cfcafdc28363ed59d26212930fa38,See ATTRIBUTION by family. Exact author/source to confirm,Confirm project ownership and upstream terms
 assets/voss_carrier_shell.png,d51d82f94e8a52661c34399b9b6cfd98c40833ab9849cefe9321b097e9956be1,make_transmission_assets.py,Confirm project ownership and upstream terms
+assets/after_hours.wav,7d7bf66662f53e79cece042b99fb3c4355dc1dfa03ed7f3168c32a92e133a172,Original synthesized 48-second loop created for this revision,No external samples

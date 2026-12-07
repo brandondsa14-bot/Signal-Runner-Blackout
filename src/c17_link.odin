@@ -2,6 +2,7 @@ package main
 
 import rl "vendor:raylib"
 
+LINK_DOWN_SECONDS :: 5.0
 LINK_RADIUS := [Difficulty]f32{.STORY=34,.FIELD=41,.NIGHT=47}
 LINK_WARNING := [Difficulty]f32{.STORY=1.65,.FIELD=1.35,.NIGHT=1.15}
 LINK_WINDOW := [Difficulty]f32{.STORY=7,.FIELD=6,.NIGHT=5}
@@ -88,11 +89,21 @@ update_link_world :: proc(g:^Game,dt:f32) {
     if rl.IsKeyPressed(.R) && b.load_time==0 && b.ammo<6 {b.load_time=0.8;link_notice(b,"Loading emergency strip...")}
     b.impact=max(0,b.impact-dt)
     if b.phase==.STAGGER {
-        if b.time<=0 {b.phase=.DOWN;b.time=0;rl.PlaySound(g.resources.radio_tick)}
+        if b.time<=0 {b.phase=.DOWN;b.time=LINK_DOWN_SECONDS;b.notice=0;rl.PlaySound(g.resources.radio_tick)}
         return
     }
     if b.phase==.DOWN {
-        if rl.IsKeyPressed(.E) && near_shell(g) {listen_link(g)}
+        // Give a full five seconds after the fall animation. A modal reply owns its own clock.
+        if b.time<=0.0001 { // absorb accumulated f32 error at high frame rates
+            b.hits=0
+            begin_link_hunt(g)
+            link_notice(b,"Recovered. Dodge the next wave to open the shell again.")
+            accent_hit(g,.RUPTURE)
+        } else if rl.IsKeyPressed(.E) && near_shell(g) {
+            listen_link(g)
+        } else if b.time<=1.5 && b.time+dt>1.5 {
+            accent_hit(g,.BELL)
+        }
         return
     }
     if rl.IsKeyPressed(.SPACE) {fire_carrier_sidearm(g,link_eye(g))}
@@ -192,20 +203,26 @@ draw_link_hud :: proc(g:^Game) {
     if b.phase==.STAGGER || b.phase==.DOWN {
         ready:=b.phase==.DOWN && near_shell(g)
         radio_key(g,"E",35,596,46,ready)
-        words:cstring="Approach the fallen shell. Move around cover to reach it."
+        words:cstring="STUNNED   /   Get close, then press E before it rises."
         if b.phase==.STAGGER {words="The plates are folding. Move closer."}
-        if ready {words="Disrupt the carrier signal. Listen, then repeat the notes."}
+        if ready {words="LINK NOW   /   Press E to hear the call."}
         panel_type(g,words,105,598,21,MINT)
-        panel_type(g,"No time limit",895,600,17,SLATE)
+        if b.phase==.DOWN {
+            ink:=MINT
+            if b.time<=1.5 {ink=AMBER}
+            rl.DrawRectangle(35,577,1025,6,SLATE)
+            rl.DrawRectangle(35,577,i32(1025*b.time/LINK_DOWN_SECONDS),6,ink)
+            panel_type(g,rl.TextFormat("Rises in %.1f s",f64(b.time)),870,598,19,ink)
+        }
         return
     }
-    hint:cstring="Move around the racks. Solid cover blocks the discharge."
+    hint:cstring="Dodge the marks. When the mint ring appears, press SPACE to shoot."
     if b.phase==.WARN {
         pattern:=[5]cstring{"Cluster","Cross","Sweep + discs","Pursuit","Lockdown"}
         hint=rl.TextFormat("%s   /   Leave all marks or take solid cover.",pattern[b.broken])
         if b.broken>=1 {hint=rl.TextFormat("%s   %d/%d   /   Move beyond amber rims or use solid cover.",pattern[b.broken],i32(b.wave.beat+1),i32(PULSES[b.broken]))}
     }
-    if b.phase==.EXPOSED {hint=rl.TextFormat("SHELL OPEN   /   Land %d more clear shots.",i32(LINK_HITS[b.broken]-b.hits))}
+    if b.phase==.EXPOSED {hint=rl.TextFormat("SPACE   /   Shoot the bug now. Hits left: %d",i32(LINK_HITS[b.broken]-b.hits))}
     if b.phase==.EXPOSED && !clear_route(g,player_interaction_point(g),link_eye(g),false) {hint="Shell open. Move around cover until the mint sight appears."}
     if b.notice>0 && b.phase!=.WARN {hint=b.feedback}
     if b.ammo==0 && b.phase==.EXPOSED && b.load_time==0 {hint="Empty. Press R to refill from the emergency feed."}
@@ -228,7 +245,7 @@ draw_shell_actor :: proc(g:^Game) {
     if b.phase==.EXPOSED {pose=2}
     drop,tilt:=f32(0),f32(0);tint:=rl.WHITE
     if b.phase==.STAGGER || b.phase==.DOWN {
-        pose=2;drop=clamp(1-b.time/0.92,0,1);frame=int(drop*3)
+        pose=2;drop=clamp(1-b.time/0.92,0,1);if b.phase==.DOWN {drop=1;if b.time<=1.5 {tint=AMBER}};frame=int(drop*3)
         if !g.reduced_fx {tilt=9*drop-22*drop*(1-drop)*4}
     }
     if b.impact>0 {
@@ -261,7 +278,7 @@ draw_encounter_header :: proc(g:^Game) {
     }
     name:cstring="TRACKING    /    Keep moving"
     if b.phase==.WARN {name="DANGER    /    Leave the marks"}
-    if b.phase==.EXPOSED {name="OPEN    /    Look for the mint ring"}
+    if b.phase==.EXPOSED {name="OPEN    /    SPACE to shoot the bug"}
     if b.phase==.DOWN || b.phase==.STAGGER {name="DOWN    /    Connect with E"}
     panel_type(g,name,590,14,20,MINT)
     panel_type(g,"Echo the call to break a heart.",590,50,17,SLATE)
@@ -283,7 +300,7 @@ draw_link_modal :: proc(g:^Game) {
     switch b.phase {
     case .ARM:
         title="The guard's emergency locker"
-        words="The guard locker opens. Take the sidearm. Break the copy's stance, get close and press E. Echo its call to break a heart. A wrong note wakes it."
+        words="Dodge the marks. Shoot the bug with SPACE when the mint ring appears. Once it falls, get close and press E within 5 seconds. Echo the call to break a heart."
         footer="E / Enter   Take sidearm and open the line      Esc   Step away"
     case .TRANSFORM:
         title="Something answers from inside the wall";pose=0

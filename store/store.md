@@ -1,72 +1,133 @@
 # Signal Runner: Blackout
 
+*Uncover the mystery. Fight the impossible. Survive the blackout.*
+
+**Built by Brandon D'sa**
+
 ## Short description
 
-Four people vanished. At 2:14 a.m., someone calls from beneath a cemetery. Tune a police scanner, follow the voices and get the evidence out before the facility goes silent.
+At 2:14 a.m., a mysterious call leads a police officer to a cemetery and a case involving four missing people. Explore a dark underground facility, tune your scanner, solve signal-based puzzles, evade a relentless Stalker and fight to bring the truth back to the surface.
 
 ## About this game
 
-The call takes you to St. Mercy Cemetery in Marshall, Nebraska. A gravestone opens the way into an underground facility where the lights have failed and someone is still listening.
+Four people have vanished in Marshall, Nebraska. When a mysterious late-night call leads a police officer to St. Mercy Cemetery, a hidden passage reveals an underground facility where the power has failed and something is still listening.
 
-You carry a scanner with three bands. Restore power to Reception, steer a rover through a security grid and answer a forgotten reader by playing its notes back. A wrist recording and a conversation in Detention put names and voices to the people you came to find.
+**Signal Runner: Blackout** is a single-player, top-down survival horror adventure that combines investigation, exploration, stealth, puzzles and action. Search twelve interconnected environments, collect evidence and use a three-frequency scanner to restore systems, reveal hidden clues and unlock new routes. Navigate a remote-controlled security rover, listen to and repeat musical signals, and piece together the stories of the missing civilians.
 
-When footsteps follow you through a doorway, break sight around the furniture or draw attention down another aisle. Choose how much guidance you want independently of how hard the Stalker hunts. Search the optional rooms for missing pieces of the case, then face a final encounter where reading the floor matters just as much as remembering the next call.
+But you are not alone. The Stalker responds to disturbances and can pursue you between rooms. Break its line of sight, hide in lockers or create distractions to survive. As the investigation escalates, face a multi-stage combat encounter that challenges your timing, movement and memory.
 
-**Tags** • Survival Horror, Mystery, Puzzle, Exploration, Top-Down, Singleplayer, Atmospheric, Pixel Graphics
+Choose from three difficulty settings and independent guidance options. Follow the signals, uncover what happened beneath the cemetery and find your way back before the facility goes silent.
 
-**Similar games** • Ao Oni for pursuit through connected rooms. The Legend of Zelda: Ocarina of Time for playing short musical phrases as input.
+## Steam-style tags
 
-## Requirements and content
+Survival Horror, Psychological Horror, Mystery, Puzzle, Exploration, Stealth, Top-Down, Pixel Graphics, Atmospheric, Singleplayer
 
-Tested in a Linux x86-64 virtual display with software graphics and silent audio output. Use a desktop with X11, OpenGL and audio. macOS ARM64 source checked only. CPU, RAM and GPU minima have not been benchmarked. Keyboard required, mouse optional. Session-only checkpoints.
+## Similar games and design inspirations
 
-Includes abduction, distress, implied death, horror imagery, sudden sounds, flashes, pursuit and fictional gunfire. V reduces effects. ChatGPT assisted with code, writing, visual assets, synthesized audio tools, debugging and documentation. Screenshots are gameplay captures.
+| Game | Design influence |
+| --- | --- |
+| Ao Oni | Top-down horror, pursuit through connected rooms, hiding and player vulnerability. |
+| INSIDE | Unsettling atmosphere, environmental storytelling and readable hazards. |
+| Mark of the Ninja | Stealth feedback, enemy awareness and line-of-sight mechanics. |
+| Portal | Introducing individual puzzle rules before combining them into more complex challenges. |
+| The Legend of Zelda: Ocarina of Time | Listening to and reproducing short musical phrases as interactive puzzle input. |
 
-## Gameplay screenshots
-
-![Reception before power](screenshots/reception-arrival.png)
-
-![Security rover](screenshots/transmission-cargo.png)
-
-![Archive call](screenshots/musical-listen.png)
-
-![Pursuit](screenshots/dispatch-pursuit.png)
-
-![Witness interview](screenshots/c17-witness.png)
-
-![Final mirror](screenshots/transmission-attack4.png)
-
-## Trailer • pending author recording
-
-Replace this paragraph with the public trailer URL. For a 60-second cut use 0–6 s call and cemetery, 6–16 s power restoration, 16–26 s rover and pulse, 26–36 s match a lamp to its reply, 36–46 s pursuit, 46–55 s mirror warning and escape, 55–60 s title. Cut on sound cues, keep the HUD legible and hide the ending. For video over 100 MB upload externally, insert a watch link here and test it signed out.
+These are design references rather than claims of equivalent scope or direct adaptations. Pokémon imagery also served as a visual reference for action readability. Radio-frequency scanning, emergency lighting and radar-inspired detection informed the game's original scanner concept.
 
 ## Controls
 
-Press **Enter** on the title screen. Left/Right selects **Field**, **Story** or **Night shift**. Story slows the Stalker while retaining the entire investigation. Enter advances each cinematic caption at your reading speed. Esc skips the current scene. During play Esc pauses.
+On the title screen, use **Left/Right** to select **Field**, **Story** or **Night shift**, then press **Enter** to begin. Story is recommended for first-time players: it gives more reaction time while retaining the investigation. Guidance can be adjusted independently of difficulty. Enter advances cinematic captions; Esc skips the current scene or pauses during play.
+
+### Core gameplay
 
 | Control | Action |
 | --- | --- |
-| Arrows or WASD | Walk. The officer slides along solid furniture. |
-| E | Interact with the object in gold brackets. In a locker, E always leaves. |
-| Q | Cycle nearby E targets while standing still. |
-| 1 / 2 / 3 | Select red power, blue evidence or yellow access. At the cemetery, 1 toggles the surface barrier. |
-| 1 / 2 / 3 during calls | Play red low, blue middle or yellow high when the screen says YOUR TURN. R replays the current call. Esc leaves. Accepted calls stay filed for this case. |
-| F | Send a carrier pulse. The Security router, Lab receivers and Containment nodes use E to submit the selected channel. |
-| G | Guided (default), Assisted, Immersive. The pause screen also shows the selected mode. |
-| N / I then N | Open the scanner notebook. Left/Right browses sources, I returns to the log. |
-| J / B | Change the objective marker between Always on, Adaptive and Off / briefly show a direction. J works on the title and pause screens as well. |
-| Esc, then Tab | Switch between Settings and Field controls. In Settings use Up / Down then Space or press the highlighted shortcut. Enter or Esc resumes. |
-| Rover | Arrows drive, 1/2/3 tune on rings, E picks up or docks. B gives a tip. R restarts this leg and Esc leaves with progress. |
-| Mirror | Space aims at Voss and fires, click aims manually, R replenishes rounds. Esc then X withdraws. During a call R replays. Approach the fallen copy and press E. Echo the numbers in order. A wrong note wakes it and preserves broken hearts. |
-| L | Break sight, then ring a marked fixture to misdirect a nearby patrol. |
-| Esc settings | Left / Right adjusts music. A / D adjusts effects. V reduces motion. |
-| Final escape | Follow blue arrows and use E at doors and the surface call box. R or Enter retries the escape after failure. |
-| H | Open the current lead. Enter reveals destination, object, then procedure. Left steps back. |
-| M | Facility connections. Left/Right inspects a visited room's filed point of interest. |
-| I | Investigation log. Left/Right switches between lead and evidence. Up/Down pages the evidence index. |
-| Tab | Inventory. Arrows/W/S or wheel selects. E or Enter equips. |
-| Arrows/W/S or wheel, E or Enter, I or Esc | Select, confirm and leave a drawer or item-use menu. Mouse selection also works. |
-| Esc / V / K | Pause or resume / reduce horror effects / toggle timed nudges. Manual H stays available. |
-| F5 / F6 / F8 / F9 | Reload the active CP5 profile / show balance diagnostics / show collision geometry / export telemetry. |
+| WASD / Arrow keys | Move the officer. |
+| E | Interact with the object in gold brackets; leave a hiding locker. |
+| Q | Cycle nearby interaction targets while standing still. |
+| 1 / 2 / 3 | Select the red (power), blue (evidence) or yellow (access) scanner band. At the cemetery, 1 toggles the surface barrier. |
+| F | Emit a scanner pulse to reveal or activate compatible objects. Use E at the Security router, Laboratory receivers and bridge; Containment nodes accept E or a nearby F pulse. |
+| L | After breaking line of sight, activate a marked fixture to distract a nearby patrol. |
+| G | Cycle Guided, Assisted and Immersive guidance. |
+| J / B | Change objective-marker visibility / briefly reveal route direction. |
+| H | Open the current lead; Enter reveals progressively more guidance, Left steps back. |
+| M | Open the facility map; Left/Right browses visited rooms. |
+| I | Open the investigation log; Left/Right changes lead/evidence view, Up/Down pages the evidence index. |
+| N / I then N | Open the scanner notebook; Left/Right browses sources, I returns to the log. |
+| Tab | Open inventory; arrows, W/S or mouse wheel select an item, E or Enter equips it. |
+| Arrows / W/S / Wheel; E / Enter; I / Esc | Navigate, confirm or close search and item-use menus. Mouse selection is also supported. |
+| Esc | Pause/resume; Tab in pause switches between Settings and Field controls. |
+| V / K | Toggle reduced horror effects / timed hints. Manual H guidance remains available. |
 
-Search, inventory, item selection, the log, map, interviews, access readouts, field guide and pause menu freeze the simulation. A short pickup or scanner notification appears during play. Ordinary capture costs one life. The timed return has its own retry. R at Game Over retries the checkpoint with the case intact. Enter at Game Over returns to the title for a fresh investigation.
+### Puzzle and combat controls
+
+| Context | Controls |
+| --- | --- |
+| Musical calls | Press 1, 2 or 3 for low, middle or high notes when YOUR TURN appears; R replays the call, Esc exits. |
+| Security rover | Arrow keys or WASD drive; 1/2/3 tune at rings; E picks up or docks; B gives a tip; R restarts the current leg; Esc exits with progress. |
+| Final encounter | Move with WASD/arrows, Space auto-aims and fires, left-click aims manually and fires, R reloads. Dodge warnings and shoot during the mint vulnerability ring. Approach the fallen opponent and press E within five seconds, then echo the call. Esc then X withdraws. |
+| Timed escape | Follow blue arrows and interact with doors and the surface call box using E; R or Enter retries after failure. |
+| Pause settings | Left/Right adjusts music; A/D adjusts sound effects; Up/Down and Space navigate/toggle settings. Enter or Esc resumes. |
+| Game Over | R retries the checkpoint with case progress intact; Enter returns to the title for a new case. |
+
+Reading evidence, inspecting inventory, solving modal puzzles and using the map, log or pause menu freeze ordinary world simulation. Ordinary capture costs one life. Checkpoints are session-only; quitting the game loses current case progress.
+
+Developer/debug shortcuts: **F5** reloads the active balance profile, **F6** displays balance diagnostics, **F8** displays collision geometry and **F9** exports telemetry. These are optional testing tools, not required to play.
+
+## System requirements
+
+The game is built using **Odin and raylib** and is intended for desktop play.
+
+| Component | Requirement or verification status |
+| --- | --- |
+| Operating system | macOS (Apple Silicon source launch reported by the developer); Linux x86-64 (optimized build and launch tested under Xvfb). Windows and Intel Mac builds have not been verified. |
+| Processor / RAM | Minimum and recommended hardware have not been benchmarked. |
+| Graphics | OpenGL-compatible desktop graphics environment; X11 on Linux. Linux QA used software rendering. Dedicated GPU requirements have not been established. |
+| Audio | System audio support recommended for the intended horror experience. The Linux automated test used silent audio output; musical puzzles also provide numbered visual cues. |
+| Input | Keyboard required; mouse optional. |
+| Storage | Keep the complete extracted game, including `assets/` and `data/`. Allow additional space for builds and telemetry; a minimum storage requirement has not been measured. |
+| Building from source | Full Odin distribution with `vendor:raylib`, native linker and platform development libraries. On macOS, install Xcode Command Line Tools. Python is not required to play. |
+
+The standalone Mac package still requires independent second-machine testing. No minimum FPS, hardware or cross-platform compatibility guarantee is claimed. See the [build and run instructions](../README.md) and [final QA notes](../docs/qa-final.md).
+
+## Content note
+
+Contains fictional abduction and missing-person themes, distress, depictions of deceased people, bloodstains, unsettling creature imagery, stalking and pursuit, jumpscares, sudden sounds, flashing effects and fictional gunfire. Press **V** to reduce horror/motion effects; music and effects volumes can be adjusted separately in the pause menu. Reduced effects do not remove all horror content.
+
+## AI disclosure
+
+- **AI tool and development approach:** I used OpenAI Codex (Sol 6.1, High reasoning setting, as used during my development) as an AI development assistant. Once I had established the game's initial structure, police investigation premise and scanner concept, I used AI to help expand and refine the design using Ao Oni and the other documented inspirations above.
+- **Gameplay programming and systems:** AI assisted with writing, modifying and debugging Odin/raylib code for interactions, scanner puzzles, inventory, navigation, enemy AI, difficulty settings and combat. It helped develop and iterate on the security rover, musical authentication, pursuit and multi-stage final encounter rather than serving only as a source of general programming explanations.
+- **UI/UX and level design:** AI reviewed screenshots and source/level files, identified confusing objectives, overlapping prompts, lighting and object-placement issues, and proposed or helped implement improvements to the HUD, room layouts, interaction feedback and player guidance. These reviews informed successive refinements to the game's presentation and usability.
+- **Narrative and game design:** AI helped brainstorm and adapt the storyline, write dialogue, develop cinematic sequences, structure clues and connect investigation mechanics to the horror experience. The project's original premise and creative direction guided these additions.
+- **Visual assets:** OpenAI image generation and AI-assisted code contributed project-specific sprite art, portraits, industrial fixtures, room textures and other visual assets. The cover is an AI-assisted promotional montage based on gameplay; the five store screenshots are actual gameplay captures resized for presentation.
+- **Music and sound design:** AI assisted with procedural synthesis scripts, music loops, scanner notes, ambient sounds and horror effects. Earlier third-party audio identified in the attribution notes was excluded from this release; inherited asset provenance and distribution permissions still require review where not established.
+- **Debugging, balancing and testing:** AI helped investigate collision and progression problems, refine enemy and boss behaviour, review difficulty balance and create automated validation and playback tests. Automated results are not a substitute for independent human playtesting or platform compatibility tests.
+- **Documentation and promotional material:** AI assisted with the README, design and technical documentation, attribution, release review and this store page. ChatGPT also edited the gameplay trailer from my recorded footage, added cinematic captions and mixed existing original synthesized game audio with new synthesized horror effects; no AI-generated gameplay footage was substituted for the recordings.
+
+See [ATTRIBUTION.md](../ATTRIBUTION.md) and the [asset inventory](../docs/assets.csv) for further credits, asset provenance and outstanding rights checks. AI assistance does not establish third-party redistribution permission.
+
+## Gameplay trailer
+
+[Watch or download the official gameplay trailer (MP4)](trailer.mp4)
+
+57 seconds · 1920 × 1080 · 60 FPS · H.264 / AAC · approximately 20.2 MB. The trailer uses actual gameplay footage with AI-assisted cinematic editing and sound design.
+
+## Gameplay screenshots
+
+### Underground exploration
+![Underground exploration](screenshots/01_underground_exploration.png)
+
+### Security rover puzzle
+![Security rover puzzle](screenshots/02_security_rover.png)
+
+### Hiding from the Stalker
+![Hiding from the Stalker](screenshots/03_hiding_from_stalker.png)
+
+### Stalker pursuit
+![Stalker pursuit in Containment](screenshots/04_stalker_pursuit.png)
+
+### Boss encounter
+![Boss danger zones](screenshots/05_boss_danger_zones.png)
+
+[View the promotional cover artwork](Blackout-Reveal.png)
