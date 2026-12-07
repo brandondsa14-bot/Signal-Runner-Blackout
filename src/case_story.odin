@@ -1,3 +1,5 @@
+// case_story.odin — Narrative and case state: missing-person records, witness interactions, cinematics, difficulty options and story progression.
+
 package main
 
 import rl "vendor:raylib"
@@ -61,6 +63,7 @@ open_person :: proc(g:^Game){
  if inventory_has(g,PEOPLE[p].reward){g.casework.speech=3}
  rl.PlaySound(g.resources.radio_tick)
 }
+// Advance the current missing-person interaction and file the relevant result.
 advance_person :: proc(g:^Game) {
  p:=g.casework.speaking
  if p==.LEAH && g.casework.speech==0 {g.stations.witness_choice=true;return}
@@ -98,6 +101,7 @@ scene_span :: proc(s:Scene)->(int,int){
  switch s {case .DISPATCH:return 0,4;case .CONTACT:return 4,2;case .REVELATION:return 6,2;case .HOMECOMING:return 8,3;case .CREDITS:return 11,1;case .AFTER:return 12,1}
  return 0,1
 }
+// Enter a cinematic and initialize its scene state.
 start_scene :: proc(g:^Game,s:Scene){
  g.casework.scene=s;g.casework.shot=0;g.casework.scene_time=0
  g.casework.page=.NONE;g.state=.STORY
@@ -105,6 +109,7 @@ start_scene :: proc(g:^Game,s:Scene){
  stop_enemy_audio(g)
  rl.PlaySound(g.resources.radio_tick)
 }
+// Move through cinematic captions or skip the scene.
 advance_scene :: proc(g:^Game,skip:bool){
  _,count:=scene_span(g.casework.scene)
  if !skip && g.casework.shot+1<count {g.casework.shot+=1;g.casework.scene_time=0;rl.PlaySound(g.resources.radio_tick);return}

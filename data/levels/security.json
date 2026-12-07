@@ -1,4 +1,5 @@
 {
+  "_comment": "Security: scanner console, laser barrier, searchable container and monster/hiding markers. This file defines entity positions, sizes and door destinations, not movement speed. For normal or demo speed, edit data/tuning_active.json and press F5 during normal gameplay.",
   "spawns": [
     {
       "kind": "PLAYER",

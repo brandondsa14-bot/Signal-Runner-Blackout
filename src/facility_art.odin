@@ -1,3 +1,5 @@
+// facility_art.odin — Room rendering: draws cemetery and facility backgrounds, furniture, hazards, entities, player sprites and atmosphere. Actual solid geometry is supplied by level data and collision rules.
+
 package main
 
 import rl "vendor:raylib"

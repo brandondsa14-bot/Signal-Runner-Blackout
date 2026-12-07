@@ -1,3 +1,5 @@
+// states.odin — Shared enums for overall game state, room identity, facing direction, scanner mode and enemy state. These are used across the update and rendering systems.
+
 package main
 
 Game_State :: enum {

@@ -1,3 +1,5 @@
+// entities.odin — Shared entity definitions: kinds, world positions, sizes and interaction metadata. Supplies rectangle and entity-registration helpers used by room loading and collision.
+
 package main
 
 import rl "vendor:raylib"

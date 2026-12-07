@@ -1,3 +1,5 @@
+// puzzles.odin — Core scanner and interaction logic: selects nearby interactable objects, handles red/blue/yellow scanner pulses, calibrates puzzles and gates room progression.
+
 package main
 
 import rl "vendor:raylib"
@@ -82,6 +84,7 @@ entity_accepts_e_interaction :: proc(game: ^Game, entity: ^Entity) -> bool {
 
 MAX_INTERACTION_CANDIDATES :: 16
 
+// Collect nearby eligible objects so E and Q can work on intentional targets.
 find_interaction_candidates :: proc(game: ^Game, indices: ^[MAX_INTERACTION_CANDIDATES]int, distances: ^[MAX_INTERACTION_CANDIDATES]f32) -> int {
     count := 0
     for i := 0; i < game.entity_count; i += 1 {
@@ -112,6 +115,7 @@ find_interaction_candidates :: proc(game: ^Game, indices: ^[MAX_INTERACTION_CAND
     return count
 }
 
+// Maintain the current interaction target from the nearby candidates.
 refresh_interaction_target :: proc(game: ^Game) {
     indices: [MAX_INTERACTION_CANDIDATES]int
     distances: [MAX_INTERACTION_CANDIDATES]f32
@@ -201,6 +205,7 @@ security_expected_mode :: proc(step: int) -> Scanner_Mode {
     return .RED
 }
 
+// Check the scanner sequence used by the security router.
 calibrate_security_sequence :: proc(game: ^Game, entity: ^Entity) {
     if game.security_unlocked {
         show_message(game, 26)
@@ -226,6 +231,7 @@ calibrate_security_sequence :: proc(game: ^Game, entity: ^Entity) {
     }
 }
 
+// Apply the laboratory receiver calibration rules.
 calibrate_lab_receiver :: proc(game: ^Game, kind: Entity_Kind) {
     expected: Scanner_Mode = .RED
     already := false
@@ -277,6 +283,7 @@ processing_expected_mode :: proc(step: int) -> Scanner_Mode {
     return .YELLOW
 }
 
+// Advance the processing-console sequence toward bridge access.
 calibrate_processing_console :: proc(game: ^Game) {
     if game.processing_bridge_extended {
         show_message(game, 95)
@@ -333,6 +340,7 @@ pulse_node_index :: proc(g:^Game)->int {
     return best
 }
 
+// Resolve the selected containment node against its required scanner mode.
 calibrate_containment_node :: proc(game: ^Game, kind: Entity_Kind) {
     expected,solved,letter,_:=node_info(game,kind)
     if letter=="" {return}
@@ -366,6 +374,7 @@ calibrate_containment_node :: proc(game: ^Game, kind: Entity_Kind) {
     }
 }
 
+// Core mechanic: apply the selected scanner band to nearby puzzle targets and update progression.
 handle_scanner_pulse :: proc(game: ^Game) {
     if game.player_index < 0 || game.room == .ENTRANCE {
         return
@@ -494,6 +503,7 @@ handle_scanner_pulse :: proc(game: ^Game) {
     }
 }
 
+// Handle entering or leaving a hiding location.
 handle_hide_spot :: proc(game: ^Game, entity: ^Entity) {
     if game.player_hidden {
         game.player_hidden = false
@@ -511,6 +521,7 @@ handle_hide_spot :: proc(game: ^Game, entity: ^Entity) {
     show_message(game, 62)
 }
 
+// Central E-interaction dispatcher; routes an entity kind to its puzzle or progression behavior.
 handle_entity_interaction :: proc(game: ^Game, entity: ^Entity) {
     switch entity.kind {
     case .SCANNER_BENCH:

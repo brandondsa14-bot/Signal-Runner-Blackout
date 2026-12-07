@@ -1,3 +1,5 @@
+// hints.odin — Timed hint system: tracks lack of progress and raises a hint notification after the configured interval, without replacing manual notes.
+
 package main
 
 import rl "vendor:raylib"

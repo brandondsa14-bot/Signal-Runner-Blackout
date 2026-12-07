@@ -1,3 +1,5 @@
+// room_presentation.odin — Room-specific visual instruments, architectural doors and active lighting. Draws progress-dependent cues on top of the level art.
+
 package main
 
 import rl "vendor:raylib"

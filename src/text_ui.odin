@@ -1,3 +1,5 @@
+// text_ui.odin — Reusable text and input-coordinate utilities: wraps text in panels and converts mouse coordinates into the game render space.
+
 package main
 
 import rl "vendor:raylib"

@@ -1,3 +1,5 @@
+// score.odin — Dynamic soundtrack: selects cues from gameplay state, adjusts music/effect levels and plays accent sounds to support tension and transitions.
+
 package main
 
 import rl "vendor:raylib"
@@ -41,6 +43,7 @@ accent_hit :: proc(g:^Game,id:Accent_Hit) {
     if g.reduced_fx && id!=.TICK {level*=0.58}
     rl.SetSoundVolume(sound,level*f32(g.score.fx)/10);rl.PlaySound(sound)
 }
+// Select a soundtrack cue based on the current game and encounter state.
 score_for :: proc(g:^Game)->(Cue,f32) {
     switch g.state {
     case .TITLE:return .CALL,0.28
@@ -67,6 +70,7 @@ score_for :: proc(g:^Game)->(Cue,f32) {
 }
 // Only this mixer owns the foreground stream. A new event supersedes the
 // outgoing phrase. Losing contact instead lets its last notes die away.
+// Apply the selected cue and volume changes over time.
 update_sound_mix :: proc(g:^Game,dt:f32=1.0/60) {
     s:=&g.score;r:=g.resources
     next,amount:=score_for(g)

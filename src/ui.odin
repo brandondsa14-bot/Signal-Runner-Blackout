@@ -1,3 +1,5 @@
+// ui.odin — Main gameplay rendering and HUD: selects screen presentation, draws interaction prompts, scanner status, minimap and messages. F6 diagnostics and F8 collision overlays are rendered here.
+
 package main
 
 import rl "vendor:raylib"
@@ -61,6 +63,7 @@ render_jumpscare :: proc(game: ^Game) {
     }
 }
 
+// Compose the playing scene and overlays using the current runtime state.
 render_playing :: proc(game: ^Game) {
     // Screen clearing and the external HUD band are handled by render_game().
     draw_room_background(game)
@@ -188,6 +191,7 @@ draw_hud :: proc(game: ^Game) {
     }
 }
 
+// Display active tuning diagnostics when enabled; use F6 during normal gameplay.
 draw_balance_status :: proc(game: ^Game) {
     // Compact CP5 demo status in the top status bar. It exposes loaded external
     // tuning data without changing gameplay.
@@ -313,6 +317,7 @@ find_nearest_scanner_prompt_target :: proc(game: ^Game) -> int {
     return best
 }
 
+// Show the relevant action for the selected nearby object.
 draw_interaction_prompt :: proc(game: ^Game) {
     if game.player_index < 0 || game.inventory_open || game.objectives_open || game.search_open || game.item_use_open { return }
 
@@ -540,6 +545,7 @@ minimap_draws_structure :: proc(kind: Entity_Kind) -> bool {
     }
 }
 
+// Render the current room structure and player context.
 draw_minimap :: proc(game: ^Game) {
     panel_x: i32 = 854
     rl.DrawText("ROOM MAP", panel_x, 9, 11, rl.BEIGE)

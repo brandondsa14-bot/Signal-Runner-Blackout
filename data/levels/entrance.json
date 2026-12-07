@@ -1,4 +1,5 @@
 {
+  "_comment": "Cemetery entrance: initial player spawn, terminal, signal barrier, cemetery door and grave clues. This file defines entity positions, sizes and door destinations, not movement speed. For normal or demo speed, edit data/tuning_active.json and press F5 during normal gameplay.",
   "spawns": [
     {
       "kind": "PLAYER",

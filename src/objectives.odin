@@ -1,3 +1,5 @@
+// objectives.odin — Objective catalog: descriptions, completion and unlock conditions, current objective and progress counts. The detailed dispatch lead system lives in case_leads.odin.
+
 package main
 
 Objective_ID :: enum {

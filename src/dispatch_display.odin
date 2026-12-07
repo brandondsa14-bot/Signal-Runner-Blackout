@@ -1,3 +1,5 @@
+// dispatch_display.odin — Draws the dispatch objective header, directional route markers and completion receipts. Actual objective selection and route calculation are in dispatch_guidance.odin and case_leads.odin.
+
 package main
 
 import rl "vendor:raylib"

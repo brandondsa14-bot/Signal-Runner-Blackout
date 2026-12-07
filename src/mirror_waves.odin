@@ -1,3 +1,5 @@
+// mirror_waves.odin — Final encounter area-of-effect attacks: places timed hazard circles and occasional sweep strips, increases density across phases and tries to reserve a reachable safe pocket.
+
 package main
 
 import rl "vendor:raylib"
@@ -42,6 +44,7 @@ place_mark :: proc(g:^Game,q:rl.Vector2,r:f32) {
     }
     w.sites[w.count]=q;w.radii[w.count]=r;w.count+=1
 }
+// Build a new telegraph from the current player position, phase and volley. Try a reachable refuge before filling the arena.
 arm_wave :: proc(g:^Game,beat:int,silent:=false) {
     b:=&g.link;w:=&b.wave
     last:=w.sites[0]
@@ -92,6 +95,7 @@ arm_wave :: proc(g:^Game,beat:int,silent:=false) {
     rl.PlaySound(g.resources.radio_tick)
     if beat>0 && !g.reduced_fx {rl.PlaySound(g.resources.two_taps)}
 }
+// Draw warning circles and progress feedback for the current attack; reduced effects change visuals, not the hazard test.
 paint_wave :: proc(g:^Game) {
     b:=&g.link;w:=&b.wave
     progress:=clamp(1-b.time/w.duration,0,1)

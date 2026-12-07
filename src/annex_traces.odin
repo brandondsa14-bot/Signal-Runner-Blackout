@@ -1,3 +1,5 @@
+// annex_traces.odin — Draws environmental traces and pools that visually communicate the facility incident. These details contribute atmosphere rather than collision geometry.
+
 package main
 
 import rl "vendor:raylib"

@@ -1,3 +1,5 @@
+// field_stations.odin — Station minigames: rover movement, scanner-band input and station progression. Keeps station-specific state separate from normal player movement.
+
 package main
 
 import rl "vendor:raylib"
@@ -61,6 +63,7 @@ station_band :: proc()->int {
     return 0
 }
 rover_bay :: proc(ch:u8)->bool {return ch=='@'||ch=='S'||ch=='K'||ch=='X'}
+// Apply rover movement and station-specific collision or interaction rules.
 drive_rover :: proc(g:^Game,dt:f32) {
     s:=&g.stations
     tile:=VENT_MAP[s.vent.y][s.vent.x]
@@ -101,6 +104,7 @@ drive_rover :: proc(g:^Game,dt:f32) {
     } else if ch=='X' && s.cargo {s.rover_phase=.EXTRACT;s.rover_time=0;rl.PlaySound(g.resources.door_sound)}
     else if ch=='X' {s.status="Dock empty. Recover the card first."}
 }
+// Process station input independently of normal gameplay.
 update_station :: proc(g:^Game,dt:f32) {
     s:=&g.stations
     if s.open!=.VENT {update_carrier_lock(g,dt);return}

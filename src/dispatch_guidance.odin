@@ -1,3 +1,5 @@
+// dispatch_guidance.odin — Guidance system: chooses an objective target and computes a walkable route to an interaction point. G cycles Guided, Assisted and Immersive presentation.
+
 package main
 
 import rl "vendor:raylib"
@@ -30,6 +32,7 @@ Dispatch :: struct {
     settings_time:f32,
     settings_label:cstring,
 }
+// Cycle player-selected guidance modes independently of marker and hint settings.
 cycle_guidance :: proc(g:^Game) {
     g.dispatch.mode=Guidance((int(g.dispatch.mode)+1)%3)
     g.dispatch.route.valid=false
@@ -171,6 +174,7 @@ build_approaches :: proc(r:^Field_Route,p:^Entity,goal:rl.Rectangle,radius:f32) 
     }
 }
 
+// Build or refresh the route to a reachable interaction approach.
 update_field_route :: proc(g:^Game,s:Lead) {
     r:=&g.dispatch.route
     if (!g.exit_run.live && g.bearing.pref==.OFF && g.bearing.shown<=0) || g.link.phase!=.IDLE || g.player_index<0 || modal_active(g) || g.player_hidden {r.valid=false;return}
@@ -237,6 +241,7 @@ update_field_route :: proc(g:^Game,s:Lead) {
 guidance_threat :: proc(g:^Game)->bool {
     return g.enemy.active && (g.enemy.state==.ALERT || g.enemy.state==.CHASE)
 }
+// Refresh the active objective and guidance state as the case progresses.
 update_dispatch :: proc(g:^Game,dt:f32) {
     if g.state!=.PLAYING {g.dispatch.route.valid=false; return}
     d:=&g.dispatch

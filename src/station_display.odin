@@ -1,3 +1,5 @@
+// station_display.odin — Draws the station minigame interface, including controls and current station state. Simulation is handled by field_stations.odin.
+
 package main
 
 import rl "vendor:raylib"

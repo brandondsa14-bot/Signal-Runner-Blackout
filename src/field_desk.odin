@@ -1,3 +1,5 @@
+// field_desk.odin — Modal investigation interfaces: pause, facility map, access readouts, field journal and evidence. Reports whether a modal consumes input so world simulation can pause.
+
 package main
 
 import rl "vendor:raylib"
@@ -13,6 +15,7 @@ field_difficulty :: proc(d:Difficulty)->cstring {
  return ""
 }
 modal_active :: proc(g:^Game)->bool {return g.scene.kind!=.NONE || g.stations.open!=.NONE || link_modal(g) || g.hatch.open || g.casework.page!=.NONE || g.inventory_open || g.objectives_open || g.item_use_open || g.search_open}
+// Return true when a modal screen consumes the frame, preventing world updates.
 update_desk :: proc(g:^Game)->bool {
  p:=g.casework.page
  if p==.NONE{return false}

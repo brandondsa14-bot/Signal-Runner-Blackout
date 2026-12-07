@@ -1,3 +1,5 @@
+// interviews.odin — Draws missing-person interview panels and wrapped captions. Narrative content and interview progression are supplied by case_story.odin.
+
 package main
 
 import rl "vendor:raylib"

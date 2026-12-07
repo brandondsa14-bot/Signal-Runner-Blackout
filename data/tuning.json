@@ -1,4 +1,5 @@
 {
+  "_comment": "Legacy tuning snapshot; not the profile loaded by startup or F5. For normal play or live demo speed, edit data/tuning_active.json instead and press F5 during normal gameplay.",
   "player_speed": 155.0,
   "interact_distance": 118.0,
   "message_duration": 2.7,

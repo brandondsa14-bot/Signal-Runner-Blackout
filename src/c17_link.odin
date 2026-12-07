@@ -1,13 +1,17 @@
+// c17_link.odin — Final Mirror encounter: state machine for hunting, telegraphed attacks, shooting the exposed shell, the five-second interaction window and musical replies. mirror_waves.odin builds the hazards.
+
 package main
 
 import rl "vendor:raylib"
 
+// Demo note: these encounter timings are source constants, not F5-reloaded JSON values.
 LINK_DOWN_SECONDS :: 5.0
 LINK_RADIUS := [Difficulty]f32{.STORY=34,.FIELD=41,.NIGHT=47}
 LINK_WARNING := [Difficulty]f32{.STORY=1.65,.FIELD=1.35,.NIGHT=1.15}
 LINK_WINDOW := [Difficulty]f32{.STORY=7,.FIELD=6,.NIGHT=5}
 LINK_CALLS := [5][]Scanner_Mode{{.RED,.YELLOW,.RED},{.BLUE,.BLUE,.YELLOW,.RED},{.YELLOW,.RED,.BLUE,.YELLOW,.BLUE},{.RED,.BLUE,.YELLOW,.YELLOW,.BLUE,.RED},{.YELLOW,.RED,.YELLOW,.BLUE,.BLUE,.RED,.YELLOW}}
 LINK_HITS := [5]int{2,3,3,3,3}
+// Encounter phases separate real-time movement/combat from modal listening and reply sequences.
 Link_Phase :: enum {IDLE, ARM, TRANSFORM, HUNT, WARN, EXPOSED, STAGGER, DOWN, LISTEN, REPLY, RECOVER, RELEASED}
 Mirror_Link :: struct {
     phase:Link_Phase,
@@ -31,6 +35,7 @@ begin_link_hunt :: proc(g:^Game) {
     g.enemy.state=.CHASE;g.enemy.nav.ready=false
 
 }
+// Start the encounter only after final decryption, with a valid enemy spawn.
 open_mirror_link :: proc(g:^Game) {
     b:=&g.link
     if b.broken>=len(LINK_CALLS) || !g.final_decrypted || g.room!=.FINAL_AREA {return}
@@ -54,6 +59,7 @@ link_danger :: proc(g:^Game,at:rl.Vector2)->bool {
     return wave_contains(&g.link.wave,at,0) && clear_route(g,link_eye(g),at,false)
 }
 link_notice :: proc(b:^Mirror_Link,words:cstring) {b.feedback=words;b.notice=1.25}
+// Validate ammunition, aim and exposure before registering a shot against the shell.
 fire_carrier_sidearm :: proc(g:^Game,aim:rl.Vector2) {
     b:=&g.link
     if b.load_time>0 || b.cooldown>0 {return}
@@ -82,6 +88,7 @@ fire_carrier_sidearm :: proc(g:^Game,aim:rl.Vector2) {
         rl.PlaySound(g.resources.two_taps)
     }
 }
+// Real-time boss loop: hunt, warn, expose, stagger and allow E interaction while down. A timeout restarts the hunt.
 update_link_world :: proc(g:^Game,dt:f32) {
     b:=&g.link;p:=&g.entities[g.player_index];b.time-=dt;g.enemy.nav.retry-=dt
     b.cooldown=max(0,b.cooldown-dt);b.tracer=max(0,b.tracer-dt);b.notice=max(0,b.notice-dt)
@@ -134,6 +141,7 @@ update_link_world :: proc(g:^Game,dt:f32) {
     case .IDLE,.ARM,.TRANSFORM,.STAGGER,.DOWN,.LISTEN,.REPLY,.RECOVER,.RELEASED:
     }
 }
+// Pause the arena for the musical reply. Correct sequences break a plate; wrong replies recover without erasing earlier plates.
 advance_link_modal :: proc(g:^Game,dt:f32) {
     b:=&g.link;b.time+=dt;b.lamp=max(0,b.lamp-dt)
     confirm:=rl.IsKeyPressed(.ENTER)||rl.IsKeyPressed(.E)

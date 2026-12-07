@@ -1,3 +1,5 @@
+// main.odin — Program entry point: initializes raylib, audio, render target and resources, loads the active JSON profile and runs the frame update/render loop.
+
 package main
 
 import rl "vendor:raylib"
@@ -17,6 +19,7 @@ presentation_rect :: proc() -> rl.Rectangle {
     return { (w-WINDOW_WIDTH*scale)/2, (h-WINDOW_HEIGHT*scale)/2, WINDOW_WIDTH*scale, WINDOW_HEIGHT*scale }
 }
 
+// Initialize resources once, load the active tuning profile, then update and render each frame.
 main :: proc() {
     rl.SetConfigFlags({.WINDOW_RESIZABLE})
     rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Signal Runner: Blackout")

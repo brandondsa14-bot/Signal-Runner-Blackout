@@ -1,3 +1,5 @@
+// adaptive_marker.odin — Adaptive objective marker: tracks recent movement and interactions to decide when directional help should appear. J cycles marker preferences; B can request a bearing.
+
 package main
 
 import rl "vendor:raylib"
@@ -63,6 +65,7 @@ marker_path_cost :: proc(g:^Game)->int {
     for n<NAV_N && r.next[k]>=0 && int(r.next[k])!=k {k=int(r.next[k]);n+=1}
     return n+int(rl.Vector2Distance(g.entities[g.player_index].position,r.waypoint)/NAV_CELL)
 }
+// Update adaptive marker visibility using recent movement and interaction history.
 update_bearing :: proc(g:^Game,dt:f32) {
     t:=&g.bearing
     if modal_active(g)||g.player_hidden||guidance_threat(g)||g.link.phase!=.IDLE||g.state!=.PLAYING {return}

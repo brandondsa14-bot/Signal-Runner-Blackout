@@ -1,3 +1,5 @@
+// carrier_lock.odin — Musical carrier locks: plays colour-coded scanner note sequences, checks the player reply and preserves completed calls. Handles the Archive reader and other receivers.
+
 package main
 
 import rl "vendor:raylib"
@@ -74,6 +76,7 @@ play_note :: proc(g:^Game, mode:Scanner_Mode) {
     case .NONE,.VENT:rl.PlaySound(g.resources.keys[mode])
     }
 }
+// Compare a player note against the current sequence; advance only on valid input.
 accept_carrier_note :: proc(g:^Game, mode:Scanner_Mode) {
     h:=active_receiver(g)
     pattern:=receiver_calls(g)[h.completed].tones
@@ -113,6 +116,7 @@ leave_carrier_lock :: proc(g:^Game) {
         show_custom_message(g,"M-04 AUTHENTICATED / MAINTENANCE HATCH OPEN","The bolts have retracted. E enters the tunnels. The hatch stays open for this case.")
     }
 }
+// Advance listening/reply timing and process input while the world is paused.
 update_carrier_lock :: proc(g:^Game, dt:f32) {
     h:=active_receiver(g)
     if rl.IsKeyPressed(.ESCAPE) {leave_carrier_lock(g); return}

@@ -1,3 +1,5 @@
+// environment.odin — Environmental props: maps room prop names to inspection prompts, manages multi-step prop interactions and draws contextual scenery.
+
 package main
 
 import rl "vendor:raylib"

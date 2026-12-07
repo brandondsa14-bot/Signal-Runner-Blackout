@@ -1,3 +1,5 @@
+// incident_field.odin — Incident presentation and pursuit helpers: blackout cues, detection feedback, witness input and rules for carrying pursuit across connected rooms.
+
 package main
 
 import rl "vendor:raylib"

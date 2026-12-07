@@ -1,3 +1,5 @@
+// field_atmosphere.odin — Positional audio, environmental echoes, incident traces and noise distractions. Ringing a fixture can influence the Stalker; audio gain depends on distance and position.
+
 package main
 
 import rl "vendor:raylib"
@@ -177,6 +179,7 @@ draw_field_contact :: proc(g:^Game) {
 can_ring_fixture :: proc(g:^Game)->bool {
     return g.link.phase==.IDLE && !g.case_transmitted && g.security_intro_seen && ROOM_SOUND[g.room].volume>0 && (room_allows_monster(g.room)||g.room==.RECEPTION)
 }
+// Use a marked fixture as a noise distraction that can redirect the enemy.
 ring_fixture :: proc(g:^Game) {
     e:=&g.enemy
     if !e.active || e.cross_room_pending || g.acoustics.lure_cooldown>0 {return}

@@ -1,3 +1,5 @@
+// evidence.odin — Evidence catalog and collection helpers: stores which clues are filed and counts discoveries, including the four missing-person clues.
+
 package main
 
 Evidence_ID :: enum {

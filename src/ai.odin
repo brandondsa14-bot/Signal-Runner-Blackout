@@ -1,3 +1,5 @@
+// ai.odin — Stalker enemy AI: finite state machine for patrol, alert, investigation, chase, search and disengagement. Uses navigation.odin for obstacle-aware movement and balance.odin for speed and timing.
+
 package main
 
 import rl "vendor:raylib"
@@ -45,6 +47,7 @@ random_respawn_delay :: proc(game: ^Game) -> f32 {
     return f32(rl.GetRandomValue(lo, hi)) / 10.0
 }
 
+// Central state transition: update state-related timers and record transitions for telemetry.
 enemy_set_state :: proc(game: ^Game, state: Enemy_State) {
     if game.enemy.state == state {
         return
@@ -142,6 +145,7 @@ choose_random_marker :: proc(game: ^Game, kind: Entity_Kind, prefer_near_player:
     return rl.Vector2{player.position[0] + 250, player.position[1]}
 }
 
+// Handle enemy persistence or arrival when the player moves between rooms.
 enemy_on_room_change :: proc(game: ^Game, pursuit_carried: bool, entry_hint: rl.Vector2) {
     game.enemy.nav.ready=false
     game.enemy.room = game.room
@@ -247,6 +251,7 @@ segment_clear :: proc(game: ^Game, from, to: rl.Vector2) -> bool {
     return clear_route(game,from,to,false)
 }
 
+// Vision depends on range and line of sight, not just proximity.
 enemy_can_see_player :: proc(game: ^Game) -> bool {
     if game.player_index < 0 || game.player_hidden {
         return false
@@ -289,6 +294,7 @@ enemy_world_collides_at :: proc(game: ^Game, position: rl.Vector2) -> bool {
     return false
 }
 
+// Recover from invalid overlap before attempting further movement.
 resolve_enemy_overlap :: proc(game: ^Game) -> bool {
     if !enemy_world_collides_at(game, game.enemy.position) { return true }
 
@@ -312,6 +318,7 @@ resolve_enemy_overlap :: proc(game: ^Game) -> bool {
     return false
 }
 
+// Apply collision-aware enemy movement so solid geometry obstructs pursuit.
 enemy_move_with_collision :: proc(game: ^Game, velocity: rl.Vector2, dt: f32) {
     // Axis-separated movement gives natural wall sliding. A small overlap
     // recovery protects authored spawn/door markers from rounding or edge-touch
@@ -337,6 +344,7 @@ enemy_move_with_collision :: proc(game: ^Game, velocity: rl.Vector2, dt: f32) {
     }
 }
 
+// A sound source can redirect the enemy to investigate a location.
 enemy_attract_to :: proc(game: ^Game, position: rl.Vector2, strong: bool) {
     if game.enemy.cross_room_pending || !(room_allows_monster(game.room) || game.case_transmitted || (game.room==.RECEPTION && game.enemy.active)) || game.player_index < 0 {
         return
@@ -383,6 +391,7 @@ enemy_force_containment_event :: proc(game: ^Game) {
     game.enemy.forced_event = true
 }
 
+// Core finite state machine: advance timers, sense the player and choose movement based on the current enemy state.
 update_enemy_ai :: proc(game: ^Game, dt: f32) {
     if game.state != .PLAYING || game.player_index < 0 || !(room_allows_monster(game.room) || game.case_transmitted || (game.room==.RECEPTION && (game.enemy.active || game.enemy.cross_room_pending))) {
         return

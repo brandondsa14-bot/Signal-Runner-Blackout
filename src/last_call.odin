@@ -1,3 +1,5 @@
+// last_call.odin — Ending sequence: missing-person cutaways, final proof receipt, timed escape and retry. movement_speed is the actual player speed accessor, with an escape-specific minimum of 215.
+
 package main
 
 import rl "vendor:raylib"
@@ -13,6 +15,7 @@ Cutaway :: struct {
     waiting, caught: bool,
 }
 Evacuation :: struct { live:bool, left:f32, spawn:rl.Vector2 }
+// Normal movement reads player_speed from tuning_active.json. The timed escape uses max(215, player_speed).
 movement_speed :: proc(g:^Game)->f32 {
     if g.exit_run.live {return max(215,g.tuning.player_speed)}
     return g.tuning.player_speed
@@ -55,6 +58,7 @@ place_return :: proc(g:^Game) {
     e.room=g.room;e.state=.CHASE;e.last_seen=g.exit_run.spawn;e.state_timer=0;e.velocity={}
     g.scene.focus=pos+rl.Vector2{16,23}
 }
+// Start the final 30-second return sequence and refresh the surface route.
 start_flight :: proc(g:^Game) {
     g.scene.kind=.NONE;g.exit_run.live=true;g.exit_run.left=30
     g.respawn_protection=1.25;g.dispatch.route.valid=false;g.dispatch.time=0
@@ -66,6 +70,7 @@ escape_failed :: proc(g:^Game,caught:bool) {
     g.enemy.active=false;g.enemy.cross_room_pending=false;g.player_moving=false
     accent_hit(g,.RUPTURE)
 }
+// Countdown is measured in real elapsed simulation time; expiration triggers the retry sequence.
 advance_escape :: proc(g:^Game,dt:f32)->bool {
     if !g.exit_run.live {return false}
     old:=g.exit_run.left;g.exit_run.left=max(0,old-dt)

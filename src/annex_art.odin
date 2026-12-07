@@ -1,3 +1,5 @@
+// annex_art.odin — Draws the actor sprites, Stalker, title screen, locker view, scanner bench and room material overlays. Presentation only; interaction rules live elsewhere.
+
 package main
 
 import rl "vendor:raylib"

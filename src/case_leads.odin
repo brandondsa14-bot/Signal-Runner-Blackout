@@ -1,3 +1,5 @@
+// case_leads.odin — Investigation progression: defines leads, checks completion and passage requirements, selects the next lead and supplies player-facing instructions.
+
 package main
 
 import rl "vendor:raylib"
@@ -100,6 +102,7 @@ lead_done :: proc(g:^Game, s:Lead)->bool {
  return false
 }
 
+// Choose the next unfinished lead based on current investigation progress.
 active_lead :: proc(g:^Game)->Lead {
  if g.case_transmitted { return .SURFACE }
  if g.casework.filing_code && !g.archive_code_known {
@@ -142,6 +145,7 @@ gate_steps :: proc(origin, target: Room_ID) -> []Lead {
 can_enter_room :: proc(g:^Game, target:Room_ID)->bool {
  return passage_open(g,g.room,target)
 }
+// Check progression conditions before allowing travel between rooms.
 passage_open :: proc(g:^Game,origin,target:Room_ID)->bool {
  for s in gate_steps(origin,target) { if !lead_done(g,s) {return false} }
  return true
@@ -175,6 +179,7 @@ PASSAGES := [?]Passage{
  {.MAINTENANCE,.PROCESSING,"west","east"},{.MAINTENANCE,.CONTAINMENT,"south","north"},
  {.CONTAINMENT,.FINAL_AREA,"south","north"},{.ARCHIVE,.BATHROOM,"north","south"},
 }
+// Find the next room connection toward a destination.
 next_passage :: proc(g:^Game,destination:Room_ID)->(Room_ID,cstring,bool) {
  origin:=g.room
  if origin==destination{return origin,"here",false}
@@ -209,6 +214,7 @@ lead_location :: proc(g:^Game,s:Lead)->cstring {
 
 // Presentation only: the canonical progression is still active_lead/lead_done.
 // Returned strings are consumed immediately by the renderer, never stored.
+// Provide context-specific action text for the current lead.
 lead_instruction :: proc(g:^Game,s:Lead)->cstring {
     if g.room!=LEADS[s].room {
         if g.room==.STORAGE || g.room==.PROCESSING {return "Optional area. [E] Exit when ready."}

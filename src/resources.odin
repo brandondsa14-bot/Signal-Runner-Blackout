@@ -1,3 +1,5 @@
+// resources.odin — Resource lifetime: loads textures, music, sounds and fonts once, then releases them at shutdown rather than loading media every frame.
+
 package main
 
 import rl "vendor:raylib"
@@ -34,6 +36,7 @@ Resources :: struct {
     monitor_flicker_sound: rl.Sound,
 }
 
+// Load shared assets before the frame loop.
 load_resources :: proc() -> Resources {
     resources := Resources{}
     resources.shell=rl.LoadTexture("assets/voss_carrier_shell.png")
@@ -123,6 +126,7 @@ load_resources :: proc() -> Resources {
     return resources
 }
 
+// Release loaded resources at shutdown.
 unload_resources :: proc(resources: ^Resources) {
     rl.UnloadTexture(resources.shell);rl.UnloadTexture(resources.signal_plates)
     for m in Scanner_Mode {rl.UnloadSound(resources.desk_notes[m]);rl.UnloadSound(resources.motor_notes[m])}

@@ -1,3 +1,5 @@
+// interaction_ui.odin — Inventory, container search and item-use rendering: draws the menus, selectable rows, icons and contextual instructions. Item behavior is implemented in items.odin.
+
 package main
 
 import rl "vendor:raylib"

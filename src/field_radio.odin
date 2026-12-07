@@ -1,3 +1,5 @@
+// field_radio.odin — Player settings and feedback: horror reduction, audio controls, guidance preferences and remembered field cues. V changes horror effects; the pause interface exposes settings.
+
 package main
 
 import rl "vendor:raylib"
@@ -14,6 +16,7 @@ setting_feedback :: proc(g:^Game,label:cstring) {
     g.dispatch.settings_label=label;g.dispatch.settings_time=3.2
     rl.PlaySound(g.resources.radio_tick)
 }
+// Toggle reduced horror effects and show setting feedback; this is distinct from enemy difficulty.
 cycle_horror :: proc(g:^Game) {
     g.reduced_fx=!g.reduced_fx
     mix_fx(g)

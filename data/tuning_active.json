@@ -1,4 +1,5 @@
 {
+  "_comment": "LIVE GAME AND DEMO CONFIGURATION. Edit player_speed (default 155.0, clamped 80\u2013260) for walking speed; monster_patrol_speed and monster_chase_speed control enemy base speeds. Save, return to normal gameplay, and press F5 to reload without recompiling. F6 shows balance diagnostics. Final escape has a minimum player speed of 215; boss timing constants are in src/c17_link.odin. Restore original values after the demo.",
   "profile_id": 1,
   "telemetry_enabled": true,
   "telemetry_scenario": "security_to_containment",
@@ -10,7 +11,7 @@
   "scanner_range": 155.0,
   "scanner_pulse_seconds": 0.35,
   "monster_patrol_speed": 70.0,
-  "monster_chase_speed": 138.0,
+  "monster_chase_speed": 166.0,
   "monster_detection_range": 235.0,
   "monster_hearing_range": 340.0,
   "monster_alert_seconds": 0.78,

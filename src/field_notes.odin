@@ -1,3 +1,5 @@
+// field_notes.odin — Pocket notebook: presents discovered records, scanner hints and evidence-related guidance. Notes depend on investigation progress.
+
 package main
 
 import rl "vendor:raylib"

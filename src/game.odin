@@ -1,3 +1,5 @@
+// game.odin — Central game controller: holds the shared Game state, room transitions, checkpoints, player movement, collision, input and update/render dispatch. F5 reloads tuning_active.json during normal play.
+
 package main
 
 import rl "vendor:raylib"
@@ -5,6 +7,7 @@ import rl "vendor:raylib"
 STORY_COUNT  :: 7
 ENDING_COUNT :: 7
 
+// Shared runtime state. Keeping progression flags here lets different systems read the same case progress.
 Game :: struct {
     score:Score,
     scene:Cutaway,
@@ -183,6 +186,7 @@ new_game :: proc(resources: ^Resources, tuning: Tuning) -> Game {
     return game
 }
 
+// Reset a case for a new investigation; checkpoint retries use a separate path.
 reset_progress :: proc(game: ^Game) {
     game.exit_run={};game.scene={}
     game.dispatch = Dispatch{mode=game.dispatch.mode}
@@ -314,6 +318,7 @@ show_message :: proc(game: ^Game, kind: int) {
     game.message_timer = game.tuning.message_duration
 }
 
+// Load the target room and carry forward the relevant case and pursuit state.
 change_room :: proc(game: ^Game, target: Room_ID, target_position: rl.Vector2) {
     pursuit_carried:=connected_pursuit(game,target)
     first_visit:=!game.explored_rooms[int(target)]
@@ -371,6 +376,7 @@ reload_room_without_enemy_pursuit :: proc(game: ^Game, room: Room_ID) {
     }
 }
 
+// Re-enter the saved checkpoint after capture without starting an entirely new case.
 respawn_at_checkpoint :: proc(game: ^Game) {
     end_link(game)
     game.scene.waiting=false
@@ -398,6 +404,7 @@ begin_jumpscare :: proc(game: ^Game) {
     }
 }
 
+// Apply capture consequences and choose the appropriate continuation.
 resolve_player_capture :: proc(game: ^Game) {
     game.lives -= 1
     game.enemy.active = false
@@ -415,6 +422,7 @@ resolve_player_capture :: proc(game: ^Game) {
     respawn_at_checkpoint(game)
 }
 
+// Top-level state dispatch: only the current game state receives its update.
 update_game :: proc(game: ^Game, dt: f32) {
     if game.state != .PLAYING || !modal_active(game) {game.world_time += dt}
 
@@ -465,6 +473,7 @@ update_jumpscare :: proc(game: ^Game, dt: f32) {
     }
 }
 
+// Decide which active entities block movement, including conditional barriers.
 entity_solid_for_player :: proc(game: ^Game, entity: ^Entity) -> bool {
     #partial switch entity.kind {
     case .WALL, .BLOCKER, .HIDE_SPOT, .DOOR_TRIGGER, .SEARCHABLE_CONTAINER, .SCANNER_BENCH:
@@ -482,6 +491,7 @@ entity_solid_for_player :: proc(game: ^Game, entity: ^Entity) -> bool {
     }
 }
 
+// Use the collision footprint rather than treating every visible sprite pixel as solid.
 player_world_rect_at :: proc(player: ^Entity, position: rl.Vector2) -> rl.Rectangle {
     // Top-down movement uses a lower-body collision box. The full sprite remains
     // visible, but shoulders/hair no longer snag on furniture the player has
@@ -519,6 +529,7 @@ player_collides_world :: proc(game: ^Game, player: ^Entity) -> bool {
     return player_collides_world_at(game, player, player.position)
 }
 
+// Try to recover a player already overlapping solid geometry.
 resolve_player_overlap :: proc(game: ^Game, player: ^Entity) -> bool {
     if !player_collides_world(game, player) { return true }
 
@@ -548,6 +559,7 @@ resolve_player_overlap :: proc(game: ^Game, player: ^Entity) -> bool {
     return false
 }
 
+// Read movement input using movement_speed (last_call.odin), which reads player_speed from the live profile.
 update_player_facing_and_velocity :: proc(game: ^Game, player: ^Entity) {
     player.velocity = rl.Vector2{0, 0}
     if game.player_hidden { return }
@@ -578,6 +590,7 @@ update_player_facing_and_velocity :: proc(game: ^Game, player: ^Entity) {
     }
 }
 
+// Apply velocity using delta time and test each axis independently for wall sliding.
 move_player_with_collision :: proc(game: ^Game, player: ^Entity, dt: f32) -> bool {
     before := player.position
     _ = resolve_player_overlap(game, player)
@@ -615,6 +628,7 @@ update_ambient_events :: proc(game: ^Game, dt: f32) {
     }
 }
 
+// Main world update: modal screens return early; normal play handles input, movement, puzzles and enemy AI.
 update_playing :: proc(game: ^Game, dt: f32) {
     if game.scene.kind!=.NONE {update_cutaway(game,dt);return}
     // Only one modal interface may be active at a time. All modal screens pause world simulation.
@@ -823,6 +837,7 @@ update_playing :: proc(game: ^Game, dt: f32) {
     update_hint_system(game, dt)
 }
 
+// Choose the renderer for the current state; drawing is kept separate from simulation.
 render_game :: proc(game: ^Game) {
     switch game.state {
     case .TITLE:      render_title(game)

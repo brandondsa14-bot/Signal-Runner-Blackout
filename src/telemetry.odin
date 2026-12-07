@@ -1,3 +1,5 @@
+// telemetry.odin — Observational playtest data: tracks time, mistakes, hints, enemy transitions and captures, and writes a CSV snapshot on request. F9 may overwrite the profile snapshot.
+
 package main
 
 import "core:fmt"
@@ -98,6 +100,7 @@ telemetry_profile_path :: proc(game: ^Game) -> string {
     return "telemetry/latest_custom.csv"
 }
 
+// Serialize the current run to the profile-specific CSV path.
 write_telemetry_snapshot :: proc(game: ^Game) -> bool {
     if !game.telemetry.enabled {
         return false

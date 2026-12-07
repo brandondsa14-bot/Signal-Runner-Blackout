@@ -1,4 +1,5 @@
 {
+  "_comment": "Historical CP5 AFTER profile for comparison; not loaded automatically. Preserve these tuned values. For normal play or a live speed demo, edit data/tuning_active.json and press F5 during normal gameplay.",
   "profile_id": 1,
   "telemetry_enabled": true,
   "telemetry_scenario": "security_to_containment",

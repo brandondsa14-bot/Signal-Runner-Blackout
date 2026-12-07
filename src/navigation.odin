@@ -1,3 +1,5 @@
+// navigation.odin — Obstacle-aware navigation: builds a walkable grid, checks line segments and collision clearance, finds valid spawn positions and routes the Stalker around obstacles.
+
 package main
 
 import rl "vendor:raylib"
@@ -22,6 +24,7 @@ nav_pos :: proc(index: int) -> rl.Vector2 {
     return {f32((index % NAV_W)*NAV_CELL), f32((index / NAV_W)*NAV_CELL)}
 }
 
+// Build or refresh the navigation grid for the current room geometry.
 ensure_nav :: proc(game: ^Game) {
     grid := &game.enemy.nav
     if grid.ready && grid.room == game.room &&
@@ -77,6 +80,7 @@ line_hits_box :: proc(start, end: rl.Vector2, rect: rl.Rectangle) -> bool {
     return true
 }
 
+// Test a segment against blockers, optionally accounting for the actor footprint.
 clear_route :: proc(game: ^Game, start, end: rl.Vector2, footprint: bool) -> bool {
     body := enemy_world_rect_at({})
     for index in 0..<game.entity_count {
@@ -94,6 +98,7 @@ clear_route :: proc(game: ^Game, start, end: rl.Vector2, footprint: bool) -> boo
     return true
 }
 
+// Search for a legal spawn position rather than placing the enemy inside geometry.
 snap_spawn :: proc(game: ^Game, desired: rl.Vector2, minimum: f32) -> (rl.Vector2, bool) {
     ensure_nav(game)
     player := game.entities[game.player_index].position
@@ -114,6 +119,7 @@ snap_spawn :: proc(game: ^Game, desired: rl.Vector2, minimum: f32) -> (rl.Vector
     return best, best_distance < 1e12
 }
 
+// Compute a route through the navigation grid to the requested target.
 build_route :: proc(game:^Game,target:rl.Vector2) {
     grid:=&game.enemy.nav
     grid.remaining=0;grid.goal=target;grid.retry=0.35
@@ -148,6 +154,7 @@ build_route :: proc(game:^Game,target:rl.Vector2) {
     for at:=1;at!=0;at=prev[at] {grid.waypoint[grid.remaining]=at;grid.remaining+=1}
 }
 
+// Prefer direct movement when clear; otherwise follow the computed route.
 enemy_velocity_to_target :: proc(game: ^Game, target: rl.Vector2, speed: f32) -> rl.Vector2 {
     origin := game.enemy.position
     grid := &game.enemy.nav

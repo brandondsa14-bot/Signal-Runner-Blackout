@@ -1,3 +1,5 @@
+// items.odin — Inventory and item interactions: defines items and searchable containers, handles collecting/equipping/using items and updates progression when required items are found.
+
 package main
 
 import rl "vendor:raylib"
@@ -150,6 +152,7 @@ sync_legacy_inventory_flags :: proc(game: ^Game, item: Item_ID, possessed: bool)
     }
 }
 
+// Collect an item and synchronize the corresponding progression flags.
 add_item_with_progress :: proc(game: ^Game, item: Item_ID) {
     inventory_add(game, item)
     sync_legacy_inventory_flags(game, item, true)
@@ -412,6 +415,7 @@ handle_search_object_progress :: proc(game: ^Game, object: Search_Object_ID) {
     }
 }
 
+// Process container browsing and collection without advancing normal world simulation.
 update_search_interface :: proc(game: ^Game) {
     if !game.search_open { return }
 
@@ -541,6 +545,7 @@ close_item_selector :: proc(game: ^Game) {
     game.item_use_feedback = 0
 }
 
+// Check the equipped item against the target and apply the relevant puzzle progression.
 try_use_item_on_target :: proc(game: ^Game, item: Item_ID) -> bool {
     if !inventory_has(game,item) { return false }
     index := game.item_use_target_index

@@ -1,3 +1,5 @@
+// balance.odin — Difficulty and pacing: translates the active JSON tuning profile into room-specific enemy speed, sensing, reaction and pursuit durations. Story, Field and Night add their own modifiers.
+
 package main
 
 Balance_Stage :: enum {
@@ -46,6 +48,7 @@ balance_stage_name_string :: proc(stage: Balance_Stage) -> string {
     return "INTRO"
 }
 
+// Select the authored room-stage multiplier from the active profile.
 difficulty_scale_for_room :: proc(tuning: ^Tuning, room: Room_ID) -> f32 {
     switch balance_stage_for_room(room) {
     case .INTRODUCTION: return tuning.difficulty_intro_scale
@@ -57,10 +60,12 @@ difficulty_scale_for_room :: proc(tuning: ^Tuning, room: Room_ID) -> f32 {
     return 1.0
 }
 
+// Base patrol speed multiplied by difficulty and room-stage factors.
 monster_patrol_speed_for_room :: proc(game: ^Game) -> f32 {
     return game.tuning.monster_patrol_speed * encounter_speed(game) * difficulty_scale_for_room(&game.tuning, game.room)
 }
 
+// Base chase speed multiplied by difficulty and room-stage factors, plus a 1.035 chase factor.
 monster_chase_speed_for_room :: proc(game: ^Game) -> f32 {
     return 1.035 * game.tuning.monster_chase_speed * encounter_speed(game) * difficulty_scale_for_room(&game.tuning, game.room)
 }
@@ -117,6 +122,7 @@ monster_respawn_max_for_room :: proc(game: ^Game) -> f32 {
     return game.tuning.monster_respawn_max / scale
 }
 
+// Story uses 0.70x enemy speed, Field 1.00x and Night 1.12x before room modifiers.
 encounter_speed :: proc(g:^Game)->f32 {
     switch g.casework.difficulty {case .STORY:return 0.70;case .FIELD:return 1;case .NIGHT:return 1.12}
     return 1

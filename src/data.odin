@@ -1,3 +1,5 @@
+// data.odin — Data-driven configuration: loads JSON tuning and room layouts, clamps tuning values and converts spawn descriptions into game entities. The live profile is data/tuning_active.json.
+
 package main
 
 import "core:encoding/json"
@@ -5,6 +7,7 @@ import "core:fmt"
 import "core:os"
 import rl "vendor:raylib"
 
+// External settings schema. Edit data/tuning_active.json rather than changing these declarations for a live demo.
 Tuning :: struct {
     // CP5 profile metadata. 0 = BEFORE (pre-CP5 numeric snapshot), 1 = AFTER.
     profile_id:           i32,
@@ -69,6 +72,7 @@ clamp_tuning_value :: proc(value, lo, hi: f32) -> f32 {
     return value
 }
 
+// Clamp numeric values to supported ranges; player speed is limited to 80–260 world units per second.
 sanitize_tuning :: proc(tuning: ^Tuning) {
     // Invalid/malformed numeric values are clamped to conservative gameplay
     // ranges so an external edit cannot create an unusable build.
@@ -113,6 +117,7 @@ sanitize_tuning :: proc(tuning: ^Tuning) {
     }
 }
 
+// Read the requested profile over safe defaults. Startup and F5 both pass data/tuning_active.json.
 load_tuning :: proc(path: string) -> Tuning {
     // Defaults intentionally match the pre-CP5 build, so a missing or malformed
     // external file falls back to a known-playable baseline rather than zeroes.
@@ -171,6 +176,7 @@ load_tuning :: proc(path: string) -> Tuning {
     return tuning
 }
 
+// Schema for one object from a room JSON file: kind, position, size and optional interaction metadata.
 Spawn_Data :: struct {
     kind:       string,
     x:          f32,
@@ -295,6 +301,7 @@ room_path :: proc(room: Room_ID) -> string {
     return "data/levels/entrance.json"
 }
 
+// Deserialize the room spawns and register entities, including the player and door destinations.
 load_level_file :: proc(game: ^Game, path: string, room: Room_ID) -> bool {
     data, read_err := os.read_entire_file(path, context.allocator)
     if read_err != nil {
