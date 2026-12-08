@@ -11,7 +11,7 @@
   "scanner_range": 155.0,
   "scanner_pulse_seconds": 0.35,
   "monster_patrol_speed": 70.0,
-  "monster_chase_speed": 166.0,
+  "monster_chase_speed": 140.0,
   "monster_detection_range": 235.0,
   "monster_hearing_range": 340.0,
   "monster_alert_seconds": 0.78,
