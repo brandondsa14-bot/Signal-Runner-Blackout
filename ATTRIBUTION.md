@@ -1,241 +1,1329 @@
-# Signal Runner: Blackout — Attribution and AI Disclosure
+# Signal Runner: Blackout
+## Asset Attribution, Licensing and AI Acknowledgements
 
 **Developer:** Brandon D'sa  
-**Course:** CSCI 4160U — Game Development, Ontario Tech University  
+**Course:** CSCI 4160U — Game Development  
+**Institution:** Ontario Tech University  
 **Semester:** Fall 2026  
-**Last reviewed:** December 7, 2026
+**Last reviewed:** December 7, 2026  
 
-## 1. Project overview and scope
+---
 
-*Signal Runner: Blackout* is a student-developed 2D investigative survival-horror game built in Odin and raylib. This document records the AI assistance, asset origins, third-party credits and outstanding permission checks associated with its development and final submission. AI was a substantial part of development, especially after Checkpoint 4; this document does not claim that all implementation, writing or art was produced unaided.
+## Table of Contents
 
-**Audit scope:** The media inventory was checked against `Current-Developer-Project.zip`, `Signal-Runner-Final-Update.zip` and the other available late-build archives. Their `assets/` inventories have identical SHA-256 hashes. All 69 files in the current asset directory match the entries and hashes in the existing asset inventory. This includes 12 PNG images, 55 WAV files, one TTF and one licence notice. The seven store media files (cover, five gameplay screenshots and trailer) are also addressed below. This review does not establish the contents of later unprovided local changes, Git history or published releases.
+1. [Project Overview](#1-project-overview)
+2. [Asset Attribution Summary](#2-asset-attribution-summary)
+3. [Environmental Artwork and Tilesets](#3-environmental-artwork-and-tilesets)
+4. [Character, Enemy and Cinematic Artwork](#4-character-enemy-and-cinematic-artwork)
+5. [Music and Ambient Audio](#5-music-and-ambient-audio)
+6. [Sound Effects and Musical Samples](#6-sound-effects-and-musical-samples)
+7. [Fonts and User Interface](#7-fonts-and-user-interface)
+8. [Original and AI-Assisted Assets](#8-original-and-ai-assisted-assets)
+9. [Third-Party Libraries and Development Tools](#9-third-party-libraries-and-development-tools)
+10. [AI Assistance Disclosure](#10-ai-assistance-disclosure)
+11. [Historical Third-Party Assets](#11-historical-third-party-assets)
+12. [Potential Licensed Replacement Assets](#12-potential-licensed-replacement-assets)
+13. [Copyright and Distribution](#13-copyright-and-distribution)
+14. [Outstanding Verification](#14-outstanding-verification)
+15. [References and Acknowledgements](#15-references-and-acknowledgements)
 
-**Evidence:** Previous checkpoint attribution, the earlier root attribution, the per-file asset inventory, the source/resource loader, level JSON files, development conversations, the revised postmortem and store disclosure. Historical credits identify several generator scripts that are not included in the inspected late-build archives; their descriptions are preserved as recorded provenance, not represented as independently reproduced results.
+---
 
-### Contents
+## 1. Project Overview
 
-- [AI usage and development assistance](#2-ai-usage-and-development-assistance)
-- [Development checkpoints](#3-ai-contributions-across-development-checkpoints)
-- [Visual assets and environments](#4-visual-assets-and-environments)
-- [Sound effects and music](#5-sound-effects-and-music)
-- [Fonts and typography](#6-fonts-and-typography)
-- [Original, AI-generated and promotional materials](#7-original-ai-generated-and-promotional-materials)
-- [External libraries and development tools](#8-external-libraries-and-development-tools)
-- [Copyright and licensing](#9-copyright-and-licensing)
-- [Outstanding verification](#10-outstanding-attribution-and-licence-verification)
-- [Acknowledgements](#11-acknowledgements)
+Signal Runner: Blackout is a single-player, top-down investigative
+survival-horror game developed using Odin and raylib.
 
-## 2. AI usage and development assistance
+The player assumes the role of a police officer investigating four
+missing individuals in Marshall, Nebraska. The investigation leads
+from St. Mercy Cemetery into an underground research facility,
+where exploration, environmental interactions, scanner-based puzzles,
+enemy encounters and evidence collection contribute to the progression
+of the story.
 
-### Assistants used
+The project was developed throughout the Fall 2026 semester as part
+of CSCI 4160U.
 
-| Assistant / provider | How I used it |
+This document acknowledges external technologies, creative influences,
+third-party materials, project-specific assets and AI assistance used
+throughout development.
+
+Its purpose is to distinguish the project's creative direction and
+development contributions from externally sourced or AI-assisted work
+and to document the applicable usage and redistribution conditions.
+
+---
+
+## 2. Asset Attribution Summary
+
+### 2.1 Audit Scope
+
+The asset inventory was reviewed against the final project archive,
+`Signal-Runner-Blackout-main (1).zip`, including:
+
+- `assets/`
+- `data/`
+- `src/`
+- `store/`
+- `docs/`
+- Historical checkpoint attribution records
+- Resource-loading and rendering procedures
+- Audio playback and score-management systems
+- Previous development conversations
+- Existing asset inventory and SHA-256 hashes
+
+The project contains the following files within its asset directory:
+
+| Asset Category | Quantity |
+| --- | ---: |
+| Environmental, character and cinematic PNG artwork | 12 |
+| WAV music and sound effects | 55 |
+| TrueType font | 1 |
+| Font licence documentation | 1 |
+| **Total** | **69** |
+
+All 69 files were reconciled against the SHA-256 values recorded in
+[the asset inventory](docs/history/assets.csv).
+
+All 12 PNGs and 55 WAVs have resource-loading references within the
+game's source code, including dynamically constructed filenames for
+the musical transmission samples.
+
+A resource-loading reference establishes that a file forms part of
+the game's resource pipeline. It does not establish that every
+resource is displayed or played during every playthrough.
+
+### 2.2 Attribution Classifications
+
+The following classifications are used throughout this document.
+
+| Classification | Meaning |
 | --- | --- |
-| [ChatGPT — OpenAI](https://chatgpt.com/) | Brainstorming, technical explanations, project planning, source review, Odin/raylib implementation and debugging, design feedback, narrative and dialogue, QA, documentation and submission preparation. |
-| [OpenAI Codex](https://openai.com/codex/) | Substantial code generation, editing and integration; later development and repeated revisions to gameplay, environments, UI, enemy behaviour, puzzles and the boss. My development notes refer to Sol 6.1 High and GPT-6.2 Astra High configurations. These are the labels I recorded during development, not independently verified model identifiers or a complete per-session model log. |
-| OpenAI image generation through ChatGPT | Project-specific visual concepts and artwork, officer and industrial fixture masters, illustration and promotional cover assistance. Some outputs were normalized, cropped or incorporated into sprite sheets through AI-assisted code. |
+| AI-generated | Artwork or other material recorded as generated using an AI tool specifically for the project. |
+| AI-assisted | Material developed, generated, modified or integrated with substantial AI assistance. |
+| Project-specific procedural | Material recorded as produced using custom drawing or synthesis procedures created for the project, including AI-assisted generation scripts. |
+| Verified third-party | An identifiable external asset with an established upstream source and licence. |
+| Historical third-party | External material used during earlier development but absent from the audited final asset directory. |
+| Verification required | The available evidence does not establish the original source, complete input provenance or redistribution permissions. |
 
-These are the assistants identifiable in my available development records. I do not credit an unrecorded assistant or claim that every generated line can be attributed to an exact model version.
+For project-specific AI-generated and AI-assisted material, the
+applicable OpenAI terms are available at:
 
-### Specific contributions
+[OpenAI Terms of Use](https://openai.com/policies/terms-of-use/)
 
-| Development area | AI-generated / AI-assisted work | My involvement and decisions |
-| --- | --- | --- |
-| Core gameplay and architecture | Generated and revised Odin code for movement, collisions, state handling, room transitions, shared resources, inventory, object interaction and checkpoints. Helped organize update/render separation and data-driven design. | Set the investigation and scanner concept, specified behaviour, reviewed changes and ran the game on my Mac. |
-| Scanner and puzzles | Assisted implementation of red/blue/yellow frequencies, barriers, hidden evidence, receiver calibration, access gates, rover controls and musical call-and-response sequences. | Moved away from repetitive scanner spamming after feedback. Chose to expand the mechanic into exploration, evidence and musical puzzles inspired by Ocarina of Time. |
-| Enemy AI | Helped implement and refine the eight-state Stalker FSM, detection, noise response, waypoint steering, hiding, cross-room pursuit, distractions and capture/respawn behaviour. | Wanted a threatening enemy whose behaviour could be learned, with escape through breaking line of sight and using the environment rather than simply outrunning it. |
-| Final boss and ending | Generated/revised boss combat, five-heart progression, danger-circle placement, shooting and reload feedback, vulnerability, timed recovery, musical replies and the evacuation sequence. | Specified the intended difficulty and pattern-learning experience, requested overlapping and varied attacks, clearer shooting instructions and a limited interaction window. |
-| Player guidance and onboarding | Helped trace stale objectives and missing prerequisites; revised contextual hints, objectives, navigation aids, optional objective marker, notebook and interaction prompts. | Reported confusing progression during playtesting; requested clearer instructions while preserving investigative exploration. |
-| Balancing and testing | Assisted external JSON tuning, difficulty profiles, telemetry, geometry and progression validators, automated playback and test scripts. | Used feedback from external playtesters to identify difficulty and repetition concerns; made requests for changes and tested gameplay. Automated checks are distinct from human playtests; a fully matched before/after human retest is not established. |
-| Environmental design | AI-assisted programmer art, image-generation masters, atlas preparation, lighting, layout review, furniture, signage and visual layering. | Established distinct room identities, supplied screenshots and reference images, directed the late visual redesign and requested repeated refinements to match my intended style. |
-| UI and player feedback | Generated and refined HUD layout, scanner controls, minimap, inventory, dialogue, objective panel, text wrapping, targeting brackets and visual feedback. | Reported overlapping text, excessive HUD space and confusing interactions. Reviewed visual results and requested corrections rather than accepting the first implementation. |
-| Audio and horror effects | Assisted procedural audio synthesis, resource integration, ambience, pursuit and capture effects, music transitions and reduced-horror settings. | Directed the intended indie-horror atmosphere, especially the Stalker jumpscare and suspense for headphone users. |
-| Narrative and presentation | Assisted writing dialogue, evidence descriptions, cinematic captions, story connections, documentation and presentation material. | Developed the missing-person premise and reimagined the game around a police investigation, selected inspirations and directed the final narrative experience. |
-| Debugging and release | Reviewed source and screenshots, investigated invisible walls, inconsistent prompts, overlapping objects, compilation and Git workflow; helped produce patches, tests, release guidance and submission material. | Provided bug reports, screenshots, terminal output, feedback and revision requests; reviewed and ran downloaded builds. |
-| Documentation and promotional media | Drafted/revised the GDD, README, technical walkthroughs, architecture diagram, playtest documentation, postmortem, attribution, store page, slide material and trailer editing. | Supplied my own reflections, presentation points, actual gameplay footage and screenshots, and reviewed the material. The postmortem was AI-assisted in organization and wording, not written unaided. |
+These terms address ownership of generated output between the user
+and OpenAI, subject to applicable law. They do not establish a
+blanket copyright guarantee or override the rights associated with
+third-party inputs.
 
-Relevant implementation areas include `src/game.odin`, `src/puzzles.odin`, `src/ai.odin`, `src/states.odin`, `src/navigation.odin`, `src/carrier_lock.odin`, `src/c17_link.odin`, `src/mirror_waves.odin`, `src/case_leads.odin`, `src/dispatch_display.odin`, `src/dispatch_guidance.odin`, `src/hints.odin`, `src/facility_art.odin`, `src/annex_art.odin`, `src/room_presentation.odin`, `src/ui.odin`, `src/resources.odin`, `src/score.odin`, `src/balance.odin`, `src/telemetry.odin` and `data/levels/`.
+No asset is attributed to an external creator solely because it
+resembles that creator's work.
 
-My creative direction, constraints and evaluation were not the same as manually implementing every feature. AI produced substantial portions of the working code and media pipeline. I supplied requirements, checked the results, requested revisions and made design choices. I remain responsible for understanding and demonstrating the submitted work and for ensuring the assets can be used lawfully.
+---
 
-## 3. AI contributions across development checkpoints
+## 3. Environmental Artwork and Tilesets
 
-| Stage | Recorded AI contributions and development decisions |
+### 3.1 Environmental Development
+
+During the earlier checkpoints, I used LDtk to assist with level
+planning and focused primarily on implementing the game's mechanics
+rather than its final graphical appearance.
+
+After Checkpoint 4, the game underwent a substantial visual and
+conceptual redesign. I wanted the environments to feel like
+purposeful locations within an underground research facility rather
+than generic puzzle rooms.
+
+The final environmental artwork was developed through a combination
+of:
+
+- AI-assisted pixel artwork and visual design.
+- AI-generated visual masters and industrial fixture concepts.
+- Project-specific procedural textures and drawing routines.
+- Baked architectural room backgrounds.
+- Custom Odin and raylib rendering procedures.
+- JSON-based room layouts and interaction definitions.
+- Dynamic lighting and environmental effects.
+
+I established the desired visual direction, supplied references and
+gameplay screenshots, reviewed the generated results and requested
+revisions throughout development.
+
+The implementation and production of the later environmental assets
+received substantial assistance from OpenAI ChatGPT and Codex.
+
+No separately identifiable commercial environmental tileset or
+downloaded LDtk tileset is present in the audited final asset directory.
+This does not establish that every historical reference or input
+image was independently created.
+
+### 3.2 Environmental Asset Inventory
+
+| Asset | File Location | Creator / Generation Method | Source Evidence | Licence / Status | Usage |
+| --- | --- | --- | --- | --- | --- |
+| Architectural room atlas | `assets/annex_rooms.png` | Project-specific artwork with AI assistance | Historical `bake_annex_rooms.py` generator and asset inventory | Project-specific; AI terms apply where generated; input provenance requires confirmation | Baked backgrounds for the cemetery and underground facility |
+| Environmental material atlas | `assets/annex_materials.png` | Procedural generation with AI-assisted implementation | Historical `make_release_art.py` generator | Project-specific; generator inputs require confirmation | Floor patterns, walls, wood, concrete and industrial surfaces |
+| Industrial fixture atlas | `assets/annex_fixtures.png` | Project-specific generation with recorded AI-assisted artwork | Historical `make_release_art.py` generator and development records | AI-assisted; original master-image mapping requires confirmation | Electrical equipment, machinery and environmental fixtures |
+
+The historical generation scripts are referenced in the project's
+attribution records. They are not present in the audited final
+archive, so their generation processes have not been independently
+reproduced during this review.
+
+### 3.3 Environment Coverage
+
+The architectural atlas and custom rendering systems support all
+twelve environments in the game.
+
+| Environment | Visual Components |
 | --- | --- |
-| CP1 — Concept and planning | GDD drafting and scope organization. I initially envisioned a Mission: Impossible-style 2D scanner maze, with missing people, lasers and hidden items. Early level design used LDtk. |
-| CP2 — Core systems | Entity and state architecture, input, movement, interaction and update/render separation; implementation guidance and Odin troubleshooting. |
-| CP3 — Data and resources | Shared resource loading and cleanup, external level/tuning data, item and gameplay integration, checkpoint documentation and debugging. |
-| CP4 — Enemy behaviour and redesign | FSM design, steering and authored navigation markers, pursuit behaviour and movement justification; the investigation structure and survival systems expanded. I recognized that the initial scanner-heavy game lacked meaningful progression and story. |
-| CP5 — Balance and visual iteration | AI-assisted tuning profiles and telemetry, playtest analysis, environment art and lighting, readability, inventory and progressive hints. I directed the shift toward more detailed room identities. |
-| CP6 and final submission — Expanded investigation and polish | Heavy AI assistance with puzzle dependencies, musical sequences, rover, narrative, boss combat and recovery, objective tracking, UI and effects, collision fixes, validation, asset generation, documentation, promotional art and trailer. I repeatedly specified changes and tested the result against the experience I wanted. |
+| Cemetery Visitor Gate | Outdoor terrain, grass, graves, visitor building, pathway and gate |
+| Underground Reception | Reception desk, chairs, cabinets, electrical panel and industrial furnishings |
+| Security Control | Monitoring stations, computer terminals, security equipment and access systems |
+| Records Archive | Wooden flooring, bookshelves, intake records, cabinets and documents |
+| Staff Bathroom | Washroom fixtures, partitions, lockers and environmental clues |
+| Medical Laboratory | Clinical flooring, calibration devices, medical equipment and workstations |
+| Detention Block D | Cells, observation equipment, furniture and personal belongings |
+| Maintenance | Industrial pipes, pumps, service relays, tool storage and machinery |
+| Hazardous Waste Processing | Processing equipment, service bridge and industrial surroundings |
+| Containment Wing C | Experimental equipment, containment machinery and warning systems |
+| Final Investigation | Recording equipment, evidence mirror, combat environment and final encounter |
+| Supply Storage | Shelving, containers, personal belongings and storage equipment |
 
-This timeline summarizes documented contributions; later features evolved across several iterations and are not assigned to exact checkpoint commits where the available history does not support that precision.
+![Facility connection map](docs/architecture-diagrams/facility-map.png)
 
-## 4. Visual assets and environments
+*The facility map demonstrates the twelve environments and their
+connections. It depicts project-specific game artwork and is not
+a separately downloaded environment pack.*
 
-### 4.1 How the environments were created
+### 3.4 Environmental Rendering Implementation
 
-I used LDtk in early development to plan levels while focusing on game functionality. The final rooms are not identified in the project records as a downloaded commercial tileset. They combine AI-assisted project-specific artwork, generated pixel geometry and seeded material patterns, baked architectural backgrounds, raylib drawing primitives, and authored level data. The final environment redesign was heavily AI-assisted.
+| Source File | Responsibility |
+| --- | --- |
+| `src/facility_art.odin` | Custom room artwork, furniture, environmental objects and bloodstains |
+| `src/annex_art.odin` | Material textures, character rendering and environmental fixtures |
+| `src/room_presentation.odin` | Architectural atlas rendering and active room lighting |
+| `src/environment.odin` | World presentation and environmental entity rendering |
+| `src/field_atmosphere.odin` | Atmospheric effects and environmental feedback |
+| `data/levels/` | Room layouts, collision geometry, entrances, exits and interactive objects |
 
-- `data/levels/` defines room geometry, doors, collisions, objects and navigation points.
-- `src/facility_art.odin`, `src/annex_art.odin` and `src/room_presentation.odin` draw room-specific details, materials, architectural backgrounds and live lighting.
-- `assets/annex_rooms.png` is the baked architecture atlas used for the twelve rooms, including the Cemetery and underground facility. The inventory records `bake_annex_rooms.py` as its generator.
-- `assets/annex_materials.png` and `assets/annex_fixtures.png` supply material patterns and fixtures. The existing attribution also records OpenAI-generated industrial fixture masters; the exact mapping from master images to final atlas pixels is not fully documented.
+Environmental artwork is combined with live rendering and level data.
+The visual backgrounds alone do not define the collision boundaries
+or interactive behaviour of the rooms.
 
-The same art/code pipeline supports the Cemetery Visitor Gate, Underground Reception, Security Control, Records Archive, Staff Bathroom, Supply Storage, Medical Laboratory, Detention Block, Maintenance, Hazardous Waste Processing, Containment Wing and Final Investigation. No separately shipped LDtk tileset, commercial room background, weapon pack or downloaded icon pack was identified in the inspected assets. This is an inventory observation, not proof that every input used during development was original.
+### 3.5 Objects, Props and Visual Effects
 
-### 4.2 Shipped image inventory (12 PNGs)
+The following elements are incorporated into the architectural
+artwork, fixture atlas or project-specific rendering procedures.
 
-**P** = project-specific origin recorded in development credits; not independently verified as exclusively original. No separate public asset licence is established. Confirm provenance and any applicable input rights before redistribution. **A** = OpenAI-generated or AI-modified project artwork, subject to the applicable [OpenAI terms](https://openai.com/policies/terms-of-use/) and third-party input rights; no independent copyright guarantee. These labels do not constitute a licence grant.
+| Element | Origin / Implementation |
+| --- | --- |
+| Walls, flooring and architectural structures | Project-specific room and material atlases |
+| Doors, desks, shelves and cabinets | Architectural artwork and custom raylib rendering |
+| Industrial equipment | Fixture atlas and environmental rendering |
+| Keys, badges, tools and evidence | Project-specific item and interface artwork |
+| Weapons and combat indicators | Custom gameplay rendering and combat presentation |
+| Bloodstains and blood decals | Project-specific rendering, including `draw_blood_stain` in `facility_art.odin` |
+| Handprint and horror details | Incorporated environmental artwork; no separate handprint asset identified |
+| Lighting and shadows | Custom rendering and room-presentation procedures |
+| Scanner effects and security barriers | Custom gameplay rendering |
+| Interaction brackets and route indicators | Project-specific UI drawing procedures |
 
-| Asset / pack | File location | Creator / provider | Original source / evidence | Licence / status | Modifications or usage |
+No separate third-party weapon, blood-decal, handprint, furniture
+or environmental-prop pack was identified in the final asset directory.
+
+The precise provenance of artwork incorporated into a flattened
+room atlas cannot be established from the final PNG alone.
+
+---
+
+## 4. Character, Enemy and Cinematic Artwork
+
+### 4.1 Character and Enemy Assets
+
+| Asset | File Location | Dimensions | Creator / Source | Licence / Status | Usage |
 | --- | --- | --- | --- | --- | --- |
-| Officer sprite | `assets/player_police.png` | Project / OpenAI assistance | Historical checkpoint attribution | P / A | Early player sprite; retained as fallback; procedural walk motion in earlier build. |
-| Officer portrait | `assets/player_portrait.png` | Project / OpenAI assistance | Historical checkpoint attribution | P / A | Officer dialogue portrait. |
-| Clay Stalker close-up | `assets/monster_jumpscare.png` | Project / OpenAI assistance | Historical checkpoint attribution | P / A | Capture/jumpscare image; not the small roaming sprite. |
-| Four-direction officer | `assets/officer_walk.png` | OpenAI image generation / project | Previous root attribution: officer sprite-sheet master | A | Normalized/cropped animation sheet used for movement. |
-| Receiver illustration | `assets/relay_operator.png` | OpenAI image generation / project | Previous root attribution: officer at M-04 receiver | A | Illustration used in the musical-reader UI. |
-| Cast / portraits | `assets/case_cast.png` | Project / AI-assisted generator | Historical `tools/make_release_art.py` | P | Character portrait sheet for investigation/dialogue. |
-| Case reel | `assets/case_reel.png` | Project / AI-assisted generator | Historical `tools/make_release_art.py` | P | Cinematic illustration sheet. |
-| Facility materials | `assets/annex_materials.png` | Project / AI-assisted generator | Historical `tools/make_release_art.py` | P | Seeded material textures and room surfaces. |
-| Facility fixtures | `assets/annex_fixtures.png` | Project / AI-assisted generator; image-generation masters recorded separately | Historical `tools/make_release_art.py`; previous root credits | P / A (master mapping unverified) | Fixtures and industrial objects; final atlas composition needs confirmation. |
-| Cemetery and facility architecture atlas | `assets/annex_rooms.png` | Project / AI-assisted artwork and rendering | Historical `tools/bake_annex_rooms.py` (asset inventory) | P / A (input mapping unverified) | Baked room backgrounds, including powered/unpowered variants; live objects and lighting drawn separately. |
-| Final boss / guard shell | `assets/voss_carrier_shell.png` | Project / AI-assisted generator | Historical `tools/make_transmission_assets.py` | P | Animated shell for the final encounter. |
-| Receiver plates | `assets/transmission_plates.png` | Project / AI-assisted generator | Historical `tools/make_transmission_assets.py` | P | Two receiver illustrations for puzzle presentation. |
+| Original police officer sprite | `assets/player_police.png` | 32 x 40 | Project-specific AI-assisted pixel artwork; historical checkpoint attribution | AI-assisted; no separate external licence identified | Earlier player appearance and fallback rendering |
+| Police officer portrait | `assets/player_portrait.png` | 96 x 96 | Project-specific AI-assisted artwork | AI-assisted; historical source records | Officer portrait and dialogue presentation |
+| Directional officer sprite sheet | `assets/officer_walk.png` | 128 x 184 | OpenAI image-generation master, processed for the game | AI-generated; applicable OpenAI terms and input rights | Directional player movement and walking animation |
+| Character sprite atlas | `assets/case_cast.png` | 128 x 264 | Historical `make_release_art.py` generator with AI assistance | Project-specific; generator inputs require confirmation | Missing civilians, character appearances and Stalker-related rendering |
+| Stalker jumpscare artwork | `assets/monster_jumpscare.png` | 640 x 640 | Project-specific AI-assisted creature artwork | AI-assisted; historical checkpoint records | Capture and jumpscare sequence |
+| Final boss sprite sheet | `assets/voss_carrier_shell.png` | 256 x 288 | Historical `make_transmission_assets.py` generator | Project-specific AI-assisted artwork; inputs require confirmation | Final boss animation and encounter presentation |
 
-### 4.3 Procedurally drawn visual elements (no separate asset file)
+### 4.2 The Clay Stalker
 
-| Element | Implementation | Credit / usage |
+The Clay Stalker was developed as a project-specific enemy for
+Signal Runner: Blackout.
+
+Its design was influenced by room-based horror games, particularly
+Ao Oni, and by the idea of a creature that appears to actively
+investigate and pursue the player.
+
+The gameplay enemy uses the project's character-art pipeline and
+custom rendering, including `draw_stalker_sprite` in
+`src/annex_art.odin`.
+
+The dedicated jumpscare image is a separate asset used during
+player capture.
+
+Earlier checkpoint records state that no Ao Oni sprite sheet,
+enemy artwork or source code was directly copied into the project.
+Ao Oni screenshots were used as visual and design references.
+
+### 4.3 Cinematic and Puzzle Artwork
+
+| Asset | File Location | Dimensions | Creator / Source | Licence / Status | Usage |
+| --- | --- | --- | --- | --- | --- |
+| Investigation cinematic reel | `assets/case_reel.png` | 275 x 1000 | Historical `make_release_art.py` generator | Project-specific AI-assisted artwork; source inputs require confirmation | Cinematic illustrations and investigation sequences |
+| Receiver operator illustration | `assets/relay_operator.png` | 236 x 288 | OpenAI image generation, prepared for the musical interface | AI-generated; applicable OpenAI terms and input rights | Musical receiver and authentication interface |
+| Transmission equipment illustrations | `assets/transmission_plates.png` | 100 x 220 | Historical `make_transmission_assets.py` generator | Project-specific AI-assisted artwork; inputs require confirmation | Induction and relay puzzle interfaces |
+
+Together with the three environmental atlas files, these entries
+account for all twelve PNG assets in the final `assets/` directory.
+
+No exact external sprite-pack match was established through the
+available development records or online filename searches.
+
+---
+
+## 5. Music and Ambient Audio
+
+### 5.1 Audio Production Approach
+
+The final soundtrack and sound-effect collection are documented
+as project-specific audio developed through procedural synthesis
+and AI-assisted production.
+
+Rather than relying on existing commercial-game soundtracks,
+later revisions introduced generated tones, ambient loops,
+electronic signals, noise-based effects and project-specific
+musical compositions.
+
+Historical development records identify the following audio
+generation scripts:
+
+| Historical Generator | Recorded Responsibility |
+| --- | --- |
+| `make_release_audio.py` | Environmental ambience and gameplay feedback |
+| `make_carrier_audio.py` | Scanner frequencies and musical notes |
+| `make_dispatch_audio.py` | Environmental and objective feedback |
+| `make_incident_audio.py` | Stalker and emergency-related effects |
+| `make_transmission_assets.py` | Musical instrument samples and transmission audio |
+| `compose_last_call.py` | Final soundtrack and cinematic sound effects |
+
+These scripts are identified by earlier attribution records and
+are not included in the audited final project archive.
+
+Their original source inputs and the absence of third-party
+samples have not been independently verified by reproducing
+the generation process.
+
+### 5.2 Audio Format Verification
+
+The final project contains 55 WAV files.
+
+Inspection established that:
+
+- All 55 files contain 16-bit mono PCM audio.
+- 50 files use a sample rate of 22,050 Hz.
+- Five files use a sample rate of 44,100 Hz.
+- The WAV containers contain format and audio-data chunks.
+- No embedded creator or licence metadata was identified.
+
+These technical characteristics are consistent with the documented
+project-specific synthesis workflow, but they do not independently
+prove originality or copyright ownership.
+
+### 5.3 Background Music and Ambient Loops
+
+The following tracks are recorded as project-specific synthesized
+audio developed with AI assistance.
+
+Their applicable status is project-generated audio, subject to
+confirmation of the original generation inputs and any third-party
+samples. No external music-library licence has been established
+for these files.
+
+| Asset | File Location | Duration | Source Evidence | Usage |
+| --- | --- | ---: | --- | --- |
+| After Hours | `assets/after_hours.wav` | 48.00 s | Historical release review and attribution | Primary exploration soundtrack |
+| Annex Tone | `assets/annex_tone.wav` | 8.00 s | `make_release_audio.py` | Underground facility ambience |
+| Rain Line | `assets/rain_line.wav` | 8.00 s | `make_release_audio.py` | Outdoor and cemetery atmosphere |
+| Transmission Undertone | `assets/transmission_undertone.wav` | 16.00 s | `make_transmission_assets.py` | Transmission and electronic atmosphere |
+| Last Call — Dispatch | `assets/lastcall_dispatch.wav` | 14.55 s | `compose_last_call.py` | Opening and dispatch sequences |
+| Last Call — Hunt | `assets/lastcall_hunt.wav` | 6.67 s | `compose_last_call.py` | Stalker alert and pursuit music |
+| Last Call — Mirror | `assets/lastcall_mirror.wav` | 15.24 s | `compose_last_call.py` | Final boss encounter |
+| Last Call — Lift | `assets/lastcall_lift.wav` | 12.00 s | `compose_last_call.py` | Narrative and transition sequence |
+| Last Call — Flight | `assets/lastcall_flight.wav` | 12.00 s | `compose_last_call.py` | Final evacuation |
+| Last Call — Dawn | `assets/lastcall_dawn.wav` | 15.00 s | `compose_last_call.py` | Resolution and return to the surface |
+| Last Call — Credits | `assets/lastcall_credits.wav` | 11.03 s | `compose_last_call.py` | Closing credits |
+| Last Call — Residue | `assets/lastcall_residue.wav` | 17.14 s | `compose_last_call.py` | Post-credits atmosphere |
+
+### 5.4 Audio Integration
+
+| Source File | Responsibility |
+| --- | --- |
+| `src/resources.odin` | Loads music streams and sound resources |
+| `src/score.odin` | Selects soundtrack cues, manages music transitions and adjusts audio mixing |
+| `src/ai.odin` | Plays positional Stalker growls and footsteps |
+| `src/carrier_lock.odin` | Plays musical puzzle samples and confirmation cues |
+| `src/c17_link.odin` | Integrates final encounter audio and combat feedback |
+| `src/last_call.odin` | Integrates evacuation and concluding audio |
+| `src/game.odin` | Handles gameplay-related audio feedback and player actions |
+
+The soundtrack is shipped as rendered WAV files rather than
+being composed dynamically during gameplay.
+
+The source code determines when the tracks play and adjusts
+their volume according to gameplay conditions, selected settings,
+pursuit, cinematic sequences and active interfaces.
+
+---
+
+## 6. Sound Effects and Musical Samples
+
+### 6.1 Inherited Scanner and Horror Effects
+
+The following seven WAV files are identified in earlier checkpoint
+records as project-specific synthesized audio.
+
+The original generation scripts for these inherited effects are
+not present in the final archive. Their exact generation inputs
+therefore require confirmation.
+
+| Asset | File Location | Duration | Usage |
+| --- | --- | ---: | --- |
+| Scanner success | `assets/scanner_success.wav` | 0.55 s | Successful scanner action |
+| Scanner failure | `assets/scanner_fail.wav` | 0.50 s | Incorrect scanner action |
+| Monster jumpscare | `assets/monster_jumpscare.wav` | 1.25 s | Player capture and horror impact |
+| Distant metal | `assets/distant_metal.wav` | 1.80 s | Metallic environmental ambience |
+| Power restoration | `assets/power_restore.wav` | 1.35 s | Electrical system activation |
+| Plumbing | `assets/plumbing.wav` | 0.75 s | Plumbing and environmental interaction |
+| Monitor flicker | `assets/monitor_flicker.wav` | 0.22 s | Electronic equipment atmosphere |
+
+**Recorded creator:** Project-specific audio developed with
+AI assistance.
+
+**Licence status:** Original generation history is documented,
+but independent confirmation of the inherited audio inputs remains
+outstanding. No external sound-library licence is assigned.
+
+### 6.2 Gameplay and Interaction Feedback
+
+| Asset | File Location | Duration | Usage |
+| --- | --- | ---: | --- |
+| Officer boot | `assets/boot.wav` | 0.18 s | Movement and footstep feedback |
+| Locker beat | `assets/locker_beat.wav` | 0.65 s | Hiding and nearby-threat tension |
+| Radio tick | `assets/radio_tick.wav` | 0.38 s | Interface, narrative and interaction confirmation |
+| Evidence click | `assets/evidence_click.wav` | 0.38 s | Evidence collection and item pickup |
+| Relay door | `assets/relay_door.wav` | 0.42 s | Door, access and relay completion feedback |
+| Heavy step | `assets/heavy_step.wav` | 0.33 s | Stalker footsteps and positional audio |
+| Case coda | `assets/case_coda.wav` | 6.00 s | Retained concluding audio cue |
+
+**Recorded source:** Historical `make_release_audio.py` generator.
+
+**Licence status:** Project-specific AI-assisted synthesis;
+original generation inputs require confirmation.
+
+### 6.3 Scanner Frequency Audio
+
+| Asset | File Location | Duration | Usage |
+| --- | --- | ---: | --- |
+| Red carrier | `assets/carrier_red.wav` | 0.38 s | Red power-frequency feedback |
+| Blue carrier | `assets/carrier_blue.wav` | 0.38 s | Blue evidence-frequency feedback |
+| Yellow carrier | `assets/carrier_yellow.wav` | 0.38 s | Yellow access-frequency feedback |
+
+The three-frequency scanner uses audio as well as visual feedback
+to distinguish its available modes.
+
+**Recorded source:** Project-specific synthesis documented under
+the release and carrier audio generators.
+
+**Licence status:** AI-assisted procedural audio; no independently
+identified external sample source.
+
+### 6.4 Musical Authentication Puzzle Audio
+
+The musical puzzle system was inspired by the listening and
+call-and-response mechanics of The Legend of Zelda: Ocarina of Time.
+
+The inspiration concerns the interaction mechanic. The shipped
+musical notes are documented as project-specific synthesized
+samples rather than extracted Nintendo audio.
+
+| Asset | File Location | Duration | Usage |
+| --- | --- | ---: | --- |
+| Relay note A | `assets/relay_note_a.wav` | 0.48 s | Low musical note |
+| Relay note B | `assets/relay_note_b.wav` | 0.48 s | Middle musical note |
+| Relay note C | `assets/relay_note_c.wav` | 0.48 s | High musical note |
+| Relay accept | `assets/relay_accept.wav` | 0.54 s | Correct musical response |
+| Relay mismatch | `assets/relay_mismatch.wav` | 0.31 s | Incorrect musical response |
+
+The game's validation tools include pitch checks for the musical
+samples against target frequencies of approximately:
+
+| Note | Frequency |
+| --- | ---: |
+| D3 | 146.83 Hz |
+| A3 | 220.00 Hz |
+| E4 | 329.63 Hz |
+
+The source code and pitch-validation procedure are available in:
+
+- `src/carrier_lock.odin`
+- `src/resources.odin`
+- `tools/validate_incidents.py`
+
+**Recorded source:** Historical `make_carrier_audio.py` generator.
+
+**Licence status:** Project-specific AI-assisted synthesis;
+generator provenance remains subject to confirmation.
+
+### 6.5 Environmental and Dispatch Audio
+
+| Asset | File Location | Duration | Usage |
+| --- | --- | ---: | --- |
+| Field drip | `assets/field_drip.wav` | 0.84 s | Underground environmental atmosphere |
+| Field vent | `assets/field_vent.wav` | 1.65 s | Ventilation ambience |
+| Field contactor | `assets/field_contactor.wav` | 0.62 s | Electrical machinery feedback |
+| Dispatch filed | `assets/dispatch_filed.wav` | 0.42 s | Evidence and investigation progress notification |
+| Dispatch checkpoint | `assets/dispatch_checkpoint.wav` | 0.63 s | Checkpoint notification |
+
+**Recorded source:** Historical `make_dispatch_audio.py` generator.
+
+**Licence status:** Project-specific procedural PCM audio developed
+with AI assistance.
+
+### 6.6 Stalker and Emergency Audio
+
+| Asset | File Location | Duration | Usage |
+| --- | --- | ---: | --- |
+| Stalker growl | `assets/stalker_growl.wav` | 0.78 s | Positional enemy detection and pursuit feedback |
+| Emergency locator | `assets/emergency_locator.wav` | 0.14 s | Emergency locator signal |
+
+**Recorded source:** Historical `make_incident_audio.py` generator.
+
+**Licence status:** Project-specific AI-assisted synthesis;
+original input provenance requires confirmation.
+
+### 6.7 Transmission Instrument Samples
+
+| Asset | File Location | Duration | Usage |
+| --- | --- | ---: | --- |
+| Desk instrument 1 | `assets/transmission_desk1.wav` | 0.48 s | Induction puzzle note |
+| Desk instrument 2 | `assets/transmission_desk2.wav` | 0.48 s | Induction puzzle note |
+| Desk instrument 3 | `assets/transmission_desk3.wav` | 0.48 s | Induction puzzle note |
+| Motor instrument 1 | `assets/transmission_motor1.wav` | 0.48 s | Relay puzzle note |
+| Motor instrument 2 | `assets/transmission_motor2.wav` | 0.48 s | Relay puzzle note |
+| Motor instrument 3 | `assets/transmission_motor3.wav` | 0.48 s | Relay puzzle note |
+| Transmission report | `assets/transmission_report.wav` | 0.17 s | Transmission-related feedback |
+| Transmission two taps | `assets/transmission_twotaps.wav` | 0.65 s | Recurring narrative and signal motif |
+
+The six instrument samples are loaded through dynamically
+constructed filenames in `src/resources.odin`.
+
+The selected instrument set is played through the musical
+authentication system in `src/carrier_lock.odin`.
+
+**Recorded source:** Historical `make_transmission_assets.py`
+generator.
+
+**Licence status:** Project-specific AI-assisted synthesis.
+
+### 6.8 Final Encounter and Cinematic Effects
+
+| Asset | File Location | Duration | Usage |
+| --- | --- | ---: | --- |
+| Last Call impact | `assets/lastcall_impact.wav` | 0.34 s | Impact and encounter feedback |
+| Last Call shutter | `assets/lastcall_shutter.wav` | 0.87 s | Mechanical and cinematic effects |
+| Last Call bell | `assets/lastcall_bell.wav` | 2.30 s | Warning and narrative cue |
+| Last Call arc | `assets/lastcall_arc.wav` | 1.32 s | Electrical discharge |
+| Last Call tick | `assets/lastcall_tick.wav` | 0.13 s | Timing and tension feedback |
+| Last Call rupture | `assets/lastcall_rupture.wav` | 1.80 s | Dramatic encounter and rupture effect |
+
+**Recorded source:** Historical `compose_last_call.py` generator
+and the cue mappings in `src/score.odin`.
+
+**Licence status:** Project-specific AI-assisted procedural synthesis.
+
+### 6.9 Complete Audio Inventory
+
+| Audio Category | Files |
+| --- | ---: |
+| Background music and ambience | 12 |
+| Inherited scanner and horror effects | 7 |
+| Gameplay and interaction feedback | 7 |
+| Scanner frequency audio | 3 |
+| Musical authentication audio | 5 |
+| Environmental and dispatch audio | 5 |
+| Stalker and emergency audio | 2 |
+| Transmission instrument samples and effects | 8 |
+| Final encounter and cinematic effects | 6 |
+| **Total** | **55** |
+
+No exact external recording match was established for these
+55 files during the available metadata, source-code and online
+filename investigation.
+
+This is not an exhaustive audio-fingerprint comparison and does
+not constitute independent confirmation that no external sample
+was incorporated.
+
+---
+
+## 7. Fonts and User Interface
+
+### 7.1 DejaVu Sans
+
+| Field | Information |
+| --- | --- |
+| Asset | DejaVu Sans |
+| File | `assets/DejaVuSans.ttf` |
+| Version | 2.37 |
+| Creator | DejaVu Fonts contributors |
+| Underlying typeface | Bitstream Vera |
+| Additional glyph contributions | Tavmjong Bah / Arev |
+| Source | [DejaVu Fonts](https://dejavu-fonts.github.io/) |
+| Official download | [DejaVu Downloads](https://dejavu-fonts.github.io/Download.html) |
+| Licence | [DejaVu Font Licence](https://dejavu-fonts.github.io/License.html) |
+| Included notice | `assets/licenses/DejaVu-font.txt` |
+| Usage | Captions, guidance, readable body text and interface presentation |
+| Modification | No project-specific font modification documented |
+| Verification | Font family, version and embedded licence metadata inspected |
+
+The DejaVu licence permits use, copying and redistribution
+subject to its applicable conditions.
+
+The relevant copyright and permission notices must be retained.
+Modified versions are subject to the upstream naming conditions,
+and the fonts cannot be sold individually under the applicable
+licence terms.
+
+The current standalone licence notice includes the Bitstream
+Vera terms. The font also contains embedded licence information
+covering Arev contributions.
+
+The complete upstream notice, including the Arev section, should
+be retained alongside the font when distributing the game.
+
+Official complete licence:
+
+https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE
+
+### 7.2 Raylib Default Font
+
+| Field | Information |
+| --- | --- |
+| Asset | Raylib built-in default font |
+| Provider | Ramon Santamaria and raylib contributors |
+| Source | [Raylib text implementation](https://github.com/raysan5/raylib/blob/6.0/src/rtext.c) |
+| Licence reference | [Raylib 6.0 licence](https://github.com/raysan5/raylib/blob/6.0/LICENSE) |
+| Usage | Default text rendering, fallback typography and interface headings |
+| Distribution | Included through the raylib implementation rather than a separate font file |
+
+Applicable raylib and bundled dependency notices should accompany
+the distributed executable.
+
+### 7.3 Interface Elements and Icons
+
+The game's HUD, objective tracker, inventory, minimap, frequency
+indicators, interaction brackets, health displays, puzzle
+interfaces and combat indicators are implemented through custom
+rendering procedures and the project-specific artwork described
+in this document.
+
+Relevant implementation files include:
+
+| Source File | Responsibility |
+| --- | --- |
+| `src/ui.odin` | General HUD and interface rendering |
+| `src/interaction_ui.odin` | Interaction prompts and selection feedback |
+| `src/items.odin` | Inventory items and item-related presentation |
+| `src/dispatch_display.odin` | Objectives and dispatch notifications |
+| `src/adaptive_marker.odin` | Objective marker feedback |
+| `src/carrier_lock.odin` | Musical puzzle interface |
+| `src/station_display.odin` | Interactive station presentation |
+| `src/text_ui.odin` | Text presentation and formatting |
+
+No standalone external interface-icon pack was identified
+in the final asset directory.
+
+---
+
+## 8. Original and AI-Assisted Assets
+
+### 8.1 Developer Contributions
+
+My contributions included the game's creative direction,
+requirements, narrative concept, mechanical design, visual
+preferences, development decisions, testing and iterative feedback.
+
+I established the intended relationship between the player,
+scanner, environment and enemy.
+
+I also determined how the game's rooms should differ, how the
+investigation should progress and how the final encounter should
+combine previously introduced mechanics.
+
+These contributions are distinct from manually drawing every
+asset, composing every sound or independently writing every
+implementation.
+
+### 8.2 AI-Generated and AI-Assisted Artwork
+
+After Checkpoint 4, AI assistance became particularly significant
+in achieving the game's intended graphical presentation.
+
+This included:
+
+- Cemetery and underground facility artwork.
+- Room-specific environments and material textures.
+- Industrial furniture and equipment.
+- Character and enemy artwork.
+- The directional officer sprite sheet.
+- Cinematic illustrations.
+- Puzzle artwork and receiver illustrations.
+- Lighting, atmospheric effects and environmental details.
+- Promotional artwork and technical diagrams.
+
+The development process involved AI-generated visual outputs
+as well as AI-generated code that produced or assembled assets.
+
+Where an AI-generated master was cropped, resized, normalized
+or incorporated into a sprite atlas, the resulting asset is
+identified as AI-assisted or AI-modified artwork.
+
+The final artwork is not represented as entirely handcrafted.
+
+**AI provider:** OpenAI
+
+**Tools:** ChatGPT, Codex and image-generation features.
+
+**Applicable terms:**
+
+https://openai.com/policies/terms-of-use/
+
+AI-assisted modification does not remove any licence requirements
+associated with pre-existing third-party inputs.
+
+### 8.3 Procedurally Generated Artwork and Audio
+
+Several game assets are documented as produced through custom
+generation scripts, including material textures, room artwork,
+musical samples and synthesized sound effects.
+
+The distinction between AI-generated media and procedural media
+is important:
+
+- AI-generated media refers to direct output from an image or
+  other generative system.
+- Procedural media refers to artwork or audio produced using
+  programmed drawing, mathematical synthesis or generation rules.
+- AI-assisted procedural media refers to procedural generation
+  implemented or refined using AI-generated code.
+
+The project contains examples of these different approaches.
+
+The availability of a generated PNG or WAV does not establish
+which approach produced every individual element within it.
+Historical credits and original generation records are therefore
+used where available.
+
+### 8.4 Promotional and Documentation Assets
+
+| Asset | File Location | Origin |
 | --- | --- | --- |
-| Roaming Clay Stalker, hiding spots, interactive objects, weapons, barriers, graves, pipes, bloodstains and furniture | `src/facility_art.odin`, `src/environment.odin`, `src/annex_art.odin`, `src/room_presentation.odin`, `src/c17_link.odin` | Project-specific programmer art and drawing routines, with substantial AI implementation assistance; no separate third-party sprite or weapon pack identified. |
-| HUD, scanner icons, map, objective marker, inventory, puzzle panels and targeting brackets | `src/ui.odin`, `src/interaction_ui.odin`, `src/items.odin`, `src/dispatch_display.odin`, `src/adaptive_marker.odin`, `src/carrier_lock.odin`, `src/station_display.odin` | Raylib drawing primitives and project assets listed above; not credited to an external icon pack. |
-| Lighting and horror overlays | `src/room_presentation.odin`, `src/field_atmosphere.odin`, `src/facility_art.odin`, `src/game.odin` | AI-assisted custom rendering and visual effects, using the existing room art. |
+| Promotional cover | `store/Blackout-Reveal.png` | AI-assisted promotional artwork based on the game |
+| Underground exploration | `store/screenshots/01_underground_exploration.png` | Actual gameplay screenshot |
+| Security rover | `store/screenshots/02_security_rover.png` | Actual gameplay screenshot |
+| Hiding from Stalker | `store/screenshots/03_hiding_from_stalker.png` | Actual gameplay screenshot |
+| Stalker pursuit | `store/screenshots/04_stalker_pursuit.png` | Actual gameplay screenshot |
+| Boss danger zones | `store/screenshots/05_boss_danger_zones.png` | Actual gameplay screenshot |
+| Gameplay trailer | `store/trailer.mp4` | Recorded gameplay edited with ChatGPT assistance |
+| Architecture overview | `docs/architecture.svg` | AI-assisted technical diagram |
+| Facility map | `docs/architecture-diagrams/facility-map.png` | Project artwork and room-connection visualization |
+| Enemy state diagram | `docs/architecture-diagrams/stalker-fsm.png` | AI-assisted explanatory diagram |
+| Data-driven design diagram | `docs/architecture-diagrams/data-driven-design.png` | AI-assisted explanatory diagram |
+| Update/render diagram | `docs/architecture-diagrams/update-render-loop.png` | AI-assisted explanatory diagram |
 
-## 5. Sound effects and music
+The postmortem also contains the following gameplay captures:
 
-### 5.1 Shipped WAV inventory (55 files)
+| File | Description |
+| --- | --- |
+| `docs/postmortem-images/early-supply-storage.png` | Earlier environment design |
+| `docs/postmortem-images/early-medical-laboratory.png` | Earlier laboratory presentation |
+| `docs/postmortem-images/early-records-archive.png` | Earlier Archive presentation |
+| `docs/postmortem-images/later-underground-reception.png` | Later visual direction |
+| `docs/postmortem-images/musical-relay-puzzle.png` | Musical puzzle implementation |
+| `docs/postmortem-images/stalker-pursuit.png` | Enemy pursuit |
+| `docs/postmortem-images/final-boss-encounter.png` | Final encounter |
 
-The previous attribution and checkpoint notes describe these cues as project-specific synthesis produced during AI-assisted development. Later generators use mathematical tones, oscillators, noise and/or procedural PCM. I have not independently reproduced the historical generation scripts, and I do not infer a licence from a WAV filename or hash. **P** means project-specific origin is documented, no external asset licence is identified, and provenance/rights should be confirmed by the developer. For inherited audio, the original generator is not established where indicated.
+Gameplay screenshots depict the project's actual runtime artwork
+and retain any applicable rights associated with the assets
+visible in them.
 
-| Asset / pack | File location | Creator / provider | Original source / evidence | Licence / status | Modifications or usage |
-| --- | --- | --- | --- | --- | --- |
-| Inherited scanner feedback | `assets/scanner_success.wav`<br>`assets/scanner_fail.wav` | Project / AI-assisted synthesis | Historical checkpoint attribution; generator not retained | P — confirm inherited audio | Correct and incorrect scanner actions. |
-| Inherited horror / environment cues | `assets/monster_jumpscare.wav`<br>`assets/distant_metal.wav`<br>`assets/power_restore.wav`<br>`assets/plumbing.wav`<br>`assets/monitor_flicker.wav` | Project / AI-assisted synthesis | Historical checkpoint attribution; generator not retained | P — confirm inherited audio | Capture effect, metallic ambience, fuse/power activation, plumbing and monitor effects. |
-| Exploration music | `assets/after_hours.wav` | Project / AI-assisted synthesis | Previous root attribution, After Hours section | P | 48-second synthesized exploration cue; described as oscillator/decay synthesis. |
-| Facility ambience and weather | `assets/annex_tone.wav`<br>`assets/rain_line.wav` | Project / AI-assisted synthesis | Historical `tools/make_release_audio.py` | P | Underground ambience and rain loop. |
-| Facility feedback and effects | `assets/boot.wav`<br>`assets/locker_beat.wav`<br>`assets/radio_tick.wav`<br>`assets/evidence_click.wav`<br>`assets/relay_door.wav`<br>`assets/heavy_step.wav`<br>`assets/case_coda.wav` | Project / AI-assisted synthesis | Historical `tools/make_release_audio.py` | P | Boot, interaction, pickup, door, movement and closing cues. |
-| Tri-band scanner tones | `assets/carrier_red.wav`<br>`assets/carrier_blue.wav`<br>`assets/carrier_yellow.wav` | Project / AI-assisted synthesis | Historical `tools/make_release_audio.py` and `tools/make_carrier_audio.py` credits | P | Red/blue/yellow scanner tones; notes recorded as D3, A3 and E4. |
-| Musical relay reader | `assets/relay_note_a.wav`<br>`assets/relay_note_b.wav`<br>`assets/relay_note_c.wav`<br>`assets/relay_accept.wav`<br>`assets/relay_mismatch.wav` | Project / AI-assisted synthesis | Historical `tools/make_carrier_audio.py` | P | Three note samples plus success/mismatch cues. |
-| Dispatch and field audio | `assets/field_drip.wav`<br>`assets/field_vent.wav`<br>`assets/field_contactor.wav`<br>`assets/dispatch_filed.wav`<br>`assets/dispatch_checkpoint.wav` | Project / AI-assisted PCM synthesis | Historical `tools/make_dispatch_audio.py` | P | Room atmosphere, evidence filing and checkpoint notifications. |
-| Counterphase cues | `assets/stalker_growl.wav`<br>`assets/emergency_locator.wav` | Project / AI-assisted synthesis | Historical `tools/make_incident_audio.py` | P | Stalker warning growl and emergency locator. |
-| Transmission instrument samples | `assets/transmission_desk1.wav`<br>`assets/transmission_desk2.wav`<br>`assets/transmission_desk3.wav`<br>`assets/transmission_motor1.wav`<br>`assets/transmission_motor2.wav`<br>`assets/transmission_motor3.wav` | Project / AI-assisted synthesis | Historical `tools/make_transmission_assets.py` | P | Two three-note sets for musical interaction. |
-| Transmission ambience and effects | `assets/transmission_undertone.wav`<br>`assets/transmission_report.wav`<br>`assets/transmission_twotaps.wav` | Project / AI-assisted synthesis | Historical `tools/make_transmission_assets.py` | P | 16-second undertone and one-shot report/tap effects. |
-| Last Call music loops | `assets/lastcall_dispatch.wav`<br>`assets/lastcall_hunt.wav`<br>`assets/lastcall_mirror.wav`<br>`assets/lastcall_lift.wav`<br>`assets/lastcall_flight.wav`<br>`assets/lastcall_dawn.wav`<br>`assets/lastcall_credits.wav`<br>`assets/lastcall_residue.wav` | Project / AI-assisted procedural composition | Historical `tools/compose_last_call.py`; `src/score.odin` cue mapping | P | Dispatch, pursuit, final encounter, lift, escape, dawn, credits and residue themes. |
-| Last Call one-shot effects | `assets/lastcall_impact.wav`<br>`assets/lastcall_shutter.wav`<br>`assets/lastcall_bell.wav`<br>`assets/lastcall_arc.wav`<br>`assets/lastcall_tick.wav`<br>`assets/lastcall_rupture.wav` | Project / AI-assisted procedural synthesis | Historical `tools/compose_last_call.py`; `src/score.odin` effect mapping | P | Impact, shutter, bell, electrical arc, tick and rupture effects. |
+The promotional cover is not represented as an unmodified
+gameplay screenshot.
 
-All of the above ship as rendered WAV files; the game does not generate the music at runtime. `src/resources.odin` loads them, and `src/score.odin` selects the Last Call music/effect cues. The historical credits describe reference games as inspiration rather than sampled audio for these later cues; this does not independently prove sample provenance.
+The trailer was assembled using recorded gameplay footage,
+editing, captions, existing game audio and additional synthesized
+horror effects with AI assistance.
 
-### 5.2 Historical third-party audio — excluded from audited build
+The original trailer audio mix has not been independently
+fingerprinted against external recordings. Any historical
+commercial audio retained in the footage would require a
+separate permissions review.
 
-| Asset | Former file location | Creator / provider | Source / licence | Usage and disposition |
+---
+
+## 9. Third-Party Libraries and Development Tools
+
+| Technology | Creator / Provider | Licence / Terms | Purpose |
+| --- | --- | --- | --- |
+| Odin | Ginger Bill and contributors | [zlib licence](https://github.com/odin-lang/Odin/blob/master/LICENSE) | Primary programming language and compiler |
+| Raylib | Ramon Santamaria and contributors | [zlib licence](https://github.com/raysan5/raylib/blob/6.0/LICENSE) | Graphics, input, rendering and audio |
+| LDtk | Sebastien Benard / Deepnight Games | [MIT licence](https://github.com/deepnight/ldtk/blob/master/LICENSE) | Early level-design workflow |
+| Python | Python Software Foundation | [Python licence](https://docs.python.org/3/license.html) | Validation, packaging and development tools |
+| Pillow | Pillow and PIL contributors | [Pillow licence](https://github.com/python-pillow/Pillow/blob/main/LICENSE) | Historical asset-generation and image-processing workflow |
+| NumPy | NumPy developers | [BSD 3-Clause licence](https://github.com/numpy/numpy/blob/main/LICENSE.txt) | Historical mathematical and audio-generation workflow |
+| Git | Git contributors | [Git licensing](https://git-scm.com/about/free-and-open-source) | Version control |
+| GitHub | GitHub | [Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) | Repository hosting and development history |
+| Visual Studio Code | Microsoft | [VS Code licence](https://code.visualstudio.com/license) | Source-code editing |
+| ChatGPT | OpenAI | [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/) | Development, design and documentation assistance |
+| Codex | OpenAI | [Codex](https://openai.com/codex/) | Code generation, implementation and refinement |
+
+The licences of development tools do not automatically apply
+to artwork imported into those tools.
+
+For example, LDtk's MIT licence does not establish permission
+to redistribute an unrelated tileset used inside the editor.
+
+When distributing a compiled executable, applicable Odin,
+raylib and incorporated dependency notices should be preserved
+for the actual versions used to build the release.
+
+---
+
+## 10. AI Assistance Disclosure
+
+### 10.1 Assistants Used
+
+| Assistant | Provider | Development Usage |
+| --- | --- | --- |
+| ChatGPT | OpenAI | Brainstorming, code generation, explanations, debugging, design review, testing assistance and documentation |
+| Codex | OpenAI | Code implementation, modification, integration, system refinement and technical investigation |
+| Image generation through ChatGPT | OpenAI | Project-specific artwork, visual concepts, asset preparation and promotional materials |
+
+My development notes refer to High-reasoning configurations
+and labels including GPT-6.2 Astra High and Sol 6.1 High.
+
+These are the configurations recorded during development,
+rather than independently verified identifiers for every
+individual AI session.
+
+Earlier planning notes also mention intended Claude-assisted
+visual refinement. Those notes establish a plan, not confirmation
+that Claude actually generated or modified the submitted files.
+Any actual Claude assistance must also be disclosed if used.
+
+### 10.2 AI Contributions Across Development Checkpoints
+
+| Development Stage | AI Assistance |
+| --- | --- |
+| Checkpoint 1 | Game concept organization, GDD development, planning and mechanical exploration |
+| Checkpoint 2 | Odin/raylib implementation assistance, entity management, movement and update/render organization |
+| Checkpoint 3 | External data, resource loading, interaction systems and technical troubleshooting |
+| Checkpoint 4 | Enemy behaviour, finite state machines, pursuit, navigation and mechanical refinement |
+| Checkpoint 5 | Difficulty tuning, telemetry, playtest analysis, environmental improvements and interface redesign |
+| Checkpoint 6 and final submission | Substantial assistance with gameplay implementation, artwork, puzzles, boss mechanics, guidance, narrative, audio, debugging and documentation |
+
+The extent of AI assistance increased significantly after
+Checkpoint 4, when I began reworking the game into a more
+complete investigative survival-horror experience.
+
+### 10.3 Gameplay Programming and Technical Implementation
+
+AI assistance included generating, modifying and debugging
+substantial portions of the game's implementation.
+
+The following systems received development assistance:
+
+| System | AI Contribution |
+| --- | --- |
+| Player movement | Movement implementation, collision behaviour and interaction refinement |
+| Scanner | Three-frequency implementation, environmental activation and puzzle feedback |
+| Puzzle systems | Calibration, musical authentication, security rover and progression requirements |
+| Enemy AI | Finite state machine, awareness, pursuit, navigation, hiding and capture behaviour |
+| Final boss | Combat implementation, danger-wave patterns, vulnerability, musical responses and recovery |
+| Inventory | Item selection, contextual item use and progression dependencies |
+| Checkpoints | Recovery logic, player lives, retry behaviour and persistent session progression |
+| Player guidance | Contextual objectives, navigation markers, timed hints and onboarding |
+| Balancing | External tuning configurations, difficulty multipliers and telemetry |
+| Audio | Procedural synthesis assistance, resource integration, music mixing and horror feedback |
+| Environment rendering | Room artwork, lighting, furniture, graphical layering and environmental presentation |
+| User interface | HUD organization, text readability, interaction feedback and puzzle presentation |
+
+My involvement included establishing the requirements,
+determining the desired gameplay experience, evaluating
+implementations, reporting issues, testing changes and
+requesting revisions.
+
+AI was used for implementation and asset production, not
+solely as a reference for general programming explanations.
+
+### 10.4 Environmental and Visual Design Assistance
+
+One of my main goals during the later checkpoints was to
+give every room a distinct visual and investigative identity.
+
+I used AI extensively to help develop artwork, improve
+environmental composition and implement rendering systems
+that reflected the visual direction I wanted.
+
+This included repeated refinement of lighting, furniture,
+flooring, room-specific equipment, interface hierarchy and
+enemy appearance.
+
+Several iterations were necessary because the initial
+implementations did not always match my intended visual
+or gameplay requirements.
+
+### 10.5 Testing and Debugging Assistance
+
+AI helped investigate and address issues including:
+
+- Invisible collision boundaries.
+- Overlapping environmental objects.
+- Ambiguous interaction targets.
+- Incorrect or outdated objectives.
+- Difficulty and pursuit balancing.
+- Boss attack placement and recovery behaviour.
+- Interface text overlap.
+- Asset loading and resource management.
+- Odin compilation issues.
+- Automated validation and regression checks.
+
+External human playtesting and developer testing were
+separate activities from AI-assisted source-code review
+and automated validation.
+
+The available playtesting records are documented in:
+
+[Playtest Notes](docs/playtest.md)
+
+### 10.6 Documentation and Submission Assistance
+
+AI assistance was also used in preparing and refining:
+
+- The Game Design Document.
+- README and installation instructions.
+- Architecture documentation and diagrams.
+- Playtesting documentation.
+- Development walkthroughs.
+- Source-code comments.
+- The written postmortem.
+- The store page and promotional artwork.
+- Gameplay trailer editing.
+- This attribution and licensing document.
+
+The postmortem incorporates my own development experiences,
+creative decisions and reflections, with AI assistance in
+organization, wording and presentation.
+
+It is not represented as having been written entirely
+without assistance.
+
+I remain responsible for reviewing the submitted work,
+understanding its implementation and explaining the
+technical decisions made throughout development.
+
+---
+
+## 11. Historical Third-Party Assets
+
+The following externally sourced audio was identified in earlier
+checkpoint attribution records.
+
+These assets are not present in the audited final `assets/`
+directory and are not referenced by the final runtime loaders.
+
+### 11.1 Danganronpa Ambience
+
+| Field | Information |
+| --- | --- |
+| Former file | `assets/ambience.mp3` |
+| Recorded origin | Danganronpa soundtrack |
+| Usage | Temporary background ambience during earlier development |
+| Exact track | Not established |
+| Original recording source | Not verified |
+| Licence | No redistribution permission established |
+| Final status | Removed from the audited final build |
+| Replacement | Project-specific exploration music and ambience |
+
+Official franchise reference:
+
+[Spike Chunsoft — Danganronpa soundtrack information](https://www.spike-chunsoft.com/news/danganronpa-decadence-collectors-edition-remix-soundtrack-sampler-released/)
+
+This reference identifies the commercial soundtrack franchise.
+It does not establish the specific recording used or provide
+a licence to redistribute the former project file.
+
+### 11.2 Puppet Combo Pickup Sound
+
+| Field | Information |
+| --- | --- |
+| Former file | `assets/pickup.mp3` |
+| Recorded origin | Puppet Combo item pickup sound |
+| Usage | Earlier item-collection feedback |
+| Original creator | Exact recording creator not established |
+| Licence | No redistribution permission established |
+| Final status | Removed from the audited final build |
+| Replacement | `assets/evidence_click.wav` |
+
+A potentially relevant online upload was identified:
+
+[Puppet Combo item pickup sound effect (HQ)](https://www.youtube.com/watch?v=VSahRoU0N7o)
+
+The matching title makes this a possible source lead, not a
+verified original source.
+
+The upload's presence on YouTube does not establish that its
+uploader owns the underlying sound or has authority to license it.
+
+YouTube's standard licence does not provide a general permission
+to extract and redistribute third-party game audio.
+
+See:
+
+[YouTube Licence Types](https://support.google.com/youtube/answer/2797468)
+
+### 11.3 Earlier Chase Music
+
+| Field | Information |
+| --- | --- |
+| Former file | `assets/monster_chase.wav` |
+| Recorded origin | Project-specific synthesized chase loop |
+| Source | Earlier checkpoint attribution |
+| Final status | Superseded and absent from the audited final build |
+| Replacement | `assets/lastcall_hunt.wav` |
+
+The previous generator and its inputs are not available for
+independent verification.
+
+### 11.4 Historical Distribution
+
+The absence of these files from the current asset directory
+does not establish their absence from:
+
+- Earlier Git commits.
+- Repository tags.
+- Historical GitHub releases.
+- Previously distributed ZIP archives.
+- Earlier gameplay recordings.
+
+The current portable build script excludes `ambience.mp3`
+and `pickup.mp3`.
+
+Historical commercial-game audio must not be publicly
+redistributed without appropriate permission.
+
+---
+
+## 12. Potential Licensed Replacement Assets
+
+The following resources were researched as potential replacements
+for assets whose provenance cannot be established.
+
+**None of the following is claimed as an original source of the
+current Signal Runner: Blackout assets.**
+
+These resources are not credited as shipped assets because no
+replacement has been made during this audit.
+
+### 12.1 Environmental Replacement Options
+
+| Asset Pack | Creator | Source | Published Licence | Potential Application |
 | --- | --- | --- | --- | --- |
-| Danganronpa-derived ambience | `assets/ambience.mp3` | Danganronpa soundtrack; exact track, recording and rights holders not confirmed | [Official franchise soundtrack reference](https://www.spike-chunsoft.com/news/danganronpa-decadence-collectors-edition-remix-soundtrack-sampler-released/) (context only; not the verified source of the file). No verified reuse or redistribution permission. | Earlier temporary looping ambience, replaced by synthesized project audio; absent in audited asset sets and active resource references. |
-| Puppet Combo pickup sound | `assets/pickup.mp3` | Attributed in the earlier records to Puppet Combo; exact original sound creator not established | [Matching-title YouTube upload](https://www.youtube.com/watch?v=VSahRoU0N7o) is a possible lead, not a verified original source or licence. No verified reuse or redistribution permission. | Earlier pickup feedback, replaced by `evidence_click.wav`; absent in audited asset sets and active resource references. |
-| Earlier chase loop | `assets/monster_chase.wav` | Project / AI-assisted synthesis according to checkpoint attribution | Historical checkpoint attribution; source generator unavailable; confirm rights if reused. | Superseded by current score; not present in the audited asset sets. |
+| 16x16 Pixel Art Graveyard Tileset | angrysnail | [itch.io asset page](https://angrysnail.itch.io/pixel-art-graveyard-tileset) | CC0 | Cemetery, graves and outdoor environmental details |
+| Tiny Dungeon | Kenney | [Official asset page](https://kenney.nl/assets/tiny-dungeon) | CC0 | Top-down dungeon architecture, walls and environmental objects |
+| Sci-Fi Facility Asset Pack | OpenGameArt contributor; confirm creator before adoption | [OpenGameArt asset page](https://opengameart.org/content/sci-fi-facility-asset-pack) | Listed as CC0 | Laboratory and facility environment replacement |
+| Lab Decors Tileset | OpenGameArt contributor; confirm creator before adoption | [OpenGameArt asset page](https://opengameart.org/content/lab-decors-tileset) | Listed as CC0 | Laboratory equipment and decorative objects |
 
-The commercial-game audio is **not cleared for redistribution** on the evidence available. The portable builder explicitly excludes the two MP3s. Their absence from the current ZIP does not remove them from earlier Git commits, tags, release ZIPs or historical recordings. Check those separately. Do not redistribute unlicensed samples or use earlier footage containing them in public promotional material without permission.
+The OpenGameArt facility and laboratory listings were identified
+as candidates through indexed asset pages. Their complete author
+and download records should be checked before adoption.
 
-## 6. Fonts and typography
+The existing project-specific room atlases should not be
+attributed to these packs without evidence establishing a match.
 
-| Asset | File location | Creator / provider | Original source | Licence | Usage |
-| --- | --- | --- | --- | --- | --- |
-| DejaVu Sans 2.37 | `assets/DejaVuSans.ttf` | DejaVu fonts team; underlying Bitstream Vera by Bitstream, Inc.; Arev glyphs by Tavmjong Bah | [DejaVu project](https://dejavu-fonts.github.io/) / [downloads](https://dejavu-fonts.github.io/Download.html) | [DejaVu / Bitstream Vera and Arev notices](https://dejavu-fonts.github.io/License.html). DejaVu changes are public domain. | Unmodified according to prior credits; embedded font metadata confirms family/version and licence text. Used for readable body text, guidance and captions. |
-| Bundled font notice | `assets/licenses/DejaVu-font.txt` | DejaVu / Debian packaging notice | [Upstream licence](https://dejavu-fonts.github.io/License.html) | Preserve the included notice. Add the complete upstream notice including Arev terms to the distributed notice because the current standalone text does not reproduce the Arev section, although it is embedded in the TTF. Debian packaging GPL terms do not replace the font licence. | Attribution and redistribution notice. |
-| Raylib default font | Built into raylib; no standalone font file in `assets/` | Raylib project | [Raylib text module](https://github.com/raysan5/raylib/blob/master/src/rtext.c) | Covered by the applicable raylib distribution and any accompanying notices; see [raylib 6.0 licence](https://github.com/raysan5/raylib/blob/6.0/LICENSE). | Default/fallback text, pixel-style UI and headings through `DrawText` / `GetFontDefault`. |
+### 12.2 Audio Replacement Options
 
-Font verification: the supplied TTF identifies itself as DejaVu Sans version 2.37 and has the same SHA-256 as the locally available DejaVu Sans comparison font (`57f73e11f51999432bf7ab22ce55b6f945d5eca1bf824404cfa9ec2e3718c84e`). Retain applicable copyright and permission notices when redistributing the font. This review does not grant permission to distribute other fonts.
+| Asset | Creator | Source | Published Licence | Potential Application |
+| --- | --- | --- | --- | --- |
+| Ambient Horror Track 01 | Cleyton Kauffman | [OpenGameArt asset page](https://opengameart.org/content/ambient-horror-track-01) | CC0 | Exploration or title-screen atmosphere |
+| Interface Sounds | Kenney | [Official asset page](https://kenney.nl/assets/interface-sounds) | CC0 | Scanner, inventory and objective feedback |
+| Impact Sounds | Kenney | [Official asset page](https://kenney.nl/assets/impact-sounds) | CC0 | Metallic impacts, machinery and environmental effects |
+| Growl | VisualPony | [Freesound recording](https://freesound.org/people/VisualPony/sounds/269116/) | CC0 | Stalker growl or enemy feedback |
+| A Lurking Evil | OpenGameArt contributor; confirm creator before adoption | [OpenGameArt asset page](https://opengameart.org/content/a-lurking-evil-horror-ambience) | Listed as CC0 | Horror ambience or tension |
 
-## 7. Original, AI-generated and promotional materials
+The Cleyton Kauffman asset page supplies the following
+credit information:
 
-### 7.1 Authorship categories
+Music by Cleyton Kauffman  
+https://soundcloud.com/cleytonkauffman
 
-| Category | What the available evidence supports |
+The assets listed as CC0 can generally be used, modified and
+redistributed without mandatory attribution, subject to the
+scope of the dedication and any separate third-party rights.
+
+For academic transparency, the original author and asset
+page should still be recorded if any such asset is adopted.
+
+Official CC0 terms:
+
+https://creativecommons.org/publicdomain/zero/1.0/
+
+### 12.3 Other Asset Libraries and Licence Restrictions
+
+| Platform | Licence Considerations |
 | --- | --- |
-| My own design work | Initial premise, creative direction, early LDtk level planning, intended scanner and investigation loop, room identities, selection of inspirations, requirements, feedback, gameplay review and personal reflections. I also recorded gameplay footage and supplied screenshots. |
-| AI-generated artwork | OpenAI-generated officer animation and receiver illustration masters, industrial fixture concepts, and AI-assisted cover artwork. Earlier officer/portrait/jumpscare assets are described as AI-assisted drafting; the precise manual/generated split is not documented. |
-| AI-assisted project-created assets | Baked room atlas, material and fixture sheets, cast/cinematic sheets, boss shell, receiver plates, programmer art and the procedural WAV families. Originality is reported in the historical records; generator inputs and source masters require confirmation. |
-| Existing project assets modified with AI assistance | Earlier officer sprite reused with procedural walking motion, then a later animation sheet; environment artwork, fixture masters and sprite sheets normalized/cropped/composited, with updated rendering and lighting. No separate third-party source licence is inferred from these changes. |
-| Third-party assets used without modification | DejaVu Sans (recorded as unmodified) and the default font included with raylib. Earlier commercial audio is disclosed separately and not included in the audited build. |
-| Third-party assets modified for the game | No verified currently shipped third-party art or audio modification was identified. The earlier Danganronpa-derived file may have been adapted, but its exact source and editing history are unknown. Any additional external input must be disclosed if discovered. |
+| Freesound | Check each individual recording. CC0, CC BY and other licences may impose different conditions. |
+| Pixabay | Its content licence restricts standalone redistribution. Including an unchanged downloadable asset in a public source repository may create a licensing concern. |
+| OpenGameArt | Different assets may use CC0, CC BY, CC BY-SA, GPL or other licences. Check the specific asset. |
+| itch.io | Each creator establishes the usage conditions of their asset pack. Purchasing a pack does not necessarily permit redistribution of its source files. |
+| Kenney | The replacement packs identified above are published under CC0. |
+| YouTube | Public availability does not imply reuse permission. Verify the recording's rights holder and actual licence. |
+| GitHub | A public repository does not automatically grant permission to reuse its contents. Check the applicable licence file. |
 
-No shipped standalone sprite or WAV is claimed to have been drawn or composed entirely by me without AI. I have not assigned a Creative Commons, MIT or other public licence to the project's media merely because it is project-specific or AI-assisted.
+Relevant licensing information:
 
-### 7.2 Repository and promotional media
+- [Pixabay Content Licence](https://pixabay.com/service/license-summary/)
+- [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [Creative Commons CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+- [YouTube Licence Types](https://support.google.com/youtube/answer/2797468)
 
-| Asset / material | Location | Origin / use | Rights / status |
-| --- | --- | --- | --- |
-| Cover / promotional montage | `store/Blackout-Reveal.png` | Brandon D'sa / OpenAI image assistance; montage based on gameplay and visual direction. | AI-assisted promotional art, not an actual gameplay screenshot. Confirm input images and rights before public use. |
-| Store screenshots | `store/screenshots/01_underground_exploration.png`, `store/screenshots/02_security_rover.png`, `store/screenshots/03_hiding_from_stalker.png`, `store/screenshots/04_stalker_pursuit.png`, `store/screenshots/05_boss_danger_zones.png` | Actual gameplay captures, resized for presentation according to store disclosure. | Depict project assets and their applicable rights; not AI-generated gameplay. |
-| Gameplay trailer | `store/trailer.mp4` | My recorded gameplay, edited with ChatGPT assistance; captions, cuts, existing synthesized game audio and new synthesized horror effects, as recorded in `store/store.md`. | No external music licence independently established for the finished audio mix; verify the timeline and retained audio do not contain the historical commercial samples. Confirm any editor typefaces or added media. |
-| Architecture diagram | `docs/architecture.svg` | AI-assisted technical documentation of the project. | Project-specific diagram; no externally sourced diagram identified. |
-| Postmortem screenshots | `docs/postmortem-images/` in the separate postmortem update | Three early room screenshots, later Reception, relay puzzle, Stalker pursuit and boss encounter; gameplay captures from development. | Not present in the audited project ZIP but included in the supplied postmortem package; depict project assets and are subject to underlying rights. |
+For example, the Horror Laboratory Tileset published by
+Manic Pixel Dream Girl permits use and modification in games
+but prohibits redistribution of the asset pack, including
+modified versions.
 
-The revised postmortem and this attribution document were prepared with AI assistance from my development reflections and the available evidence. This is explicitly disclosed rather than presenting either document as unaided writing.
+[Horror Laboratory Tileset](https://manicpixeldreamgirl.itch.io/horror-laboratory)
 
-### Architecture documentation update (December 7, 2026)
+It is therefore a visual reference or possible licensed
+game-production resource, not an automatically suitable
+replacement for raw assets in a public GitHub repository.
 
-ChatGPT assisted with the source-code review, technical explanations, diagram layout, SVG generator, Mermaid flowcharts and documentation integration in `docs/architecture.md`. The four supporting illustrations in `docs/architecture-diagrams/` are the supplied facility connection map and earlier AI-assisted presentation diagrams (Stalker FSM, data-driven design, and update/render flow). The facility map depicts project artwork and retains its underlying asset rights; the technical diagrams are project-specific explanatory material, not third-party game assets. No new runtime assets or gameplay code were introduced by this update. The original artwork provenance and licence verification requirements remain unchanged.
+When selecting replacement assets for an academic repository,
+CC0 or another licence that expressly permits the required
+redistribution is preferable.
 
-## 8. External libraries and development tools
+---
 
-| Tool / dependency | Creator / provider | Source and licence | Usage |
-| --- | --- | --- | --- |
-| Odin | Ginger Bill and contributors | [Odin](https://odin-lang.org/) / [licence at documented Linux build revision 9a69916](https://github.com/odin-lang/Odin/blob/9a69916/LICENSE) (zlib). | Game source, compiler, standard library and vendor bindings; compiler installed separately. Confirm the licence and dependency notices for the exact installed distribution used to build any release. |
-| raylib / Odin vendor bindings | Ramon Santamaria and raylib contributors; Odin binding contributors | [raylib](https://www.raylib.com/) / [raylib 6.0 zlib licence](https://github.com/raysan5/raylib/blob/6.0/LICENSE); [Odin vendor dependency inventory](https://github.com/odin-lang/Odin/blob/master/vendor/README.md). | Graphics, input, window management, audio and drawing primitives. Include applicable notices for linked/bundled dependencies when distributing a binary. |
-| LDtk | Sébastien Benard / Deepnight Games | [LDtk](https://ldtk.io/) / [MIT licence](https://github.com/deepnight/ldtk/blob/master/LICENSE). | Early level planning; the editor itself and a separately identifiable LDtk tileset are not shipped in the audited game. Editor licence does not cover imported art. |
-| Python | Python Software Foundation and contributors | [Python licence](https://docs.python.org/3/license.html). | Optional development, validation, packaging and historical asset-generation scripts, not needed to play the compiled game. |
-| Pillow | Pillow contributors; PIL by Secret Labs AB and Fredrik Lundh | [Pillow licence](https://github.com/python-pillow/Pillow/blob/main/LICENSE) (permissive PIL/Pillow terms). | Historical artwork-generation tooling. |
-| NumPy | NumPy developers | [BSD 3-Clause licence](https://github.com/numpy/numpy/blob/main/LICENSE.txt). | Historical procedural audio synthesis. |
-| Git / GitHub and Visual Studio Code | Respective projects and providers | [Git licence](https://git-scm.com/about/free-and-open-source), [GitHub](https://github.com/), [VS Code licence](https://code.visualstudio.com/license). | Version control, hosting and editing. These tools are not separately redistributed as game assets. |
+## 13. Copyright and Distribution
 
-### Design references (not asset licences)
+### 13.1 Project Materials
 
-Ao Oni influenced room-based pursuit and horror pacing; Pokémon X and Y influenced exploration and interaction readability; The Legend of Zelda: Ocarina of Time inspired the musical call-and-response mechanic. Mission: Impossible and Cuphead informed my earlier concept. Elden Ring and Dark Souls influenced my intention to make the final boss learnable through repeated attempts. Call of Duty, Minecraft and Spider-Man on PS3 informed my objective-display goals. Earlier checkpoint references also include INSIDE, Mark of the Ninja and Portal. The available development records describe these as design/visual references, not sources of shipped code, sprites, music or copied room layouts. Any externally sourced reference image retained in a public document must be reviewed separately.
+The game's creative direction, project-specific implementation,
+narrative, documentation and artwork were developed for
+Signal Runner: Blackout, including the disclosed AI contributions.
 
-## 9. Copyright and licensing
+No claim is made that every individual component was produced
+without external assistance.
 
-Third-party materials remain subject to their respective licences and rights holders. The DejaVu font is subject to its upstream notices. The Odin/raylib components and any dependencies incorporated into the executable retain their own terms. The available project archives do not establish a standalone public licence for all project code or media; publication to GitHub alone does not grant a general reuse licence.
+Third-party materials retain their respective rights and
+licensing conditions.
 
-For AI-generated material, the applicable [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/) address output ownership between the user and OpenAI, subject to law. Those terms do not guarantee copyrightability, uniqueness or freedom from third-party rights. AI involvement is acknowledged, and existing input licences still apply. No claim of exclusive ownership or blanket redistribution permission is made for unresolved assets.
+### 13.2 AI Output
 
-A course submission, a public repository and a downloadable release are different forms of distribution. Attribution by itself is not permission. Assets with uncertain rights must be verified, replaced with properly licensed alternatives, or withheld from public distribution until the issue is resolved.
+Under the applicable OpenAI Terms of Use, ownership of
+generated output is assigned to the user as between the user
+and OpenAI, to the extent permitted by applicable law.
 
-## 10. Outstanding attribution and licence verification
+This provides the relevant contractual basis for the use
+of confirmed OpenAI-generated project artwork.
 
-### Current audit result
+It does not independently establish:
 
-| Category | Files | Result |
-| --- | ---: | --- |
-| PNG visual assets | 12 | All named; project/AI provenance described in existing credits. Original masters and input permissions not independently established. |
-| WAV audio assets | 55 | All named; recorded as project-specific synthesis. Generator sources and inherited audio provenance require confirmation. |
-| DejaVu Sans TTF | 1 | Family/version, embedded licence information and upstream licence verified. |
-| Font notice | 1 | Present; supplement with complete upstream Arev notice. |
-| **Total in `assets/`** | **69** | **69/69 entries reconciled with existing SHA-256 inventory. Inventory completeness is not a rights clearance.** |
+- Copyright protection for every AI-generated asset.
+- Exclusive ownership of generated content.
+- Permission to reuse copyrighted third-party inputs.
+- That every generated output is unique.
+- That an unidentified external asset can be redistributed.
 
-### Actions before public distribution
+### 13.3 Public Repository and Playable Release
 
-- Confirm that the historical generator scripts (`make_release_art.py`, `bake_annex_rooms.py`, `make_release_audio.py`, `make_carrier_audio.py`, `make_dispatch_audio.py`, `make_incident_audio.py`, `make_transmission_assets.py`, `compose_last_call.py`) and source masters were retained in the original working archive; record their locations and any external inputs. They were not found in the inspected late-build archives. If they cannot be recovered, obtain creator confirmation and replacement assets as necessary.
-- Verify specifically whether any downloaded LDtk tileset, reference illustration, fixture image, sprite base or sound sample contributed to a final asset. Record its original author, URL and actual licence if so. Do not treat AI modification as removing those obligations.
-- Confirm the provenance of the seven inherited WAVs and three early AI-assisted PNGs. The older credit text is evidence of the recorded origin, not independent proof of permission.
-- Verify the exact Danganronpa track and Puppet Combo recording only if there is a reason to retain or distribute them. Otherwise keep them excluded; inspect Git history, tags, releases and old packages. If unlicensed content remains publicly accessible, resolve that with the rights holder and course staff; do not blindly rewrite semester commit history.
-- Preserve the existing font notice and add the complete [DejaVu upstream notice](https://dejavu-fonts.github.io/License.html), including Arev terms; ensure all applicable Odin/raylib and binary dependency notices accompany releases.
-- Review the exported trailer audio, promotional cover inputs and any historical screenshots or reference images for third-party material. Confirm the sources of any additional assets introduced after the audited archive.
-- Reconcile the inventory with the exact final working tree and generated release; retain the per-file hash inventory if it is moved under `docs/history/`. Verify `tools/build_portable.py` points to its actual location. Do not treat the hash inventory as proof of authorship.
-- Review the AI tool labels and contributions against my own saved session records and disclose any additional assistant or asset provider that was actually used. Update this document as further information becomes available.
+Public distribution of a source repository and a playable
+release may involve different licensing obligations.
 
-## 11. Acknowledgements
+For example, an asset licence may allow incorporation
+into a finished game but prohibit redistribution of the
+standalone editable artwork or audio file.
 
-Thank you to the people who playtested the game and provided feedback about its difficulty, repetitive mechanics, guidance and usability. I also acknowledge the developers and communities behind Odin, raylib, LDtk, Python and the open-source tools used during development, and the creators of the games that inspired my design direction.
+The public source repository must therefore be reviewed
+against the permissions applicable to the raw files it
+contains, not only the compiled game.
 
-I acknowledge the substantial assistance provided by ChatGPT, Codex and OpenAI image generation throughout the project. I take responsibility for the final creative decisions, review, understanding, testing, accurate disclosure and lawful distribution of the submitted game. This attribution is a record of the available evidence, with unresolved rights questions explicitly retained rather than filled in with guesses.
+### 13.4 Project Licence
+
+This attribution document records the available licensing
+information for the game's components.
+
+It does not independently grant a general open-source
+licence covering the entire project.
+
+No blanket MIT, GPL, Creative Commons or public-domain
+licence is asserted for assets whose ownership or
+redistribution conditions have not been established.
+
+---
+
+## 14. Outstanding Verification
+
+### 14.1 Audit Results
+
+| Category | Inventory Status | Licence / Provenance Status |
+| --- | --- | --- |
+| Environmental artwork | Accounted for | AI-assisted and procedural provenance documented; original inputs require confirmation |
+| Character and enemy sprites | Accounted for | Project-specific creation recorded; original masters require confirmation |
+| Sound effects | Accounted for | Project-specific synthesis recorded; historical generation inputs require confirmation |
+| Background and encounter music | Accounted for | Project-specific composition recorded; external sample provenance requires confirmation |
+| DejaVu Sans | Verified | Upstream licence identified; complete notices should be retained |
+| Historical commercial audio | Absent from audited final build | Redistribution permission not established |
+| Development libraries | Identified | Applicable version and dependency notices must accompany releases |
+| Promotional material | Accounted for | Underlying asset rights and trailer audio should be reviewed |
+
+All 69 asset-directory files have been identified and
+reconciled with the recorded inventory.
+
+Inventory completeness is not equivalent to complete
+licensing clearance.
+
+### 14.2 Remaining Verification Tasks
+
+- [ ] Confirm whether any downloaded artwork or sprite sheet
+  contributed to the final environmental or character atlases.
+
+- [ ] Recover the historical generation scripts or original
+  working records where available.
+
+- [ ] Confirm the generation inputs of inherited sound effects
+  and synthesized music.
+
+- [ ] Verify the original masters used for the officer,
+  Stalker, industrial fixtures and cinematic artwork.
+
+- [ ] Preserve the complete upstream DejaVu licence,
+  including applicable Arev notices.
+
+- [ ] Check earlier Git commits, tags and releases for
+  `ambience.mp3` and `pickup.mp3`.
+
+- [ ] Review the final gameplay trailer for any retained
+  historical commercial-game audio.
+
+- [ ] Confirm whether Claude or another AI assistant was
+  actually used beyond the documented OpenAI tools.
+
+- [ ] Verify applicable notices for the exact Odin and
+  raylib distribution used in the playable release.
+
+- [ ] Update this attribution if additional assets are
+  introduced or existing assets are replaced.
+
+Where the required redistribution permission cannot be
+established, the relevant material should be replaced with
+properly licensed content or withheld from public distribution.
+
+No source code or assets were changed as part of this
+attribution review.
+
+---
+
+## 15. References and Acknowledgements
+
+### 15.1 Creative Influences
+
+The following games and media influenced the game's
+creative direction and mechanical design.
+
+| Inspiration | Design Influence |
+| --- | --- |
+| Ao Oni | Interconnected-room horror, enemy pursuit, hiding and unsettling encounters |
+| Pokemon X and Y | RPG exploration, environmental interaction and readable player actions |
+| The Legend of Zelda: Ocarina of Time | Musical interaction, pattern recognition and puzzle progression |
+| Elden Ring | Learnable enemy patterns and rewarding repeated attempts |
+| Dark Souls | Boss encounter structure, timing and mechanical mastery |
+| Mission: Impossible | Earlier laser-navigation and infiltration concept |
+| Cuphead | Earlier ideas involving projectile avoidance and boss counterattacks |
+| INSIDE | Environmental storytelling and atmosphere |
+| Mark of the Ninja | Enemy awareness and readable stealth behaviour |
+| Portal | Introducing, varying and combining gameplay rules |
+| Call of Duty | Objective visibility and navigation feedback |
+| Minecraft | Player-facing clarity and recognizable interaction systems |
+| Spider-Man (PS3) | Objective presentation and player direction |
+
+These references acknowledge creative and mechanical inspiration.
+
+They are not presented as sources of licensed character sprites,
+music, game maps or source code for the final implementation.
+
+Historical exceptions concerning commercial-game audio are
+disclosed separately in Section 11.
+
+### 15.2 Official Licence References
+
+| Resource | Reference |
+| --- | --- |
+| OpenAI Terms of Use | https://openai.com/policies/terms-of-use/ |
+| DejaVu Fonts | https://dejavu-fonts.github.io/License.html |
+| Odin Licence | https://github.com/odin-lang/Odin/blob/master/LICENSE |
+| Raylib Licence | https://github.com/raysan5/raylib/blob/6.0/LICENSE |
+| LDtk Licence | https://github.com/deepnight/ldtk/blob/master/LICENSE |
+| Pillow Licence | https://github.com/python-pillow/Pillow/blob/main/LICENSE |
+| NumPy Licence | https://github.com/numpy/numpy/blob/main/LICENSE.txt |
+| Python Licence | https://docs.python.org/3/license.html |
+| Creative Commons CC0 | https://creativecommons.org/publicdomain/zero/1.0/ |
+| YouTube Licensing | https://support.google.com/youtube/answer/2797468 |
+| Pixabay Licensing | https://pixabay.com/service/license-summary/ |
+
+### 15.3 Supporting Project Documentation
+
+- [README](README.md)
+- [Game Design Document](docs/gdd.md)
+- [Technical Architecture](docs/architecture.md)
+- [Architecture Diagram](docs/architecture.svg)
+- [Playtest Notes](docs/playtest.md)
+- [Development Postmortem](docs/postmortem.md)
+- [Historical Attribution](docs/history/ATTRIBUTION-checkpoints.md)
+- [Asset Inventory and SHA-256 Hashes](docs/history/assets.csv)
+- [Release Review](docs/history/Release-review.md)
+- [Store Page](store/store.md)
+
+### 15.4 Final Acknowledgements
+
+I would like to acknowledge the developers and contributors
+behind Odin, raylib, LDtk and the open-source development
+tools used throughout this project.
+
+I also thank Daniel Gregic, Binyam Yohannes and the other
+individuals who participated in playtesting and provided
+feedback regarding the game's mechanics, difficulty,
+environmental interactions and player guidance.
+
+Their feedback helped shape the transition from the
+earlier scanner-based prototype into a more complete
+investigative survival-horror experience.
+
+OpenAI ChatGPT, Codex and image-generation tools provided
+substantial assistance throughout development, particularly
+during the later checkpoints.
+
+Their contributions to implementation, artwork, debugging,
+audio production, testing and documentation are acknowledged
+throughout this document.
+
+---
+
+**Signal Runner: Blackout**  
+Developed by Brandon D'sa  
+Ontario Tech University — Fall 2026
