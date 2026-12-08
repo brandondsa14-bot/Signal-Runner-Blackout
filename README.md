@@ -1,65 +1,293 @@
-# Signal Runner: Blackout
+# TravelBuddy
 
-At 2:14 a.m. a call draws a Marshall police officer to St. Mercy Cemetery. Follow the trail of four missing people through twelve rooms. Tune a three-band scanner, answer musical calls, recover evidence and get back to the surface.
+**Discover places worth visiting. Save your favourites. Plan the next stop.**
 
-## Build and run
+**CSCI 3101U — Mobile Devices · Ontario Tech University · Fall 2026**  
+**Project stage:** Part 2 — Mid-Course Update & Check-in (November 9, 2026)  
+**Primary demonstration platform:** Android emulator / Android phone
 
-Install the full [Odin distribution](https://odin-lang.org/) with vendor:raylib and a native linker. On macOS install Xcode Command Line Tools. On Linux use an X11 desktop, OpenGL, audio support and development libraries for linking. Linux x86-64 checks used Odin dev-2026-11-nightly 9a69916. The author also launched the game from source on Apple Silicon. Windows and Intel Mac builds are unverified.
+TravelBuddy is a Flutter application for travellers who want to explore nearby attractions, learn about places of interest, save destinations, and organize upcoming visits. The current checkpoint build brings together location-based discovery, attraction details, locally saved favourites and reviews, a trip planner, Android reminders, and a clearly labelled demonstration of crowd-activity status.
 
-```sh
-git clone https://github.com/brandondsa14-bot/Signal-Runner-Blackout.git
-cd Signal-Runner-Blackout
-odin version
-odin check src
-odin build src -o:speed -out:SignalRunner
-./SignalRunner
+> **Mid-course build:** This is a working project in development, **not a finished travel-information service**. Features that rely on external data may vary with location, connectivity, and API availability. Live crowd levels are not yet connected to a real data provider.
+
+## Contents
+
+- [Explore the app](#explore-the-app)
+- [Feature status](#feature-status)
+- [Technology stack](#technology-stack)
+- [Get started](#get-started)
+- [Test account and permissions](#test-account-and-permissions)
+- [Suggested evaluation walkthrough](#suggested-evaluation-walkthrough)
+- [Project structure](#project-structure)
+- [Testing](#testing)
+- [Data sources and limitations](#data-sources-and-limitations)
+- [Team and development status](#team-and-development-status)
+- [Part 2 submission notes](#part-2-submission-notes)
+- [Generative AI acknowledgement](#generative-ai-acknowledgement)
+
+## Explore the app
+
+### Discover nearby attractions
+
+The **Home** tab initially displays sample attractions so the interface can be explored without first requesting a location. Tap **Find Nearby Attractions** to request device location and query Wikipedia's geographically nearby pages. Attraction cards provide a name, a displayed rating and distance, favourite controls, and an entry point to details.
+
+**(Add screenshot here — Home screen with the search field, “Find Nearby Attractions” button, and attraction cards. Suggested path: `docs/screenshots/home.png`.)**
+
+**(Add screenshot here — Results after tapping “Find Nearby Attractions” on an Android emulator with location enabled. Suggested path: `docs/screenshots/nearby-attractions.png`.)**
+
+### View details and write reviews
+
+Selecting an attraction opens its detail sheet. The app requests additional place information through OpenStreetMap Nominatim and Wikipedia, where available, and provides a **Reviews** section. Users can give a 1–5-star rating, write text, attach photos using the device picker, inspect reviews, sort/filter them, and remove their own local reviews.
+
+**(Add screenshot here — Attraction detail sheet showing place information, activity-status panel, and reviews. Suggested path: `docs/screenshots/attraction-details.png`.)**
+
+**(Add screenshot here — Review form showing star selection and optional photo controls. Suggested path: `docs/screenshots/write-review.png`.)**
+
+### Save favourite places
+
+Tap the heart on an attraction to save or remove it. The **Favourites** tab shows saved attractions, and the application displays a SnackBar for the action. On Android, saving a favourite can also issue an immediate **local** notification if permission is granted.
+
+**(Add screenshot here — Favourites tab containing at least one saved destination. Suggested path: `docs/screenshots/favourites.png`.)**
+
+### Plan visits and receive reminders
+
+The **Trip Planner** tab allows a user to:
+
+- Create a planned visit with a trip title, destination, date, time, and optional notes.
+- Use date/time pickers and required-field validation; confirm or cancel changes.
+- Edit and delete visits, view upcoming and past visits, and retain saved trips after restarting the app.
+- Rename the trip and adjust its budget. The displayed **$35-per-visit** cost is illustrative, **not a live price or booking estimate**.
+- Schedule an Android local reminder when the planned visit and notification permissions allow it; cancel the associated reminder on deletion.
+
+**(Add screenshot here — Trip Planner with an upcoming visit card, budget, and “Create a Visit” action. Suggested path: `docs/screenshots/trip-planner.png`.)**
+
+**(Add screenshot here — “Plan a visit” dialog with title/destination fields and date/time selectors visible. Suggested path: `docs/screenshots/visit-dialog.png`.)**
+
+**(Add screenshot here — Android notification shade showing a TravelBuddy trip reminder. Suggested path: `docs/screenshots/trip-reminder.png`.)**
+
+### See attraction activity status
+
+Activity badges appear on attraction and visit cards. The details panel has **Quiet**, **Moderate**, **Busy**, and **Reset** controls for a **demonstration only**. Until a verified crowd-data service is connected, attractions show **Unavailable · No data**, and manually selected values are explicitly labelled **DEMO**; they are not real-time crowd measurements.
+
+**(Add screenshot here — Attraction activity panel showing a status marked “DEMO” and the status controls. Suggested path: `docs/screenshots/activity-demo.png`.)**
+
+## Feature status
+
+The statuses below describe functionality present in the supplied source code; they are **not** a claim that every device/API scenario has been independently retested for this README.
+
+| Area | Check-in state | Where to find it / scope |
+| --- | --- | --- |
+| Home and destination cards | **Implemented** | Home tab; seeded cards before location search |
+| Nearby attraction discovery | **Implemented with limitations** | Home → **Find Nearby Attractions**; GPS permission, Wikipedia geo-search, internet required |
+| Place details | **Implemented with limitations** | Tap an attraction; Nominatim/Wikipedia fields are dependent on available source data |
+| Favourites | **Implemented** | Heart buttons and Favourites tab; stored locally |
+| Ratings and reviews | **Implemented locally** | Attraction details → Reviews; text, star rating, optional photos, sorting/filtering |
+| Trip Planner | **Implemented** | Trip Planner tab; forms, pickers, validation, create/edit/delete, local persistence |
+| Notifications | **Implemented for Android locally** | Favourite-save alerts, test notification, scheduled visit reminders; **not remote push** |
+| Activity status | **Demonstration** | Attraction detail panel; manually selected crowd levels, **not live data** |
+| Navigation menu | **Implemented as a bottom sheet** | Top-right menu; links to Home, Favourites, and Trip Planner |
+| Adjustable UI settings | **Not yet implemented** | Menu currently has navigation choices, not working theme/text-size controls |
+| Search by typed keyword | **Not yet implemented** | Search field currently shows a feedback message rather than performing a search |
+
+## Technology stack
+
+| Layer | Technology used in this repository |
+| --- | --- |
+| App and UI | **Flutter**, **Dart**, Material 3 |
+| State and navigation | `StatefulWidget`, `ChangeNotifier`, bottom navigation, sheets and dialogs |
+| Geolocation | `geolocator` |
+| HTTP and attraction discovery | `http`; Wikipedia GeoSearch API |
+| Additional attraction information | OpenStreetMap **Nominatim** and Wikipedia REST summary |
+| Persistent local data | `shared_preferences`; app document storage for review photos via `path_provider` |
+| Images and reviews | `cached_network_image`, `image_picker` |
+| Android reminders | `flutter_local_notifications`, `flutter_timezone`, `timezone` |
+| Tests and code checks | `flutter_test`, `flutter_lints`, `flutter analyze` |
+
+The `pubspec.yaml` specifies **Dart SDK `^3.13.3`**. Use an installed Flutter version whose bundled Dart SDK meets that constraint; `flutter --version` will show the local version. The Android project uses Kotlin Gradle configuration and Gradle wrapper files already included under `travelbuddy/android/`.
+
+## Get started
+
+### Prerequisites
+
+- Flutter SDK installed and on your `PATH` (with a compatible Dart SDK).
+- Android Studio, Android SDK, and a working Android emulator **or** a connected Android phone with debugging enabled.
+- Internet access for initial package downloads, place lookups, and network images.
+- Location services enabled if you want to try location-based discovery.
+
+Check the toolchain:
+
+```bash
+flutter --version
+flutter doctor
+flutter devices
 ```
 
-For a downloaded archive, extract it and open the directory containing src, assets and data. Skip cloning. Run from this writable directory so all relative paths resolve. For quick iteration use `odin run src`. The game needs no Python or asset generation.
+### 1. Obtain and open the Flutter project
 
-## Playable package
+Clone the group repository:
 
-On the intended Mac or Linux computer run `python3 tools/build_portable.py` from the project root. This makes a native ZIP named for the OS and processor. Use a fresh output name if the file already exists. Extract the entire package. On Mac open Play.command and on Linux run `sh play.sh`. These launchers use the bundled executable. Keep the system graphics and audio libraries available.
+```bash
+git clone https://github.com/EbaadAwan/Mobile_Devices_TravelBuddy.git
+cd Mobile_Devices_TravelBuddy/travelbuddy
+```
 
-## First case
+**Important:** The GitHub repository contains a nested Flutter project. Run the following commands from **`travelbuddy/`**, the directory containing `pubspec.yaml`, rather than the repository root.
 
-Choose Story and Guided for a first run. Enter starts the case. Gold brackets identify the current action, blue marks guide the route. A locked door can give a clue. Checkpoints last only for the current session. Progress is lost on quitting. Avoid quitting mid-case.
+If using the **Part 2 submission ZIP**, extract it and open the directory under `code/` that contains `pubspec.yaml` (the submission packager should place the Flutter project's contents directly in `code/`).
 
-## Controls
+### 2. Install dependencies
 
-Press **Enter** on the title screen. Left/Right selects **Field**, **Story** or **Night shift**. Story slows the Stalker while retaining the entire investigation. Enter advances each cinematic caption at your reading speed. Esc skips the current scene. During play Esc pauses.
+```bash
+flutter pub get
+```
 
-| Control | Action |
+### 3. Launch on Android
+
+Start an emulator in Android Studio's **Device Manager** (or connect a physical Android phone). Then run:
+
+```bash
+flutter devices
+flutter run
+```
+
+If Flutter lists multiple devices, select the **Android** device. Alternatively, pass the ID shown by `flutter devices`, for example:
+
+```bash
+flutter run -d emulator-5554
+```
+
+`emulator-5554` is an **example**, not a guaranteed device ID. Android Studio can also run `lib/main.dart` after you select the Android target in its device dropdown.
+
+> **Web preview:** `flutter run -d chrome` can help inspect supported UI, but native Android notifications must be tested on an Android device or emulator. Browser behavior is not equivalent to Android for every plugin.
+
+### Troubleshooting
+
+| Symptom | Suggested check |
 | --- | --- |
-| Arrows or WASD | Walk. The officer slides along solid furniture. |
-| E | Interact with the object in gold brackets. In a locker, E always leaves. |
-| Q | Cycle nearby E targets while standing still. |
-| 1 / 2 / 3 | Select red power, blue evidence or yellow access. At the cemetery, 1 toggles the surface barrier. |
-| 1 / 2 / 3 during calls | Play red low, blue middle or yellow high when the screen says YOUR TURN. R replays the current call. Esc leaves. Accepted calls stay filed for this case. |
-| F | Send a carrier pulse. Use E on the Security router, Lab receivers and bridge. In Containment, use F near a node or E on its gold brackets, in any order. |
-| G | Guided (default), Assisted (extra target detail), Immersive (goals and essential controls). Independent of J and K. |
-| N / I then N | Open Notes. Up/Down switches lead, scanner notes and evidence; Enter/Right reveals a lead detail; Left steps back or browses pages. I returns to the log. |
-| J / B | Change the objective marker between Always on, Adaptive and Off / briefly show a direction. J works on the title and pause screens as well. |
-| Esc, then Tab | Switch between Settings and Field controls. In Settings use Up / Down then Space or press the highlighted shortcut. Enter or Esc resumes. |
-| Rover | Arrows drive, 1/2/3 tune on rings, E picks up or docks. B gives a tip. R restarts this leg and Esc leaves with progress. |
-| Mirror | Space aims at Voss and fires, click aims manually, R replenishes rounds. Esc then X withdraws. During a call R replays. Fire during the mint ring. Approach the fallen copy and press E within five seconds or repeat the current plate. Echo the numbers in order. A wrong note wakes it and preserves broken hearts. |
-| L | Break sight, then ring a marked fixture to misdirect a nearby patrol. |
-| Esc settings | Left / Right adjusts music. A / D adjusts effects. V reduces flashes, shake and nonessential horror audio. |
-| Final escape | Follow blue arrows and use E at doors and the surface call box. R or Enter retries the escape after failure. |
-| M | Facility connections. Left/Right inspects a visited room's filed point of interest. |
-| I | Investigation log. Left/Right switches between lead and evidence. Up/Down pages the evidence index. |
-| Tab | Inventory. Arrows/W/S or wheel selects. E or Enter equips. |
-| Arrows/W/S or wheel, E or Enter, I or Esc | Select, confirm and leave a drawer or item-use menu. Mouse selection also works. |
-| Esc / V / K | Pause or resume / reduce horror effects / toggle timed nudges. Manual clues stay available in N Notes. |
-| F5 / F6 / F8 / F9 | Reload the active CP5 profile / show balance diagnostics / show collision geometry / export telemetry. |
+| No Android device listed | Start the emulator, rerun `flutter devices`, and check `flutter doctor` |
+| Gradle cannot build | Check available disk space and the Android SDK/toolchain; run `flutter pub get` again after correcting the issue |
+| Location discovery is empty or fails | Enable device location, grant permission, check the emulator's location and internet connection |
+| No scheduled notification | Enable notification permission; check visit time and device notification settings. Android may delay inexact alarms |
+| Some place details or images are missing | Remote APIs may return incomplete records; network images include fallbacks |
 
-Search, inventory, item selection, the log, map, interviews, access readouts, Notes and pause menu freeze the simulation. A short pickup or scanner notification appears during play. Ordinary capture costs one life. The timed return has its own retry. R at Game Over retries the checkpoint with the case intact. Enter at Game Over returns to the title for a fresh investigation.
+## Test account and permissions
 
-## Project guide
+**No login or registration is implemented in this checkpoint build. No test credentials are needed:** launch the app and use the main tabs directly. If your group adds authentication before submission, update this section with a working TA test account or guest-access instructions.
 
-- [Game Design Document](docs/gdd.md) · [Architecture documentation](docs/architecture.md) · [System diagram](docs/architecture.svg)
-- [Playtest notes (before/after values)](docs/playtest.md) · [Postmortem](docs/postmortem.md)
-- [CP5 comparison](docs/history/CP5_BALANCING_REPORT.md) · [QA and limitations](docs/history/qa-final.md)
-- [Store and screenshots](store/store.md) · [Credits and AI disclosure](ATTRIBUTION.md)
+| Access | Why it is requested | What to do during evaluation |
+| --- | --- | --- |
+| Location | Find geographically nearby attractions | Enable location and allow access when prompted |
+| Internet | Fetch Wikipedia/Nominatim responses and network images | Keep the device online |
+| Android notifications | Show favourite alerts and planned-visit reminders | Allow when prompted; inspect the notification shade |
+| Camera/photo library | Attach an optional image to a review | Grant access only when testing photo attachments |
 
-The game code is in src, shipped media in assets and room definitions in data/levels. The game reads data/tuning_active.json. The other profiles preserve balance evidence. Historical checkpoint notes describe prior versions. F9 writes under telemetry and can overwrite earlier snapshots. A preserved baseline snapshot is in [docs](docs/history/CP5-after.csv).
+**No API key is configured in the uploaded project** for its Wikipedia/Nominatim requests. These public services can be unavailable, incomplete, or subject to usage policies; there is no guarantee that a particular attraction will return full details. The current Nominatim User-Agent identification should be reviewed by the team before wider distribution.
+
+## Suggested evaluation walkthrough
+
+A short path through the currently implemented functionality:
+
+1. Open **Home** to view sample destination cards; optionally tap **Find Nearby Attractions** to exercise location permission and HTTP requests.
+2. Tap an attraction to inspect details, reviews, and the activity panel. Set **Busy** and confirm the label says **DEMO**.
+3. Save an attraction with its heart icon; visit **Favourites** and look for the SnackBar / Android local notification.
+4. Open **Trip Planner**; tap **Create a Visit**. Test an empty title/destination to observe validation, then select a future date and time, confirm, and save.
+5. Edit or delete the visit; restart the app to check local persistence. The **Send test notification** control is available in Trip Planner for Android notification testing.
+6. Open the top-right menu to inspect navigation choices. **Adjustable UI settings are still a known gap**, so do not present them as complete.
+
+For the assignment's **two-minute demo video**, record the **actual submitted Android version** with readable on-screen captions and realistic sample data. The report and demo are **separate required deliverables**; this README does not replace either one.
+
+## Project structure
+
+The top-level GitHub repository contains a `travelbuddy/` Flutter application:
+
+```text
+Mobile_Devices_TravelBuddy/
+├── README.md                     # Repository overview and setup (this file)
+└── travelbuddy/
+    ├── lib/
+    │   ├── main.dart              # App theme, shell, tabs, destination cards/details
+    │   ├── features/
+    │   │   ├── trips/             # Visit model, editor, storage, planner screen
+    │   │   └── activity/          # Crowd-status state and demo UI
+    │   ├── screens/               # Review screens
+    │   ├── services/              # Nearby search, place details, reviews,
+    │   │                          # favourites, Android notifications
+    │   └── widgets/               # Place details and review widgets
+    ├── test/                      # Widget, trip-model and activity-status tests
+    ├── android/                   # Android app manifest and Gradle configuration
+    ├── ios/                       # Flutter platform scaffolding
+    ├── web/                       # Flutter web scaffolding
+    ├── linux/                     # Flutter platform scaffolding
+    ├── macos/                     # Flutter platform scaffolding
+    ├── windows/                   # Flutter platform scaffolding
+    └── pubspec.yaml               # Dependencies and Dart SDK constraint
+```
+
+The coursework's required execution target is **Android**. Other platform folders are part of the Flutter project, but their presence does **not** mean every feature has been verified on those platforms.
+
+## Testing
+
+From the `travelbuddy/` directory:
+
+```bash
+flutter analyze
+flutter test
+```
+
+To run the two focused model/status tests individually:
+
+```bash
+flutter test test/trip_plan_test.dart test/activity_status_service_test.dart
+```
+
+The checked-in tests cover trip JSON serialization, editing without changing visit identity, activity-status defaults, and demo-status labelling. A basic widget test also checks for the application shell/tabs. **Native notification delivery, permission prompts, API responses, and the full user journey require manual Android testing**; passing unit tests does not establish those outcomes.
+
+## Data sources and limitations
+
+- **Nearby results:** Wikipedia GeoSearch uses current device coordinates; seeded example cards are shown before searching. Results can vary by location and internet access.
+- **Ratings and images:** Some API-result ratings are **illustrative values** computed in the current implementation; default card images can be reused placeholders. They should not be interpreted as verified public ratings or photos of every returned place.
+- **Details:** Nominatim/Wikipedia provide data when available. Place details are cached using in-memory and local mechanisms, but **complete offline browsing is not promised**.
+- **Reviews and favourites:** User-created content is saved **on the device**, not synced to a shared server or another user's account.
+- **Reminders:** Notifications are **local Android notifications**, not Firebase Cloud Messaging or email. Current scheduling normally uses a two-day lead time for distant visits and a short lead time for near-term demo visits; Android can delay inexact alarms.
+- **Crowd information:** The current **Quiet / Moderate / Busy** controls are **simulated**. Connecting a trustworthy external crowd-data source is future work.
+- **Still in progress:** Keyword search; an app drawer with user-adjustable UI settings; production-grade crowd data; additional backend/cloud features and cross-device validation.
+
+## Team and development status
+
+The original project proposal assigned responsibility areas as follows; the team should confirm any updates to its **current** ownership in the separate progress report.
+
+| Contributor | Original responsibility area |
+| --- | --- |
+| Abdul Jawad Syed | Location permissions, nearby discovery, external APIs |
+| Brandon D'sa | Trip Planner, trip/favourite notifications, activity status |
+| Daniel Grgic | Reviews, ratings and attraction details |
+| Ebaadurrub Awan | Favourites, local storage and offline support |
+| Levent Cakir | UI/UX, navigation and attraction presentation |
+
+**Current milestone:** Part 2 check-in — November 9, 2026. **Final project deadline:** December 6, 2026. The separate progress report should document completed and outstanding tasks, changes from the proposal, known issues, and each member's actual contributions.
+
+## Part 2 submission notes
+
+The course guide requires **one ZIP file** containing a root-level README, a PDF progress report, an MP4 demo (maximum two minutes), and the runnable Flutter project:
+
+```text
+GroupXX_TravelBuddy_Part2.zip
+├── README.md
+├── report/
+│   └── GroupXX_ProgressReport.pdf
+├── video/
+│   └── GroupXX_Demo.mp4
+└── code/
+    ├── lib/
+    ├── test/
+    ├── android/
+    ├── ios/ ...                  # Any other included Flutter platform folders
+    └── pubspec.yaml
+```
+
+Replace **`XX`** with the group's actual number; the uploaded source does not establish that number. To assemble the package, copy the **contents** of `travelbuddy/` (not a second nested parent folder) into `code/`. Run `flutter clean` from the Flutter project before packaging to exclude generated `build/` and `.dart_tool/` directories. If screenshots are added to this README, also include their referenced `docs/screenshots/` files in the ZIP. Verify the extracted package builds on another Android-capable computer before submitting. **Only one group member submits for the team.**
+
+## Generative AI acknowledgement
+
+In accordance with the course policy, AI assistance is disclosed here. The authors remain responsible for understanding, checking, testing and maintaining submitted material.
+
