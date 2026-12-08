@@ -388,7 +388,7 @@ Non-game inspirations recorded in the original design include radio-frequency sc
 
 Odin and raylib provide a lightweight desktop implementation with explicit control of input, rendering, collision and sound. The logical gameplay view is 1100 × 656. Room definitions and tuning data are external JSON; evidence and case flags preserve the investigation within a session. This allows geometry and balance to be adjusted without inventing new player mechanics for each room.
 
-The architecture separates game state, input/update, world loading, resources, interactions, puzzle progression, AI and presentation. Authored navigation markers and steering support the Stalker. The [architecture diagram](architecture.svg) is the dedicated technical reference; the GDD focuses on the design reasons for these systems rather than reproducing the implementation.
+The architecture separates game state, input/update, world loading, resources, interactions, puzzle progression, AI and presentation. Authored navigation markers and steering support the Stalker. The [architecture documentation](architecture.md) and [system diagram](architecture.svg) are the dedicated technical references; the GDD focuses on the design reasons for these systems rather than reproducing the implementation.
 
 The source has compiled and launched successfully on the developer's Apple Silicon Mac; the QA records also document Linux x86-64 validation. A packaged Mac build on a second machine, Windows and Intel Mac compatibility, hardware minima and full human performance remain unverified. The [README](../README.md) contains current build and packaging instructions. No cross-platform release guarantee is made here.
 
@@ -461,7 +461,7 @@ The success criterion is not the number of mechanics or rooms. It is whether a p
 | Document | Purpose |
 | --- | --- |
 | [Historical GDD](history/gdd-cp1.md) | Original concept, checkpoint scope and later addenda; retained as development history. |
-| [Architecture diagram](architecture.svg) | System relationships and frame flow. |
+| [Architecture documentation](architecture.md) and [diagram](architecture.svg) | System relationships and frame flow. |
 | [Playtest notes](playtest.md) and [CP5 balancing report](history/CP5_BALANCING_REPORT.md) | Configuration comparisons, recorded observations and validation plan. |
 | [QA report](history/qa-final.md) and [release review](history/Release-review.md) | Test results, release changes and limitations. |
 | [Postmortem](postmortem.md) | Developer reflection, successes, setbacks and lessons. |

@@ -57,7 +57,7 @@ Search, inventory, item selection, the log, map, interviews, access readouts, No
 
 ## Project guide
 
-- [Game Design Document](docs/gdd.md) · [Architecture diagram](docs/architecture.svg)
+- [Game Design Document](docs/gdd.md) · [Architecture documentation](docs/architecture.md) · [System diagram](docs/architecture.svg)
 - [Playtest notes (before/after values)](docs/playtest.md) · [Postmortem](docs/postmortem.md)
 - [CP5 comparison](docs/history/CP5_BALANCING_REPORT.md) · [QA and limitations](docs/history/qa-final.md)
 - [Store and screenshots](store/store.md) · [Credits and AI disclosure](ATTRIBUTION.md)

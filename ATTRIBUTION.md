@@ -183,6 +183,10 @@ No shipped standalone sprite or WAV is claimed to have been drawn or composed en
 
 The revised postmortem and this attribution document were prepared with AI assistance from my development reflections and the available evidence. This is explicitly disclosed rather than presenting either document as unaided writing.
 
+### Architecture documentation update (December 7, 2026)
+
+ChatGPT assisted with the source-code review, technical explanations, diagram layout, SVG generator, Mermaid flowcharts and documentation integration in `docs/architecture.md`. The four supporting illustrations in `docs/architecture-diagrams/` are the supplied facility connection map and earlier AI-assisted presentation diagrams (Stalker FSM, data-driven design, and update/render flow). The facility map depicts project artwork and retains its underlying asset rights; the technical diagrams are project-specific explanatory material, not third-party game assets. No new runtime assets or gameplay code were introduced by this update. The original artwork provenance and licence verification requirements remain unchanged.
+
 ## 8. External libraries and development tools
 
 | Tool / dependency | Creator / provider | Source and licence | Usage |
